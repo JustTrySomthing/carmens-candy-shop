@@ -509,7 +509,7 @@ async function useShuffle() {
   endTurn();
 }
 
-function usePaint(index) {
+async function usePaint(index) {
   const color = engine.paintColor(state.board, index);
   if (!color) {
     rejectTap(index, 'Choose a plain candy next to another color.');
@@ -521,13 +521,17 @@ function usePaint(index) {
   booster = null;
   state.board[index] = { color, special: null };
   renderBoard();
-  note('Candy painted. Tap its group!', true);
-  feedback.announce('Candy Paint');
+  feedback.clearEffects(new Set([index]), state.board, cells, {
+    power: true, effect: 'paint', origin: index, creations: new Map()
+  });
   feedback.clearSound('made');
   feedback.animate(cells[index].firstElementChild, [
     { scale: .8, rotate: '-14deg' }, { scale: 1.23, rotate: '7deg', offset: .46 }, { scale: 1, rotate: '0deg' }
   ], 385, 'ease-out');
   writeSave();
+  await delay(340);
+  feedback.announce('Candy Paint');
+  note('Candy painted. Tap its group!', true);
   endTurn();
 }
 

@@ -1114,7 +1114,7 @@ dialog::backdrop { background: #22152eb3; }
 #hammer, .booster-strike.hammer { --booster-art: var(--hammer-art); }
 #shuffle { --booster-art: var(--shuffle-art); }
 #star, .booster-strike.star { --booster-art: var(--sugar-art); }
-#paint { --booster-art: url('art-candy-paint.webp'); }
+#paint, .booster-strike.paint { --booster-art: url('art-candy-paint.webp'); }
 .booster-icon {
   isolation: isolate;
   background: linear-gradient(145deg, #fff3ecda, var(--tile));

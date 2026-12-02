@@ -407,6 +407,7 @@ const feedback = (() => {
 
       const activated = all.map(index => creations.has(index) ? null : pieces[index].special);
       const style = effect === 'hammer' ? { tint: '#ffb4da', reach: 1.2, rays: true }
+        : effect === 'paint' ? { tint: '#fbb4df', reach: 1.5, rays: true }
         : effect === 'star' || activated.includes('rainbow') ? { tint: '#ffe197', reach: 4.45, rays: true }
         : activated.includes('burst') ? { tint: '#ff9cc8', reach: 2.7, rays: true }
         : power && !beams.size ? { tint: '#ffe4b8', reach: 1.65, rays: false } : null;
@@ -437,7 +438,7 @@ const feedback = (() => {
       if (!effectFrame) effectFrame = requestAnimationFrame(paintEffects);
     }
 
-    if (effect === 'hammer' || effect === 'star') {
+    if (effect === 'hammer' || effect === 'star' || effect === 'paint') {
       const strike = at('booster-strike ' + effect, cx, cy);
       layer.append(strike);
       setTimeout(() => strike.remove(), 790);
