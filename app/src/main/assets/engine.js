@@ -137,6 +137,27 @@
     return { cells, creations, origin: at };
   }
 
+  function paintColor(board, index) {
+    const candy = board[index];
+    if (candy.special) return null;
+    const colors = new Set();
+    for (const i of [index - size, index - 1, index + 1, index + size]) {
+      if (adjacent(index, i) && !board[i].special && board[i].color !== candy.color) colors.add(board[i].color);
+    }
+    const trial = board.slice();
+    let best = null;
+    let largest = 0;
+    for (const color of colors) {
+      trial[index] = { color, special: null };
+      const count = groupAt(trial, index).size;
+      if (count > largest) {
+        largest = count;
+        best = color;
+      }
+    }
+    return best;
+  }
+
   function hint(board, mode) {
     if (mode === 'pop') {
       let suggestion = null;
@@ -336,7 +357,7 @@
     return drops;
   }
 
-  const engine = { size, count, colors, levels, chapters, adjacent, swap, runs, hint, createBoard, shuffledBoard, matchPlan, swapPlan, popPlan, expand, refill };
+  const engine = { size, count, colors, levels, chapters, adjacent, swap, runs, hint, createBoard, shuffledBoard, matchPlan, swapPlan, popPlan, paintColor, expand, refill };
   if (typeof module !== 'undefined' && module.exports) module.exports = engine;
   else root.BonbonEngine = engine;
 })(globalThis);

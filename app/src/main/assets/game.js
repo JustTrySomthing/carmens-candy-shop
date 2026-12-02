@@ -14,10 +14,10 @@ const labels = {
   berry: 'Berry candy', lemon: 'Lemon candy', mint: 'Mint candy',
   violet: 'Grape candy', orange: 'Orange candy', blue: 'Blueberry candy', frost: 'Frosting layer', points: 'Points'
 };
-const specials = { row: 'Candy Rocket', column: 'Candy Rocket', burst: 'Bonbon Bomb', rainbow: 'Rainbow Drop' };
+const specials = { row: 'Soda Rocket', column: 'Soda Rocket', burst: 'Bonbon Bomb', rainbow: 'Rainbow Drop' };
 const directions = { row: 'across the row', column: 'down the column' };
-const boosterTypes = ['hammer', 'shuffle', 'star', 'sweep'];
-const boosterNotes = { hammer: 'Tap a candy to clear its tile.', star: 'Tap a candy to clear that color.', sweep: 'Tap a candy to clear its row.' };
+const boosterTypes = ['hammer', 'shuffle', 'star', 'paint'];
+const boosterNotes = { hammer: 'Tap a candy to clear its tile.', star: 'Tap a candy to clear that color.', paint: 'Tap a plain candy to grow a matching group.' };
 const saveKey = 'bonbon-alley-save-v1';
 let save = {
   current: 0, best: {}, attempts: {}, muted: false, streak: 0, supplies: 0,
@@ -87,8 +87,8 @@ function clearRejection() {
   rejection = undefined;
 }
 
-function rejectTap(index) {
-  note('Tap two matching candies that touch.');
+function rejectTap(index, message = 'Tap two matching candies that touch.') {
+  note(message);
   const tile = cells[index];
   tile.classList.add('rejected');
   $('board-status').classList.add('is-rejected');
@@ -247,7 +247,7 @@ function makeAttempt(config, seed = Math.floor(Math.random() * 4294967296), stre
     goal: { ...config.goal },
     frost: config.frost?.slice() || [],
     glaze: config.glaze?.slice() || [],
-    charges: { hammer: 1, shuffle: 1, star: 1, sweep: 1 },
+    charges: { hammer: 1, shuffle: 1, star: 1, paint: 1 },
     status: 'active',
     groupsUntilSurprise: 4
   };
@@ -270,7 +270,8 @@ function openLevel(index, retry = false) {
   }
   state = save.attempts[index];
   state.glaze ||= [];
-  state.charges.sweep ??= 1;
+  state.charges.paint ??= state.charges.sweep ?? 1;
+  delete state.charges.sweep;
   state.groupsUntilSurprise ??= 4;
   if (state.status === 'active' && !engine.hint(state.board, 'pop')) {
     state.board = engine.shuffledBoard(state.board, level.colors, boardRandom(state), 'pop');
@@ -399,21 +400,25 @@ async function resolve(plan, bonus = null) {
   const special = [...cleared].find(i => !plan.creations.has(i) && state.board[i].special);
   const creation = plan.creations.values().next().value;
   const activation = special === undefined ? '' : {
-    row: 'Rocket launch', column: 'Rocket launch', burst: 'Bonbon blast', rainbow: 'Rainbow rush'
+    row: 'Soda Rocket launch', column: 'Soda Rocket launch', burst: 'Bonbon Bomb blast', rainbow: 'Rainbow rush'
   }[state.board[special].special];
   const power = Boolean(plan.combo || plan.effect || activation) || cleared.size >= 10;
-  const caption = plan.combo || (plan.effect && { hammer: 'Hammer smash', star: 'Sugar Star', sweep: 'Row Sweep' }[plan.effect])
+  const caption = plan.combo || (plan.effect && { hammer: 'Hammer smash', star: 'Sugar Star' }[plan.effect])
     || activation || (creation ? specials[creation.special] + ' made!' : '');
   const points = cleared.size * 60 + plan.creations.size * 120 + (plan.combo ? 160 : 0);
   const sound = plan.combo || plan.effect ? 'combo' : special === undefined ? (creation ? 'made' : '')
     : { row: 'rocket', column: 'rocket', burst: 'bomb', rainbow: 'rainbow' }[state.board[special].special];
   feedback.clearSound(sound);
   feedback.haptic(power ? 'combo' : 'match');
-  if (caption) note(caption, true);
-  else note();
-  feedback.clearEffects(cleared, state.board, cells, { caption, power, points, effect: plan.effect, origin: plan.origin, creations: plan.creations, beams: plan.beams });
+  note();
+  const types = new Set([...cleared].filter(i => !plan.creations.has(i)).map(i => state.board[i].special));
+  const rocket = types.has('row') || types.has('column') || Boolean(plan.beams?.length);
+  feedback.clearEffects(cleared, state.board, cells, { power, effect: plan.effect, origin: plan.origin, creations: plan.creations, beams: plan.beams, rocket });
+  if (power) await delay(rocket ? 410 : 350);
   for (const i of cleared) cells[i].classList.add('pop');
   await delay(125);
+  if (!bonus) feedback.announce(caption, points);
+  if (caption) note(caption, true);
   const collections = new Map();
   for (const i of cleared) {
     const piece = state.board[i];
@@ -444,7 +449,7 @@ async function resolve(plan, bonus = null) {
     const tile = cells[state.board.indexOf(bonus)];
     const message = 'Surprise ' + specials[bonus.special] + '!';
     note(message, true);
-    feedback.announce(message);
+    feedback.announce(message, points);
     feedback.animate(tile.firstElementChild, [
       { scale: 1 }, { scale: 1.27, offset: .36 }, { scale: 1 }
     ], 320, 'ease-out');
@@ -457,8 +462,11 @@ async function resolve(plan, bonus = null) {
     await reshuffle(false);
   }
   writeSave();
-  endTurn();
-  if (state.status !== 'active') showResult(true);
+  if (state.status !== 'active') {
+    await delay(power ? 690 : 300);
+    endTurn();
+    showResult(true);
+  } else endTurn();
 }
 
 function finishAttempt(won) {
@@ -496,6 +504,29 @@ async function useShuffle() {
   feedback.chime([392, 493.88, 587.33], .048);
   feedback.shuffleEffects();
   await reshuffle(true);
+  feedback.announce('Board shuffled');
+  writeSave();
+  endTurn();
+}
+
+function usePaint(index) {
+  const color = engine.paintColor(state.board, index);
+  if (!color) {
+    rejectTap(index, 'Choose a plain candy next to another color.');
+    return;
+  }
+  beginTurn();
+  finishCoach();
+  spend('paint');
+  booster = null;
+  state.board[index] = { color, special: null };
+  renderBoard();
+  note('Candy painted. Tap its group!', true);
+  feedback.announce('Candy Paint');
+  feedback.clearSound('made');
+  feedback.animate(cells[index].firstElementChild, [
+    { scale: .8, rotate: '-14deg' }, { scale: 1.23, rotate: '7deg', offset: .46 }, { scale: 1, rotate: '0deg' }
+  ], 385, 'ease-out');
   writeSave();
   endTurn();
 }
@@ -503,6 +534,7 @@ async function useShuffle() {
 function useTargetedBooster(index) {
   feedback.unlock();
   const type = booster;
+  if (type === 'paint') return usePaint(index);
   const piece = state.board[index];
   if (type === 'star' && piece.special === 'rainbow') {
     note('Choose a colored candy for Sugar Star.');
@@ -518,10 +550,6 @@ function useTargetedBooster(index) {
     state.board.forEach((other, i) => {
       if (other.color === piece.color && other.special !== 'rainbow') affected.add(i);
     });
-  }
-  if (type === 'sweep') {
-    const row = Math.floor(index / size) * size;
-    for (let col = 0; col < size; col++) affected.add(row + col);
   }
   resolve({ cells: affected, creations: new Map(), effect: type, origin: index });
 }
@@ -869,7 +897,10 @@ if (window.CarmenUpdates) {
   $('update-settings').hidden = false;
   window.carmenUpdateStatus = (automatic, available, ready, busy, message) => {
     $('auto-update').checked = automatic;
-    $('check-update').disabled = busy;
+    const check = $('check-update');
+    check.disabled = busy;
+    check.setAttribute('aria-busy', busy);
+    check.textContent = busy ? 'Checking…' : 'Check for update';
     $('install-update').hidden = !available;
     $('install-update').disabled = busy;
     $('install-update').textContent = ready ? 'Install update' : 'Download & install';
@@ -878,7 +909,14 @@ if (window.CarmenUpdates) {
     $('settings-button').setAttribute('aria-label', available ? 'Settings, update available' : 'Settings');
   };
   $('auto-update').addEventListener('change', event => window.CarmenUpdates.setAutomatic(event.target.checked));
-  $('check-update').addEventListener('click', () => window.CarmenUpdates.check());
+  $('check-update').addEventListener('click', () => {
+    const button = $('check-update');
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+    button.textContent = 'Checking…';
+    $('update-status').textContent = 'Checking for updates…';
+    window.CarmenUpdates.check();
+  });
   $('install-update').addEventListener('click', () => window.CarmenUpdates.install());
   window.CarmenUpdates.refresh();
 }

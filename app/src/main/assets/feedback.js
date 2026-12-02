@@ -120,6 +120,7 @@ const feedback = (() => {
   let width = 0;
   let height = 0;
   let bursts = [];
+  let smokeTexture;
 
   function resetEffects() {
     cancelAnimationFrame(effectFrame);
@@ -169,45 +170,102 @@ const feedback = (() => {
     }
   }
 
-  function drawBeam(beam, progress) {
+  function smokePuff(x, y, radius, opacity) {
+    if (!smokeTexture) {
+      smokeTexture = document.createElement('canvas');
+      smokeTexture.width = smokeTexture.height = 56;
+      const ctx = smokeTexture.getContext('2d');
+      const fog = ctx.createRadialGradient(24, 22, 1, 28, 28, 27);
+      fog.addColorStop(0, '#fffaf0');
+      fog.addColorStop(.35, '#e9d9f8ac');
+      fog.addColorStop(.72, '#aedaf566');
+      fog.addColorStop(1, 'transparent');
+      ctx.fillStyle = fog;
+      ctx.fillRect(0, 0, 56, 56);
+    }
+    brush.globalAlpha = opacity;
+    brush.drawImage(smokeTexture, x - radius, y - radius, radius * 2, radius * 2);
+  }
+
+  function drawCap(x, y, size, angle, opacity) {
+    brush.save();
+    brush.translate(x, y);
+    brush.rotate(angle);
+    brush.globalAlpha = opacity;
+    const shine = brush.createLinearGradient(0, -size, 0, size);
+    shine.addColorStop(0, '#fff7c5');
+    shine.addColorStop(.45, '#ffc44f');
+    shine.addColorStop(1, '#ae4e19');
+    brush.fillStyle = shine;
+    brush.beginPath();
+    brush.ellipse(0, 0, size * .73, size, 0, 0, Math.PI * 2);
+    brush.fill();
+    brush.strokeStyle = '#fff3bd';
+    brush.lineWidth = Math.max(1, size * .19);
+    brush.stroke();
+    brush.restore();
+  }
+
+  function drawBeam(beam, elapsed, puffs) {
     const { axis, x, y, pitch } = beam;
     const row = axis === 'row';
-    const fade = (1 - progress) ** 2;
+    const fired = elapsed - 140;
+    if (fired < 0) {
+      const fizz = elapsed / 140;
+      for (let i = 0; i < 5; i++) {
+        const angle = i * 1.26 + fizz;
+        shimmer(x + Math.cos(angle) * pitch * fizz * .48, y + Math.sin(angle) * pitch * fizz * .48,
+          pitch * (.06 + .055 * fizz), '#fff0b6', fizz, angle, true);
+      }
+      return;
+    }
+    const progress = Math.min(1, fired / 460);
+    const front = 1 - (1 - progress) ** 1.5;
+    const after = Math.max(0, (fired - 460) / 440);
+    const opacity = Math.max(0, 1 - after) ** 1.6;
+    if (!opacity) return;
     const span = row ? width : height;
-    const radius = pitch * (.18 + progress * .38);
-    const center = row ? y : x;
+    const pivot = row ? x : y;
+    const cross = row ? y : x;
+    const trailWidth = pitch * (.12 + after * .34);
     const gradient = row
-      ? brush.createLinearGradient(0, center - radius, 0, center + radius)
-      : brush.createLinearGradient(center - radius, 0, center + radius, 0);
+      ? brush.createLinearGradient(0, cross - trailWidth, 0, cross + trailWidth)
+      : brush.createLinearGradient(cross - trailWidth, 0, cross + trailWidth, 0);
     gradient.addColorStop(0, 'transparent');
-    gradient.addColorStop(.37, beam.tint);
-    gradient.addColorStop(.5, '#fff5cf');
-    gradient.addColorStop(.63, beam.tint);
+    gradient.addColorStop(.35, beam.tint + '80');
+    gradient.addColorStop(.5, '#fff3ce');
+    gradient.addColorStop(.65, beam.tint + '80');
     gradient.addColorStop(1, 'transparent');
-    brush.globalAlpha = fade * .73;
+    const start = pivot * (1 - front);
+    const end = pivot + (span - pivot) * front;
+    brush.globalAlpha = opacity * .74;
     brush.fillStyle = gradient;
-    const reach = span * Math.min(1, .2 + progress * 5);
-    const start = Math.max(0, (row ? x : y) - reach);
-    const end = Math.min(span, (row ? x : y) + reach);
-    if (row) brush.fillRect(start, center - radius, end - start, 2 * radius);
-    else brush.fillRect(center - radius, start, 2 * radius, end - start);
+    if (row) brush.fillRect(start, cross - trailWidth, end - start, 2 * trailWidth);
+    else brush.fillRect(cross - trailWidth, start, 2 * trailWidth, end - start);
 
     for (const head of [start, end]) {
-      shimmer(row ? head : center, row ? center : head, pitch * .24, '#fff2b7', fade, row ? 0 : Math.PI / 2, true);
-    }
-
-    for (let i = 0; i < 7; i++) {
-      const along = start + (end - start) * ((i * .167 + progress) % 1);
-      const offset = Math.sin(i * 19 + progress * 9) * radius;
-      shimmer(row ? along : center + offset, row ? center + offset : along,
-        pitch * (.045 + i % 3 * .018), '#fff7e1', fade, .25, true);
+      for (let i = 1; i <= puffs; i++) {
+        const behind = i / (puffs + 1);
+        const along = head + (pivot - head) * behind;
+        const wobble = Math.sin(i * 2.47 + fired * .012) * pitch * (.09 + behind * .15);
+        const radius = pitch * (.12 + behind * .31 + after * .25);
+        smokePuff(row ? along : cross + wobble, row ? cross + wobble : along,
+          radius, opacity * (.55 - behind * .25) * Math.min(1, progress * 4));
+        if (i % 2 === 0) shimmer(row ? along : cross - wobble, row ? cross - wobble : along,
+          pitch * .075, '#fff0ae', opacity, wobble, true);
+      }
+      if (progress < .99) {
+        const spin = progress * 7 * (head === start ? -1 : 1);
+        drawCap(row ? head : cross, row ? cross : head, pitch * .19, spin, 1);
+      }
     }
   }
 
   function drawBurst(burst, elapsed) {
-    const { hits, particles, beams, pitch, cx, cy, style, power } = burst;
-    const hit = Math.min(1, elapsed / 255);
-    if (hit < 1) {
+    const { hits, particles, beams, pitch, cx, cy, style, power, rocket } = burst;
+    const hitTime = elapsed - (rocket ? 265 : power ? 140 : 0);
+    if (hitTime >= 0 && hitTime < 315) {
+      const hit = hitTime / 315;
       for (const { x, y, tint } of hits) {
         const radius = pitch * (.19 + hit * .59);
         const glow = brush.createRadialGradient(x, y, 0, x, y, radius);
@@ -219,30 +277,39 @@ const feedback = (() => {
         brush.fillRect(x - radius, y - radius, 2 * radius, 2 * radius);
       }
     }
-    if (elapsed < 440) beams.forEach(beam => drawBeam(beam, elapsed / 440));
+    if (elapsed < 1040) beams.forEach(beam => drawBeam(beam, elapsed, beams.length > 3 ? 4 : 8));
 
-    if (power && elapsed < 365) {
+    if (power && hitTime >= 0 && hitTime < 510) {
       const gloss = brush.createLinearGradient(0, 0, width, height);
       gloss.addColorStop(0, '#ffdf9e');
       gloss.addColorStop(.48, '#efb5ed26');
       gloss.addColorStop(1, '#ffdbaf');
       const inset = pitch * .065;
       brush.strokeStyle = gloss;
-      brush.globalAlpha = .8 * (1 - elapsed / 365) ** 2;
+      brush.globalAlpha = .8 * (1 - hitTime / 510) ** 2;
       brush.lineWidth = inset * .9;
       brush.strokeRect(inset, inset, width - inset * 2, height - inset * 2);
     }
 
-    const wave = elapsed / 500;
-    if (style && wave < 1) {
+    const wave = (elapsed - (power ? 135 : 0)) / 730;
+    if (style && wave >= 0 && wave < 1) {
       const { tint, reach, rays } = style;
-      for (let i = 0; i < 2; i++) {
+      const pulse = Math.min(1, wave * 12) * (1 - wave) ** 2;
+      const radius = pitch * (.35 + wave * reach);
+      const radiance = brush.createRadialGradient(cx, cy, 0, cx, cy, radius);
+      radiance.addColorStop(0, '#fff2c7');
+      radiance.addColorStop(.34, tint + '99');
+      radiance.addColorStop(1, 'transparent');
+      brush.globalAlpha = pulse * .72;
+      brush.fillStyle = radiance;
+      brush.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+      for (let i = 0; i < 3; i++) {
         const ring = Math.max(0, (wave - i * .17) / (1 - i * .17));
         if (!ring) continue;
         const radius = pitch * (.23 + reach * (1 - (1 - ring) ** 2));
         brush.globalAlpha = (1 - ring) ** 2 * (.85 - i * .24);
-        brush.lineWidth = Math.max(1, pitch * .049 * (1 - ring));
-        brush.strokeStyle = tint;
+        brush.lineWidth = Math.max(1, pitch * .074 * (1 - ring));
+        brush.strokeStyle = i === 1 ? '#fff0ad' : tint;
         brush.beginPath();
         brush.arc(cx, cy, radius, 0, Math.PI * 2);
         brush.stroke();
@@ -251,15 +318,16 @@ const feedback = (() => {
             const angle = ray * Math.PI / 4 + wave * .52;
             const x = cx + Math.cos(angle) * radius;
             const y = cy + Math.sin(angle) * radius;
-            shimmer(x, y, pitch * (1 - wave) * .22, ray % 2 ? tint : '#fff1a8', 1 - wave, angle, true);
+            if (ray % 2 === 0) smokePuff(x, y, pitch * (.2 + wave * .26), pulse * .55);
+            shimmer(x, y, pitch * (1 - wave) * .23, ray % 2 ? tint : '#fff1a8', 1 - wave, angle, true);
           }
         }
       }
     }
 
     for (const { x, y, vx, vy, size, tint, life, rotation, glint } of particles) {
-      const age = elapsed / life;
-      if (age >= 1) continue;
+      const age = hitTime / life;
+      if (age < 0 || age >= 1) continue;
       const travel = 1 - (1 - age) ** 2;
       const px = x + vx * travel;
       const py = y + vy * travel + pitch * .58 * age ** 2;
@@ -275,7 +343,7 @@ const feedback = (() => {
       bursts = [];
       return;
     }
-    bursts = bursts.filter(burst => now - burst.start < 620);
+    bursts = bursts.filter(burst => now - burst.start < (burst.power ? 1120 : 680));
     for (const burst of bursts) drawBurst(burst, Math.max(0, now - burst.start));
     brush.globalAlpha = 1;
     if (bursts.length) effectFrame = requestAnimationFrame(paintEffects);
@@ -283,8 +351,9 @@ const feedback = (() => {
 
   function clearEffects(cleared, pieces, cells, details) {
     if (!motion() || !cleared.size) return;
-    const { caption, power, points, effect, origin, creations } = details;
+    const { power, effect, origin, creations, rocket } = details;
     const layer = document.getElementById('board-effects');
+    layer.querySelector('.combo-caption')?.remove();
     const box = layer.getBoundingClientRect();
     if (!box.width || !box.height) return;
     const first = cells[0].getBoundingClientRect();
@@ -327,15 +396,19 @@ const feedback = (() => {
       for (const index of all) {
         if (creations.has(index)) continue;
         const special = pieces[index].special;
-        if (special === 'row' || special === 'column') addBeam(special, index);
+        if (special === 'row' || special === 'column') {
+          addBeam(special, index);
+          animate(cells[index].firstElementChild, [
+            { translate: '0', scale: 1 }, { translate: '-2px', scale: .95 }, { translate: '2px', scale: 1.16 }, { translate: '0', scale: 1 }
+          ], 195);
+        }
       }
-      if (effect === 'sweep') addBeam('row', origin);
       for (const [axis, index] of details.beams || []) addBeam(axis, index);
 
       const activated = all.map(index => creations.has(index) ? null : pieces[index].special);
       const style = effect === 'hammer' ? { tint: '#ffb4da', reach: 1.2, rays: true }
-        : effect === 'star' || activated.includes('rainbow') ? { tint: '#ffe197', reach: 3.95, rays: true }
-        : activated.includes('burst') ? { tint: '#ffc8f1', reach: 2.1, rays: true }
+        : effect === 'star' || activated.includes('rainbow') ? { tint: '#ffe197', reach: 4.45, rays: true }
+        : activated.includes('burst') ? { tint: '#ff9cc8', reach: 2.7, rays: true }
         : power && !beams.size ? { tint: '#ffe4b8', reach: 1.65, rays: false } : null;
 
       // Spread the budget across the entire clear, including the far end of long sweeps.
@@ -353,13 +426,13 @@ const feedback = (() => {
           particles.push({
             x, y, vx: Math.cos(angle) * reach, vy: Math.sin(angle) * reach,
             size: pitch * (glint ? .14 : .095), tint: glint ? '#fff1bf' : tint,
-            life: 335 + (n * 57 + index * 17) % 255, rotation: angle, glint
+            life: (power ? 410 : 335) + (n * 57 + index * 17) % 255, rotation: angle, glint
           });
         }
       }
       bursts = [...bursts.slice(-1), {
         start: performance.now(), hits, particles, beams: [...beams.values()].slice(0, 6),
-        pitch, cx, cy, style, power
+        pitch, cx, cy, style, power, rocket
       }];
       if (!effectFrame) effectFrame = requestAnimationFrame(paintEffects);
     }
@@ -367,15 +440,9 @@ const feedback = (() => {
     if (effect === 'hammer' || effect === 'star') {
       const strike = at('booster-strike ' + effect, cx, cy);
       layer.append(strike);
-      setTimeout(() => strike.remove(), 550);
+      setTimeout(() => strike.remove(), 790);
     }
 
-    layer.querySelector('.score-float')?.remove();
-    const score = at('score-float' + (power ? ' power' : ''), Math.max(46, Math.min(box.width - 46, cx)), Math.max(62, cy));
-    score.textContent = '+' + points.toLocaleString('en-US');
-    layer.append(score);
-    setTimeout(() => score.remove(), 870);
-    if (caption) showCaption(layer, caption);
   }
 
   function collectGoals(collections, targets) {
@@ -408,27 +475,37 @@ const feedback = (() => {
     }
   }
 
-  function announce(caption) {
-    if (motion()) showCaption(document.getElementById('board-effects'), caption);
+  function announce(caption, points = 0) {
+    if (motion()) showCaption(document.getElementById('board-effects'), caption, points);
   }
 
-  function showCaption(layer, caption) {
+  function showCaption(layer, caption, points = 0) {
     layer.querySelector('.combo-caption')?.remove();
-    const word = document.createElement('span');
-    word.className = 'combo-caption';
-    word.textContent = caption;
-    layer.append(word);
-    setTimeout(() => word.remove(), 860);
+    const callout = document.createElement('span');
+    callout.className = 'combo-caption' + (caption ? '' : ' score-only');
+    if (caption) {
+      const title = document.createElement('span');
+      title.textContent = caption;
+      callout.append(title);
+    }
+    if (points) {
+      const score = document.createElement('strong');
+      score.className = 'score-float';
+      score.textContent = '+' + points.toLocaleString('en-US');
+      callout.append(score);
+    }
+    layer.append(callout);
+    setTimeout(() => callout.remove(), 1480);
   }
 
   function shuffleEffects() {
     if (!motion()) return;
     const layer = document.getElementById('board-effects');
-    showCaption(layer, 'Board shuffle');
+    layer.querySelector('.combo-caption')?.remove();
     const swirl = document.createElement('i');
     swirl.className = 'shuffle-swish';
     layer.append(swirl);
-    setTimeout(() => swirl.remove(), 550);
+    setTimeout(() => swirl.remove(), 610);
   }
 
   function celebrate(layer) {

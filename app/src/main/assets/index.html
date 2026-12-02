@@ -39,7 +39,6 @@
     <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-9 3v5m-2.5-2.5h5"/></symbol>
     <symbol id="i-gift" viewBox="0 0 24 24"><path d="M3 9h18v4H3zm2 4h14v8H5zm7-4v12m0-12c-4 0-7-1-7-3.5a2.5 2.5 0 0 1 4-2L12 9Zm0 0c4 0 7-1 7-3.5a2.5 2.5 0 0 0-4-2L12 9Z"/></symbol>
     <symbol id="i-settings" viewBox="0 0 24 24"><path d="m10 2-.6 3-1.7 1-3-.9-2 3.5 2.2 2.1v2.2l-2.2 2.1 2 3.5 3-.9 1.7 1 .6 3h4l.6-3 1.7-1 3 .9 2-3.5-2.2-2.1v-2.2l2.2-2.1-2-3.5-3 .9-1.7-1L14 2z"/><circle cx="12" cy="12" r="3"/></symbol>
-    <symbol id="i-sweep" viewBox="0 0 24 24"><path d="M3 8h14M3 12h18M3 16h14m0-9 4 5-4 5"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
     <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 1 1 8 0v4m-4 5v1"/></symbol>
   </svg>
@@ -50,7 +49,7 @@
           <svg class="icon" aria-hidden="true"><use href="#i-map"></use></svg>
         </button>
         <div class="stage-copy">
-          <p class="level-number"><span id="level-number">Level 01</span><span id="mode-chip">Tap to blast</span></p>
+          <p id="level-number" class="level-number">Level 01</p>
           <h1 id="level-name">Market Morning</h1>
         </div>
         <button class="nav-button settings-nav" id="settings-button" type="button" aria-label="Settings" title="Settings">
@@ -90,13 +89,8 @@
       </div>
     </section>
 
-    <section class="boosters card" aria-labelledby="booster-heading">
-      <div class="booster-heading">
-        <h2 id="booster-heading">Boosters</h2>
-        <div class="booster-actions">
-          <button type="button" class="supplies-button" id="supplies-button" title="Open prize shelf" hidden></button>
-        </div>
-      </div>
+    <section class="boosters card" aria-label="Boosters">
+      <button type="button" class="supplies-button" id="supplies-button" title="Open prize shelf" hidden></button>
       <div class="booster-list">
         <button type="button" class="booster hammer" id="hammer" aria-pressed="false" title="Clear one tile">
           <span class="booster-icon"><svg class="icon" aria-hidden="true"><use href="#i-hammer"></use></svg><span class="charge">1</span></span>
@@ -110,9 +104,9 @@
           <span class="booster-icon"><svg class="icon" aria-hidden="true"><use href="#i-spark"></use></svg><span class="charge">1</span></span>
           <span>Sugar Star</span>
         </button>
-        <button type="button" class="booster sweep" id="sweep" aria-pressed="false" title="Clear a whole row">
-          <span class="booster-icon"><svg class="icon" aria-hidden="true"><use href="#i-sweep"></use></svg><span class="charge">1</span></span>
-          <span>Row Sweep</span>
+        <button type="button" class="booster paint" id="paint" aria-pressed="false" title="Recolor a candy to grow a group">
+          <span class="booster-icon"><svg class="icon" aria-hidden="true"><use href="#i-spark"></use></svg><span class="charge">1</span></span>
+          <span>Candy Paint</span>
         </button>
       </div>
     </section>
@@ -144,12 +138,13 @@
     </div>
     <ul class="rules">
       <li>Tap two or more matching candies that touch along an edge. A group uses one move.</li>
-      <li><b>5 candies</b> make a Candy Rocket. Its direction shows which line it clears.</li>
+      <li><b>5 candies</b> make a Soda Rocket. Its direction shows which line it clears.</li>
       <li><b>7 candies</b> make a Bonbon Bomb that clears a 3 × 3 area.</li>
       <li><b>10 or more candies</b> make a Rainbow Drop that clears the color shown on its badge.</li>
       <li>Tap a special to set it off. Adjacent specials combine, and blasts can set off other specials.</li>
       <li>Surprise specials sometimes arrive with fresh candies after a clear.</li>
       <li>The icy blue squares are frosting. Clear the candy on a square to remove one layer. A square with a double rim takes two clears.</li>
+      <li>Candy Paint recolors a plain candy to join its largest neighboring group without spending a move.</li>
       <li>Campaign boosters give you a free charge each. Earn extra supplies from Star rewards in Settings.</li>
       <li>Finish with at least four moves left for two stars, or eight for three.</li>
     </ul>
@@ -175,7 +170,7 @@
       <h3 id="update-heading">App updates</h3>
       <div class="update-actions">
         <label><input type="checkbox" role="switch" id="auto-update" checked> Automatic updates</label>
-        <button type="button" class="secondary-button" id="check-update">Check for update</button>
+        <button type="button" class="primary-button" id="check-update">Check for update</button>
       </div>
       <p id="update-status" role="status"></p>
       <button type="button" class="primary-button" id="install-update" hidden>Download &amp; install</button>

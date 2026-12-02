@@ -269,13 +269,13 @@ public final class MainActivity extends Activity {
                 case "/art-orange.webp":
                 case "/art-blue.webp":
                 case "/art-rainbow.webp":
-                case "/art-candy-rocket.webp":
+                case "/art-soda-rocket.webp":
                 case "/art-bonbon-bomb.webp":
                 case "/art-win-star.webp":
                 case "/art-hammer.webp":
                 case "/art-shuffle.webp":
                 case "/art-sugar.webp":
-                case "/art-sweep.webp":
+                case "/art-candy-paint.webp":
                 case "/carmen-logo.webp": mime = "image/webp"; break;
                 case "/shop-loop.ogg": mime = "audio/ogg"; break;
                 case "/icon.png": mime = "image/png"; break;
