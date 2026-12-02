@@ -1695,6 +1695,7 @@ dialog {
 #level-list .level-tile:enabled:hover { border-color: #ffdfae; }
 
 @media (orientation: landscape) and (min-width: 701px) and (max-width: 1000px) {
+  .layout { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
   .target { min-height: 34px; gap: 3px; padding-inline: 3px; font-size: 19px; }
   .target .candy, .target .candy.violet, .target .frost-glyph { width: 21px; height: 21px; }
   .move-box { min-width: 56px; min-height: 49px; }
