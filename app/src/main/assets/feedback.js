@@ -125,6 +125,7 @@ const feedback = (() => {
     cancelAnimationFrame(effectFrame);
     effectFrame = 0;
     bursts = [];
+    document.getElementById('order-effects').replaceChildren();
     brush?.clearRect(0, 0, width, height);
     document.getElementById('board-effects').replaceChildren(...(effectCanvas ? [effectCanvas] : []));
   }
@@ -204,7 +205,7 @@ const feedback = (() => {
   }
 
   function drawBurst(burst, elapsed) {
-    const { hits, particles, beams, pitch, cx, cy, style } = burst;
+    const { hits, particles, beams, pitch, cx, cy, style, power } = burst;
     const hit = Math.min(1, elapsed / 255);
     if (hit < 1) {
       for (const { x, y, tint } of hits) {
@@ -219,6 +220,18 @@ const feedback = (() => {
       }
     }
     if (elapsed < 440) beams.forEach(beam => drawBeam(beam, elapsed / 440));
+
+    if (power && elapsed < 365) {
+      const gloss = brush.createLinearGradient(0, 0, width, height);
+      gloss.addColorStop(0, '#ffdf9e');
+      gloss.addColorStop(.48, '#efb5ed26');
+      gloss.addColorStop(1, '#ffdbaf');
+      const inset = pitch * .065;
+      brush.strokeStyle = gloss;
+      brush.globalAlpha = .8 * (1 - elapsed / 365) ** 2;
+      brush.lineWidth = inset * .9;
+      brush.strokeRect(inset, inset, width - inset * 2, height - inset * 2);
+    }
 
     const wave = elapsed / 500;
     if (style && wave < 1) {
@@ -346,7 +359,7 @@ const feedback = (() => {
       }
       bursts = [...bursts.slice(-1), {
         start: performance.now(), hits, particles, beams: [...beams.values()].slice(0, 6),
-        pitch, cx, cy, style
+        pitch, cx, cy, style, power
       }];
       if (!effectFrame) effectFrame = requestAnimationFrame(paintEffects);
     }
@@ -363,6 +376,36 @@ const feedback = (() => {
     layer.append(score);
     setTimeout(() => score.remove(), 870);
     if (caption) showCaption(layer, caption);
+  }
+
+  function collectGoals(collections, targets) {
+    if (!motion() || !collections.size) return;
+    const layer = document.getElementById('order-effects');
+    const tokens = [];
+    for (const [goal, tile] of collections) {
+      const target = targets.querySelector('[data-goal="' + goal + '"]')?.firstElementChild;
+      if (!target) continue;
+      const from = tile.getBoundingClientRect();
+      const to = target.getBoundingClientRect();
+      const x = from.left + from.width / 2;
+      const y = from.top + from.height / 2;
+      const dx = to.left + to.width / 2 - x;
+      const dy = to.top + to.height / 2 - y;
+      const token = document.createElement('span');
+      token.className = 'order-flight';
+      token.append(target.cloneNode(true));
+      token.style.left = x + 'px';
+      token.style.top = y + 'px';
+      tokens.push({ token, dx, dy });
+    }
+    layer.append(...tokens.map(({ token }) => token));
+    for (const { token, dx, dy } of tokens) {
+      animate(token, [
+        { transform: 'translate(-50%, -50%) scale(.67)', opacity: .92 },
+        { transform: 'translate(calc(-50% + ' + (dx * .32 + 13) + 'px), calc(-50% + ' + (dy * .31 - 12) + 'px)) scale(1.12)', offset: .36 },
+        { transform: 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px)) scale(.55)', opacity: .16 }
+      ], 345, 'cubic-bezier(.37,.36,.24,1)').then(() => token.remove());
+    }
   }
 
   function announce(caption) {
@@ -408,5 +451,5 @@ const feedback = (() => {
     syncMusic();
   });
 
-  return { update, motion, unlock, chime, clearSound, haptic, animate, resetEffects, announce, clearEffects, shuffleEffects, celebrate };
+  return { update, motion, unlock, chime, clearSound, haptic, animate, resetEffects, announce, collectGoals, clearEffects, shuffleEffects, celebrate };
 })();

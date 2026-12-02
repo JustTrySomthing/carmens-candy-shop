@@ -81,11 +81,13 @@
           <div class="board-effects" id="board-effects" aria-hidden="true"></div>
         </div>
       </div>
-      <div class="coach-tip" id="coach-tip" hidden>
-        <p id="coach-text"></p>
-        <button type="button" id="coach-skip">Skip</button>
+      <div class="board-status" id="board-status">
+        <div class="coach-tip" id="coach-tip" hidden>
+          <p id="coach-text"></p>
+          <button type="button" id="coach-skip">Skip</button>
+        </div>
+        <p class="board-note" id="board-note" aria-live="polite">Tap two or more matching candies that touch.</p>
       </div>
-      <p class="board-note" id="board-note" aria-live="polite">Tap two or more matching candies that touch.</p>
     </section>
 
     <section class="boosters card" aria-labelledby="booster-heading">
@@ -116,6 +118,7 @@
       </div>
     </section>
   </main>
+  <div id="order-effects" aria-hidden="true"></div>
 
   <dialog id="map-dialog" aria-labelledby="map-title">
     <div class="dialog-heading">

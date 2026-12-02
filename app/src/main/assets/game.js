@@ -44,6 +44,7 @@ let touch = null;
 let keyboardCell = 0;
 let coached = [];
 let checkpointSaved = false;
+let rejection;
 const cells = [];
 const pieceViews = new WeakMap();
 
@@ -64,10 +65,37 @@ function writeSave() {
 }
 
 function note(message = popNote, emphasis = false) {
+  clearRejection();
   const line = $('board-note');
   line.removeAttribute('aria-label');
   line.textContent = message;
   line.classList.toggle('combo', emphasis);
+}
+
+function clearRejection() {
+  if (!rejection) return;
+  clearTimeout(rejection.timer);
+  rejection.tile.classList.remove('rejected');
+  rejection.motion?.cancel();
+  $('board-status').classList.remove('is-rejected');
+  rejection = undefined;
+}
+
+function rejectTap(index) {
+  note('Tap two matching candies that touch.');
+  const tile = cells[index];
+  tile.classList.add('rejected');
+  $('board-status').classList.add('is-rejected');
+  const motion = feedback.motion() ? tile.firstElementChild.animate?.([
+    { translate: '0' }, { translate: '-2px' }, { translate: '2px' }, { translate: '0' }
+  ], { duration: 165, easing: 'ease-in-out' }) : null;
+  const restoreCoach = () => {
+    if (!$('coach-tip').hidden) note();
+    else clearRejection();
+  };
+  rejection = { tile, motion, timer: setTimeout(restoreCoach, 1400) };
+  feedback.chime([329.63, 261.63], .029, .047);
+  feedback.haptic('reject');
 }
 
 function updateFocus(index) {
@@ -330,9 +358,7 @@ function endTurn() {
 function tryPop(at) {
   const plan = engine.popPlan(state.board, at);
   if (!plan) {
-    note('Find at least two matching candies touching side by side.');
-    feedback.chime([277.18, 220], .037);
-    feedback.haptic('reject');
+    rejectTap(at);
     return;
   }
   beginTurn();
@@ -374,10 +400,12 @@ async function resolve(plan, bonus = null) {
   feedback.clearEffects(cleared, state.board, cells, { caption, power, points, effect: plan.effect, origin: plan.origin, creations: plan.creations, beams: plan.beams });
   for (const i of cleared) cells[i].classList.add('pop');
   await delay(125);
+  const collections = new Map();
   for (const i of cleared) {
     const piece = state.board[i];
     if (state.goal[piece.color] > 0 && piece.special !== 'rainbow' && !plan.creations.has(i)) {
       state.goal[piece.color]--;
+      if (!collections.has(piece.color)) collections.set(piece.color, cells[i]);
     }
     const frostIndex = state.frost.indexOf(i);
     if (frostIndex >= 0) {
@@ -385,10 +413,12 @@ async function resolve(plan, bonus = null) {
       if (extra >= 0) state.glaze.splice(extra, 1);
       else state.frost.splice(frostIndex, 1);
       state.goal.frost--;
+      if (!collections.has('frost')) collections.set('frost', cells[i]);
     }
     state.board[i] = plan.creations.get(i) || null;
   }
   state.score += points;
+  feedback.collectGoals(collections, $('targets'));
   renderHUD();
   const drops = engine.refill(state.board, level.colors, boardRandom(state), bonus);
   await renderBoard(drops);
@@ -538,6 +568,7 @@ function renderMap() {
   });
   const district = chapters[selectedChapter];
   $('chapter-banner').dataset.theme = district.theme;
+  list.dataset.theme = district.theme;
   $('chapter-name').textContent = district.name;
   $('chapter-story').textContent = district.story;
 
@@ -550,15 +581,17 @@ function renderMap() {
     });
     tile.disabled = index > next;
     tile.setAttribute('aria-current', String(index === levelIndex));
-    const number = element('small', '', 'Level ' + (index + 1));
-    tile.append(number, element('b', '', config.name));
+    const marker = element('span', 'map-marker', String(index + 1));
+    const text = element('span', 'map-stop-text');
+    text.append(element('b', '', config.name));
     if (save.best[index]) {
       const stars = element('small', 'mini-stars');
       for (let i = 0; i < 3; i++) stars.append(element('i', i < save.best[index] ? 'earned' : ''));
       stars.setAttribute('aria-label', save.best[index] + ' of 3 stars');
-      tile.append(stars);
+      text.append(stars);
     }
-    if (tile.disabled) tile.append(icon('lock'));
+    tile.append(marker, text);
+    if (tile.disabled) marker.append(icon('lock'));
     list.append(tile);
   });
 }
