@@ -9,6 +9,7 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.Signature;
 import android.os.Build;
+import android.util.Log;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -48,14 +49,21 @@ final class AppUpdates {
     void schedule() {
         JobScheduler jobs = app.getSystemService(JobScheduler.class);
         if (jobs == null) return;
-        if (!automatic()) {
-            jobs.cancel(JOB_ID);
-        } else if (jobs.getPendingJob(JOB_ID) == null) {
-            jobs.schedule(new JobInfo.Builder(JOB_ID, new ComponentName(app, UpdateCheckJob.class))
-                    .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-                    .setPeriodic(DAY)
-                    .setPersisted(true)
-                    .build());
+        try {
+            if (!automatic()) {
+                jobs.cancel(JOB_ID);
+            } else if (jobs.getPendingJob(JOB_ID) == null) {
+                int result = jobs.schedule(new JobInfo.Builder(JOB_ID, new ComponentName(app, UpdateCheckJob.class))
+                        .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                        .setPeriodic(DAY)
+                        .setPersisted(true)
+                        .build());
+                if (result != JobScheduler.RESULT_SUCCESS) {
+                    Log.w("CandyShopUpdates", "Android did not schedule the daily update check");
+                }
+            }
+        } catch (SecurityException | IllegalArgumentException | IllegalStateException error) {
+            Log.w("CandyShopUpdates", "Daily update scheduling is unavailable", error);
         }
     }
 
