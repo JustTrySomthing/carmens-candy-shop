@@ -6,8 +6,8 @@ const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const splashStarted = performance.now();
 const shortIntro = () => lessMotion.matches || document.documentElement.hasAttribute('data-quiet-motion');
 let splashLeaving = false;
-const shopPanels = document.querySelectorAll('.site-header, .layout');
-shopPanels.forEach(panel => { panel.inert = true; });
+const shop = document.querySelector('.layout');
+shop.inert = true;
 
 function revealShop() {
   if (splashLeaving) return;
@@ -15,7 +15,7 @@ function revealShop() {
   splash.classList.add('is-leaving');
   setTimeout(() => {
     splash.hidden = true;
-    shopPanels.forEach(panel => { panel.inert = false; });
+    shop.inert = false;
     document.dispatchEvent(new Event('shop-ready'));
   }, shortIntro() ? 0 : 340);
 }

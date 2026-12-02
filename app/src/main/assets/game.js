@@ -84,6 +84,7 @@ function delay(ms) {
 function renderBoard(drops = new Map()) {
   const animations = [];
   const movePieces = drops.size && feedback.motion();
+  const falling = [];
   const pitch = movePieces ? cells[size].offsetTop - cells[0].offsetTop : 0;
   for (let i = 0; i < count; i++) {
     const tile = cells[i];
@@ -107,14 +108,18 @@ function renderBoard(drops = new Map()) {
       pieceViews.set(piece, node);
     }
     if (tile.firstElementChild !== node) tile.replaceChildren(node);
-    if (movePieces && drops.has(i)) {
-      const distance = pitch * drops.get(i);
-      animations.push(feedback.animate(node, [
-        { translate: '0 -' + distance + 'px' },
-        { translate: '0 1.5px', offset: .9 },
-        { translate: '0 0' }
-      ], Math.min(226, 142 + 17 * drops.get(i)), 'cubic-bezier(.33,.06,.55,1)'));
-    }
+    if (movePieces && drops.has(i)) falling.push([i, node, drops.get(i)]);
+  }
+  for (const [i, node, rows] of falling) {
+    const distance = pitch * rows;
+    const from = '0 -' + distance + 'px';
+    const stagger = (i % size) * .012;
+    animations.push(feedback.animate(node, [
+      { translate: from },
+      { translate: from, offset: stagger, easing: 'cubic-bezier(.38,.05,.62,1)' },
+      { translate: '0 1.5px', offset: .90, easing: 'ease-out' },
+      { translate: '0 0' }
+    ], Math.min(258, 154 + 17 * rows), 'linear'));
   }
   return Promise.all(animations);
 }
@@ -184,7 +189,7 @@ function renderControls() {
   $('hint-button').disabled = locked;
   $('hint-text').textContent = state.status === 'active' ? 'Hint' : 'Result';
   $('hint-button').title = state.status === 'active' ? 'Show a possible move' : 'Show the level result';
-  for (const id of ['sound-button', 'map-button', 'help-button', 'settings-button', 'supplies-button', 'coach-skip']) {
+  for (const id of ['map-button', 'help-button', 'settings-button', 'supplies-button', 'coach-skip']) {
     $(id).disabled = locked;
   }
   const share = $('supplies-button');
@@ -259,7 +264,7 @@ function displayStage() {
   $('streak-chip').textContent = save.streak + ' win streak';
   boardElement.classList.toggle('pop-mode', level.mode === 'pop');
   note();
-  $('board-effects').replaceChildren();
+  feedback.resetEffects();
   $('targets').replaceChildren();
   renderBoard();
   renderHUD();
@@ -316,16 +321,7 @@ function showSettings() {
 function applyOptions() {
   feedback.update(save);
   feedback.unlock();
-  updateSoundButton();
   writeSave();
-}
-
-function updateSoundButton() {
-  const title = save.muted ? 'Unmute sound' : 'Mute sound';
-  $('sound-icon').setAttribute('href', save.muted ? '#i-mute' : '#i-sound');
-  $('sound-button').setAttribute('aria-pressed', String(save.muted));
-  $('sound-button').setAttribute('aria-label', title);
-  $('sound-button').title = title;
 }
 
 function canAct() {
@@ -366,7 +362,7 @@ async function trySwap(a, b, fraction = 0) {
   pieces.forEach(tile => tile.classList.add('in-motion'));
   await Promise.all(pieces.map((tile, i) => feedback.animate(
     tile.firstElementChild, paths[i], plan ? Math.max(62, 127 - 69 * fraction) : 215,
-    plan ? 'cubic-bezier(.2,.82,.28,1)' : 'cubic-bezier(.24,.71,.31,1)'
+    plan ? 'cubic-bezier(.18,.78,.24,1)' : 'cubic-bezier(.31,.64,.32,1)'
   )));
   pieces.forEach(tile => tile.classList.remove('in-motion'));
   if (!plan) {
@@ -470,10 +466,10 @@ function finishAttempt(won) {
 
 async function reshuffle(usedBooster) {
   note(usedBooster ? 'Board shuffled.' : 'No moves left on this board. Shuffling…');
-  await feedback.animate(boardElement, [{ opacity: 1 }, { opacity: .42 }], 140);
+  await feedback.animate(boardElement, [{ opacity: 1, scale: 1 }, { opacity: .28, scale: .975 }], 136, 'ease-in');
   state.board = engine.shuffledBoard(state.board, level.colors, boardRandom(state), level.mode);
   await renderBoard();
-  await feedback.animate(boardElement, [{ opacity: .42 }, { opacity: 1 }], 160);
+  await feedback.animate(boardElement, [{ opacity: .28, scale: .975 }, { opacity: 1, scale: 1 }], 216, 'cubic-bezier(.16,.78,.27,1)');
 }
 
 async function useShuffle() {
@@ -773,28 +769,37 @@ boardElement.addEventListener('pointerdown', event => {
   tile.setPointerCapture(event.pointerId);
 });
 
-boardElement.addEventListener('pointermove', event => {
-  if (!touch || touch.id !== event.pointerId || level.mode === 'pop' || booster || !feedback.motion()) return;
-  const next = readDrag(touch, event);
-  if (touch.other !== next.other || !next.legal || next.magnitude < 4) clearDrag(touch);
+function paintDrag(gesture, next) {
+  if (gesture.other !== next.other || !next.legal || next.magnitude < 4) clearDrag(gesture);
   if (!next.legal || next.magnitude < 4) return;
-  touch.other = next.other;
-  // The board grid has a fixed pitch, so dragging needs no geometry reads.
-  const horizontal = Math.abs(touch.other - touch.index) === 1;
-  const pixels = Math.sign(touch.other - touch.index) * touch.pitch * next.fraction;
-  const origin = cells[touch.index];
-  const target = cells[touch.other];
+  gesture.other = next.other;
+  const horizontal = Math.abs(gesture.other - gesture.index) === 1;
+  const pixels = Math.sign(gesture.other - gesture.index) * gesture.pitch * next.fraction;
+  const origin = cells[gesture.index];
+  const target = cells[gesture.other];
   origin.classList.add('in-motion');
   target.classList.add('in-motion');
   origin.firstElementChild.style.translate = horizontal ? pixels + 'px 0' : '0 ' + pixels + 'px';
   target.firstElementChild.style.translate = horizontal ? -pixels + 'px 0' : '0 ' + -pixels + 'px';
-  touch.fraction = next.fraction;
+  gesture.fraction = next.fraction;
+}
+
+boardElement.addEventListener('pointermove', event => {
+  if (!touch || touch.id !== event.pointerId || level.mode === 'pop' || booster || !feedback.motion()) return;
+  const gesture = touch;
+  gesture.pending = readDrag(gesture, event);
+  if (gesture.frame) return;
+  gesture.frame = requestAnimationFrame(() => {
+    gesture.frame = 0;
+    paintDrag(gesture, gesture.pending);
+  });
 });
 
 boardElement.addEventListener('pointerup', event => {
   if (!touch || touch.id !== event.pointerId) return;
   const gesture = touch;
   touch = null;
+  cancelAnimationFrame(gesture.frame);
   const next = readDrag(gesture, event);
   const fraction = gesture.other === next.other ? gesture.fraction : 0;
   clearDrag(gesture);
@@ -807,6 +812,7 @@ boardElement.addEventListener('pointerup', event => {
 
 function cancelDrag(event) {
   if (touch?.id !== event.pointerId) return;
+  cancelAnimationFrame(touch.frame);
   clearDrag(touch);
   touch = null;
 }
@@ -852,11 +858,6 @@ for (const type of boosterTypes) {
   });
 }
 
-$('sound-button').addEventListener('click', () => {
-  save.muted = !save.muted;
-  applyOptions();
-  feedback.chime([523.25, 698.46]);
-});
 $('settings-button').addEventListener('click', showSettings);
 for (const [id, key] of [['sound', 'muted'], ['music', 'music'], ['haptics', 'haptics'], ['motion', 'quietMotion']]) {
   $('setting-' + id).addEventListener('change', event => {
@@ -942,7 +943,6 @@ if (window.CarmenUpdates) {
 }
 
 feedback.update(save);
-updateSoundButton();
 delete save.activeRound;
 delete save.rounds;
 delete save.records;

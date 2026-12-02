@@ -43,49 +43,36 @@
     <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
     <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 1 1 8 0v4m-4 5v1"/></symbol>
   </svg>
-  <header class="site-header">
-    <div class="topbar">
-      <div class="brand">
-        <img class="brand-mark" src="icon.png" alt="" width="43" height="43">
-        <span>Carmen’s Candy Shop</span>
-      </div>
-      <nav class="nav" aria-label="Game controls">
-        <button class="nav-button" id="map-button" type="button" aria-label="Levels">
-          <svg class="icon" aria-hidden="true"><use href="#i-map"></use></svg><span>Levels</span>
-        </button>
-        <button class="nav-button settings-nav" id="settings-button" type="button" aria-label="Settings" title="Settings">
-          <svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg><span>Settings</span><i id="update-dot" class="reward-dot" hidden></i>
-        </button>
-        <button class="nav-button sound-button" id="sound-button" type="button" aria-label="Mute sound" aria-pressed="false" title="Mute sound">
-          <svg class="icon" aria-hidden="true"><use id="sound-icon" href="#i-sound"></use></svg>
-        </button>
-      </nav>
-    </div>
-  </header>
-
   <main class="layout">
-    <section class="stage" id="stage" data-theme="market" aria-labelledby="level-name">
-      <div class="stage-badges"><span id="streak-chip" hidden></span><span id="mode-chip">Match 3</span></div>
-      <div class="stage-copy">
-        <p id="level-number" class="level-number">Level 01</p>
-        <h1 id="level-name">Market Morning</h1>
-      </div>
-    </section>
+    <div class="play-hud card">
+      <section class="stage" id="stage" data-theme="market" aria-labelledby="level-name">
+        <button class="nav-button" id="map-button" type="button" aria-label="Levels" title="Levels">
+          <svg class="icon" aria-hidden="true"><use href="#i-map"></use></svg>
+        </button>
+        <div class="stage-copy">
+          <p class="level-number"><span id="level-number">Level 01</span><span id="mode-chip">Match 3</span></p>
+          <h1 id="level-name">Market Morning</h1>
+        </div>
+        <button class="nav-button settings-nav" id="settings-button" type="button" aria-label="Settings" title="Settings">
+          <svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg><i id="update-dot" class="reward-dot" hidden></i>
+        </button>
+      </section>
 
-    <section class="order card" aria-labelledby="order-heading">
-      <div class="order-themes">
-        <h2 id="order-heading">Your order</h2>
-        <div id="targets" class="targets" aria-label="Level goals"></div>
-      </div>
-      <div class="move-box">
-        <strong id="moves">20</strong>
-        <span>Moves</span>
-      </div>
-    </section>
+      <section class="order" aria-labelledby="order-heading">
+        <div class="order-themes">
+          <h2 id="order-heading">Your order</h2>
+          <div id="targets" class="targets" aria-label="Level goals"></div>
+        </div>
+        <div class="move-box">
+          <strong id="moves">20</strong>
+          <span>Moves</span>
+        </div>
+      </section>
+    </div>
 
     <section class="game-card card" aria-label="Match-three board">
       <div class="game-top">
-        <div class="score"><svg class="icon" aria-hidden="true"><use href="#i-cup"></use></svg><div><span>Score</span><strong id="score">0</strong></div></div>
+        <div class="score"><svg class="icon" aria-hidden="true"><use href="#i-cup"></use></svg><div><span>Score</span><strong id="score">0</strong></div><span id="streak-chip" hidden></span></div>
         <button class="hint-button" id="hint-button" type="button" title="Show a possible move"><svg class="icon" aria-hidden="true"><use href="#i-bulb"></use></svg><span id="hint-text">Hint</span></button>
       </div>
       <div class="board-slot" id="board-slot">
