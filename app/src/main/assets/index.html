@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-src 'none'; base-uri 'none'">
+  <meta name="theme-color" content="#302036">
+  <title>Carmen’s Candy Shop</title>
+  <link rel="icon" href="icon.png">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="startup.js"></script>
+  <script defer src="engine.js"></script>
+  <script defer src="feedback.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <div class="splash" id="splash" role="status" aria-label="Opening Carmen’s Candy Shop">
+    <div class="splash-sky" aria-hidden="true"></div>
+    <div class="splash-sparkles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="splash-center" aria-hidden="true">
+      <div class="splash-logo">
+        <img src="carmen-logo.webp" id="splash-image" alt="" width="1100" height="548" fetchpriority="high">
+        <div class="splash-shine"></div>
+        <strong class="splash-fallback">Carmen’s<br>Candy Shop</strong>
+      </div>
+      <div class="splash-load"><span></span></div>
+    </div>
+  </div>
+  <noscript><style>#splash { display: none }</style></noscript>
+  <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9zM16 9a4 4 0 0 1 0 6m2-9a8 8 0 0 1 0 12"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9zM16 10l5 5m0-5-5 5"/></symbol>
+    <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6m-6 3h6M8 14a6 6 0 1 1 8 0c-1 .8-1 1.5-1 2h-6c0-.5 0-1.2-1-2Z"/></symbol>
+    <symbol id="i-hammer" viewBox="0 0 24 24"><path d="m12 12-7 7a1.4 1.4 0 0 1-2-2l7-7m-1-3 4-4 7 7-4 4Z"/></symbol>
+    <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3 6h3c4 0 5 12 11 12h4m-4-4 4 4-4 4M3 18h3c4 0 5-12 11-12h4m-4-4 4 4-4 4"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 2c1.5 6 4 8.5 10 10-6 1.5-8.5 4-10 10-1.5-6-4-8.5-10-10 6-1.5 8.5-4 10-10Z"/></symbol>
+    <symbol id="i-cup" viewBox="0 0 24 24"><path d="M8 21h8m-4-4v4M7 3h10v7a5 5 0 0 1-10 0V3ZM7 5H3v3a4 4 0 0 0 4 4m10-7h4v3a4 4 0 0 1-4 4"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-9 3v5m-2.5-2.5h5"/></symbol>
+    <symbol id="i-gift" viewBox="0 0 24 24"><path d="M3 9h18v4H3zm2 4h14v8H5zm7-4v12m0-12c-4 0-7-1-7-3.5a2.5 2.5 0 0 1 4-2L12 9Zm0 0c4 0 7-1 7-3.5a2.5 2.5 0 0 0-4-2L12 9Z"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="m10 2-.6 3-1.7 1-3-.9-2 3.5 2.2 2.1v2.2l-2.2 2.1 2 3.5 3-.9 1.7 1 .6 3h4l.6-3 1.7-1 3 .9 2-3.5-2.2-2.1v-2.2l2.2-2.1-2-3.5-3 .9-1.7-1L14 2z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-sweep" viewBox="0 0 24 24"><path d="M3 8h14M3 12h18M3 16h14m0-9 4 5-4 5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 1 1 8 0v4m-4 5v1"/></symbol>
+  </svg>
+  <header class="site-header">
+    <div class="topbar">
+      <div class="brand">
+        <img class="brand-mark" src="icon.png" alt="" width="43" height="43">
+        <span>Carmen’s Candy Shop</span>
+      </div>
+      <nav class="nav" aria-label="Game controls">
+        <button class="nav-button" id="map-button" type="button" aria-label="Levels">
+          <svg class="icon" aria-hidden="true"><use href="#i-map"></use></svg><span>Levels</span>
+        </button>
+        <button class="nav-button settings-nav" id="settings-button" type="button" aria-label="Settings" title="Settings">
+          <svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg><span>Settings</span><i id="update-dot" class="reward-dot" hidden></i>
+        </button>
+        <button class="nav-button sound-button" id="sound-button" type="button" aria-label="Mute sound" aria-pressed="false" title="Mute sound">
+          <svg class="icon" aria-hidden="true"><use id="sound-icon" href="#i-sound"></use></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="stage" id="stage" data-theme="market" aria-labelledby="level-name">
+      <div class="stage-badges"><span id="streak-chip" hidden></span><span id="mode-chip">Match 3</span></div>
+      <div class="stage-copy">
+        <p id="level-number" class="level-number">Level 01</p>
+        <h1 id="level-name">Market Morning</h1>
+      </div>
+    </section>
+
+    <section class="order card" aria-labelledby="order-heading">
+      <div class="order-themes">
+        <h2 id="order-heading">Your order</h2>
+        <div id="targets" class="targets" aria-label="Level goals"></div>
+      </div>
+      <div class="move-box">
+        <strong id="moves">20</strong>
+        <span>Moves</span>
+      </div>
+    </section>
+
+    <section class="game-card card" aria-label="Match-three board">
+      <div class="game-top">
+        <div class="score"><svg class="icon" aria-hidden="true"><use href="#i-cup"></use></svg><div><span>Score</span><strong id="score">0</strong></div></div>
+        <button class="hint-button" id="hint-button" type="button" title="Show a possible move"><svg class="icon" aria-hidden="true"><use href="#i-bulb"></use></svg><span id="hint-text">Hint</span></button>
+      </div>
+      <div class="board-shell" id="board-shell">
+        <div class="board" id="board" role="group" aria-label="7 by 7 candy board"></div>
+        <div class="board-effects" id="board-effects" aria-hidden="true"></div>
+      </div>
+      <div class="coach-tip" id="coach-tip" hidden>
+        <p id="coach-text"></p>
+        <button type="button" id="coach-skip">Skip</button>
+      </div>
+      <p class="board-note" id="board-note" aria-live="polite">Swipe or tap two candies to match three.</p>
+    </section>
+
+    <section class="boosters card" aria-labelledby="booster-heading">
+      <div class="booster-heading">
+        <h2 id="booster-heading">Boosters</h2>
+        <div class="booster-actions">
+          <button type="button" class="supplies-button" id="supplies-button" title="Open prize shelf" hidden></button>
+          <button type="button" class="help-button" id="help-button" aria-label="How to play" title="How to play">?</button>
+        </div>
+      </div>
+      <div class="booster-list">
+        <button type="button" class="booster hammer" id="hammer" aria-pressed="false" title="Clear one tile">
+          <span class="booster-icon"><svg class="icon" aria-hidden="true"><use href="#i-hammer"></use></svg><span class="charge">1</span></span>
+          <span>Hammer</span>
+        </button>
+        <button type="button" class="booster shuffle" id="shuffle" title="Shuffle the board">
+          <span class="booster-icon"><svg class="icon" aria-hidden="true"><use href="#i-shuffle"></use></svg><span class="charge">1</span></span>
+          <span>Shuffle</span>
+        </button>
+        <button type="button" class="booster burst" id="star" aria-pressed="false" title="Clear all candies of one color">
+          <span class="booster-icon"><svg class="icon" aria-hidden="true"><use href="#i-spark"></use></svg><span class="charge">1</span></span>
+          <span>Sugar Star</span>
+        </button>
+        <button type="button" class="booster sweep" id="sweep" aria-pressed="false" title="Clear a whole row">
+          <span class="booster-icon"><svg class="icon" aria-hidden="true"><use href="#i-sweep"></use></svg><span class="charge">1</span></span>
+          <span>Row Sweep</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="map-dialog" aria-labelledby="map-title">
+    <div class="dialog-heading">
+      <div><h2 id="map-title">Alley map</h2><p id="map-progress"></p></div>
+      <button type="button" class="close-button" aria-label="Close levels" data-close><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
+    </div>
+    <div class="switcher" id="chapter-list" aria-label="Campaign districts"></div>
+    <div class="chapter-banner" id="chapter-banner" data-theme="market"><h3 id="chapter-name"></h3><p id="chapter-story"></p></div>
+    <div class="level-list" id="level-list"></div>
+  </dialog>
+
+  <dialog id="rewards-dialog" aria-labelledby="rewards-title">
+    <div class="dialog-heading">
+      <div><h2 id="rewards-title">Star rewards</h2><p>Earn stars in levels to unlock supplies.</p></div>
+      <button type="button" class="close-button" aria-label="Close rewards" data-close><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
+    </div>
+    <div id="reward-content" class="event-content"></div>
+  </dialog>
+
+  <dialog id="help-dialog" aria-labelledby="help-title">
+    <div class="dialog-heading">
+      <div><h2 id="help-title">How to play</h2><p>Fill your order before you run out of moves.</p></div>
+      <button type="button" class="close-button" aria-label="Close instructions" data-close><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
+    </div>
+    <ul class="rules">
+      <li>In Match 3, swipe a candy toward its neighbor or tap two neighbors. Line up three or more of the same color to collect them.</li>
+      <li>In Tap Groups, tap three or more connected matching candies. Groups of 5, 7, and 10 make a ribbon, burst, and rainbow.</li>
+      <li>In Match 3, match four in a line for a striped candy. Match five in a line for a rainbow. A T or L match makes a candy that bursts across a 3 × 3 area.</li>
+      <li>Swap a rainbow with a candy to collect that color. Pair two specials for a bigger combo. In Tap Groups, tap a special to fire it or combine with a neighboring special.</li>
+      <li>Clear a candy over a frosted tile to remove a layer. Tiles with an extra border need to be cleared twice.</li>
+      <li>Campaign boosters give you a free charge each. Earn extra supplies from Star rewards in Settings.</li>
+      <li>Finish with at least four moves left for two stars, or eight for three.</li>
+    </ul>
+    <button type="button" class="primary-button" data-close>Got it</button>
+  </dialog>
+
+  <dialog id="settings-dialog" aria-labelledby="settings-title">
+    <div class="dialog-heading">
+      <div><h2 id="settings-title">Settings</h2><p id="save-status"></p></div>
+      <button type="button" class="close-button" aria-label="Close settings" data-close><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
+    </div>
+    <div class="setting-list">
+      <label><span><b>Sound</b><small>Game sounds and music</small></span><input type="checkbox" role="switch" id="setting-sound"></label>
+      <label><span><b>Music</b><small>Play the shop soundtrack</small></span><input type="checkbox" role="switch" id="setting-music"></label>
+      <label id="haptics-setting-row"><span><b>Touch feedback</b><small>Feel moves and combos</small></span><input type="checkbox" role="switch" id="setting-haptics"></label>
+      <label><span><b>Reduce motion</b><small>Keep the board steady during play</small></span><input type="checkbox" role="switch" id="setting-motion"></label>
+    </div>
+    <section class="update-settings" id="update-settings" hidden aria-labelledby="update-heading">
+      <h3 id="update-heading">App updates</h3>
+      <div class="update-actions">
+        <label><input type="checkbox" role="switch" id="auto-update" checked> Automatic updates</label>
+        <button type="button" class="secondary-button" id="check-update">Check for update</button>
+      </div>
+      <p id="update-status" role="status"></p>
+      <button type="button" class="primary-button" id="install-update" hidden>Download &amp; install</button>
+    </section>
+    <button type="button" class="secondary-button" id="star-rewards-button">Star rewards</button>
+  </dialog>
+
+  <dialog id="result-dialog" aria-labelledby="result-title">
+    <div class="receipt-cover" id="receipt-cover" data-theme="market">
+      <div class="receipt-confetti" id="receipt-confetti" aria-hidden="true"></div>
+      <div class="receipt-label" id="receipt-label"></div>
+    </div>
+    <div class="result-content">
+      <div class="result-stars" id="result-stars" aria-hidden="true"></div>
+      <h2 id="result-title"></h2>
+      <p id="result-summary"></p>
+      <p class="receipt-best" id="result-best" hidden></p>
+      <button type="button" class="primary-button" id="result-main"></button>
+      <button type="button" class="secondary-button" id="result-continue" hidden>Spend 2 supplies for 3 moves</button>
+      <button type="button" class="secondary-button" id="result-map">See levels</button>
+    </div>
+  </dialog>
+</body>
+</html>

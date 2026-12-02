@@ -1,0 +1,324 @@
+(function (root) {
+  'use strict';
+
+  const size = 7;
+  const count = size * size;
+  const colors = ['berry', 'lemon', 'mint', 'violet', 'orange', 'blue'];
+  const levels = [
+    { name: 'Market Morning', moves: 20, goal: { berry: 14, mint: 12 }, colors: 5 },
+    { name: 'Lemon Lane', moves: 21, goal: { lemon: 24, violet: 16 }, colors: 5 },
+    { name: 'Mint Terrace', moves: 23, goal: { mint: 18, frost: 9 }, frost: [16, 17, 18, 23, 24, 25, 30, 31, 32], colors: 5 },
+    { name: 'Taffy Corner', moves: 24, goal: { blue: 22, orange: 18 }, colors: 6 },
+    { name: 'Sugar Glass', moves: 26, goal: { frost: 15, berry: 20 }, frost: [2, 3, 4, 9, 10, 11, 16, 17, 18, 23, 24, 25, 30, 31, 32], colors: 6 },
+    { name: 'Lollipop Lookout', moves: 25, goal: { violet: 22, mint: 22, lemon: 18 }, colors: 6 },
+    { name: 'Frosted Steps', moves: 28, goal: { frost: 20, blue: 20 }, frost: [0, 1, 5, 6, 7, 8, 12, 13, 15, 17, 19, 22, 23, 25, 26, 31, 37, 39, 45, 46], colors: 6 },
+    { name: 'The Bonbon Ball', moves: 30, goal: { frost: 21, berry: 24, orange: 24 }, frost: [2, 3, 4, 8, 9, 10, 11, 12, 15, 19, 22, 24, 26, 29, 33, 37, 38, 39, 44, 45, 46], colors: 6 }
+  ];
+
+  const chapters = [
+    { name: 'The Market', theme: 'market', story: 'Open the first stall and make a name for your sweets.' },
+    { name: 'Peppermint Pier', theme: 'pier', story: 'Fill orders for the boardwalk using both kinds of puzzles.' },
+    { name: 'Starlight Square', theme: 'square', story: 'Supply the night festival and win the confectioners’ showcase.' }
+  ];
+  function districtLevel(name, moves, goal, colors, mode, design = '') {
+    const frost = [], glaze = [];
+    design.replace(/\s/g, '').split('').forEach((tile, i) => {
+      if (tile === 'f' || tile === 'g') frost.push(i);
+      if (tile === 'g') glaze.push(i);
+    });
+    if (frost.length) goal = { ...goal, frost: frost.length + glaze.length };
+    return { name, moves, goal, colors, mode, frost, glaze };
+  }
+  levels.push(
+    districtLevel('Boardwalk Opening', 18, { mint: 20, berry: 17 }, 4, 'pop'),
+    districtLevel('Saltwater Sweets', 22, { lemon: 23 }, 5, 'pop', '.ff.ff. ....... ....... ..fff.. ....... ....... .ff.ff.'),
+    districtLevel('The Citrus Cart', 23, { orange: 24, blue: 20 }, 6, 'swap'),
+    districtLevel('The Glass Buoy', 25, { violet: 18 }, 5, 'pop', '...f... ..fff.. .ffgff. .fgggf. .ffgff. ..fff.. ...f...'),
+    districtLevel('Sundae Sails', 25, { lemon: 20, mint: 20 }, 5, 'swap', '.f...f. .f...f. .ff.ff. .ff.ff. .ff.ff. .fffff. .......'),
+    districtLevel('Marshmallow Marina', 25, { mint: 20, berry: 22, orange: 16 }, 5, 'pop'),
+    districtLevel('Jelly Tide', 28, { blue: 23 }, 6, 'swap', 'f.....f .f...f. ..f.f.. ...g... ..f.f.. .f...f. ffffffg'),
+    districtLevel('Firework Float', 31, { berry: 24, mint: 20 }, 5, 'pop', '..f.f.. .f...f. f..g..f f.ggg.f f..g..f .f...f. ..f.f..'),
+    districtLevel('Lantern Lighting', 26, { lemon: 23, violet: 24 }, 6, 'swap'),
+    districtLevel('Sugar Moon', 24, { orange: 25, mint: 22 }, 5, 'pop'),
+    districtLevel('Midnight Macarons', 29, { berry: 23, violet: 19 }, 6, 'swap', '...f... ..fgf.. .fgfgf. fgfgfgf .fgfgf. ..fgf.. ...f...'),
+    districtLevel('The Caramel Clock', 28, { lemon: 26, orange: 20 }, 5, 'pop', '..fff.. .f...f. f..g..f f..g..f f...g.f .f...f. ..fff..'),
+    districtLevel('Nougat Nocturne', 29, { violet: 27, blue: 27, mint: 22 }, 6, 'swap'),
+    districtLevel('Star Lanterns', 31, { lemon: 23, berry: 17 }, 5, 'pop', 'g..f..g .f...f. ..f.f.. f..g..f ..f.f.. .f...f. g..f..g'),
+    districtLevel('Festival Tasting', 31, { orange: 27, berry: 24 }, 6, 'swap', '.f.g.f. f.....f .f.f.f. g.fgf.g .f.f.f. f.....f .f.g.f.'),
+    districtLevel('The Grand Showcase', 34, { violet: 22, orange: 20 }, 5, 'pop', 'g..f..g .ff.ff. .f...f. f..g..f .f...f. .ff.ff. g..f..g')
+  );
+
+  function randomPiece(palette, random) {
+    return { color: colors[Math.floor(random() * palette)], special: null };
+  }
+
+  function adjacent(a, b) {
+    return a >= 0 && b >= 0 && a < count && b < count &&
+      Math.abs(Math.floor(a / size) - Math.floor(b / size)) + Math.abs(a % size - b % size) === 1;
+  }
+
+  function swap(board, a, b) {
+    [board[a], board[b]] = [board[b], board[a]];
+  }
+
+  function runs(board) {
+    const found = [];
+    for (const [axis, step] of [['row', 1], ['column', size]]) {
+      for (let line = 0; line < size; line++) {
+        const first = axis === 'row' ? line * size : line;
+        let start = 0;
+        while (start < size) {
+          const tile = board[first + start * step];
+          let end = start + 1;
+          if (tile && tile.special !== 'rainbow') {
+            while (end < size) {
+              const next = board[first + end * step];
+              if (!next || next.special === 'rainbow' || next.color !== tile.color) break;
+              end++;
+            }
+            if (end - start >= 3) {
+              const cells = Array.from({ length: end - start }, (_, i) => first + (start + i) * step);
+              found.push({ axis, cells });
+            }
+          }
+          start = end;
+        }
+      }
+    }
+    return found;
+  }
+
+  function isSpecialSwap(a, b) {
+    return a.special === 'rainbow' || b.special === 'rainbow' || Boolean(a.special && b.special);
+  }
+
+  function groupAt(board, at) {
+    const piece = board[at];
+    const group = new Set([at]);
+    for (const i of group) {
+      for (const next of [i - size, i - 1, i + 1, i + size]) {
+        if (adjacent(i, next) && board[next] && !board[next].special && board[next].color === piece.color) {
+          group.add(next);
+        }
+      }
+    }
+    return group;
+  }
+  function popPlan(board, at) {
+    const piece = board[at];
+    if (piece.special) {
+      const other = [at - size, at - 1, at + 1, at + size].find(i => adjacent(at, i) && board[i].special);
+      return other === undefined ? { cells: new Set([at]), creations: new Map() } : swapPlan(board, at, other);
+    }
+    const cells = groupAt(board, at);
+    if (cells.size < 3) return null;
+    const creations = new Map();
+    let special = null;
+    if (cells.size >= 10) special = 'rainbow';
+    else if (cells.size >= 7) special = 'burst';
+    else if (cells.size >= 5) {
+      const width = new Set([...cells].map(i => i % size)).size;
+      const height = new Set([...cells].map(i => Math.floor(i / size))).size;
+      special = width >= height ? 'row' : 'column';
+    }
+    if (special) creations.set(at, { color: piece.color, special });
+    return { cells, creations };
+  }
+
+  function hint(board, mode) {
+    if (mode === 'pop') {
+      let suggestion = null;
+      let best = 0;
+      for (let i = 0; i < count; i++) {
+        const plan = popPlan(board, i);
+        if (!plan) continue;
+        const special = Boolean(board[i].special);
+        const affected = special ? expand(board, plan).size : plan.cells.size;
+        if (affected > best) {
+          best = affected;
+          suggestion = special ? [i] : [...plan.cells];
+        }
+      }
+      return suggestion;
+    }
+    for (let a = 0; a < count; a++) {
+      for (const b of [a + 1, a + size]) {
+        if (!adjacent(a, b)) continue;
+        if (isSpecialSwap(board[a], board[b])) return [a, b];
+        swap(board, a, b);
+        const valid = runs(board).length > 0;
+        swap(board, a, b);
+        if (valid) return [a, b];
+      }
+    }
+    return null;
+  }
+
+  function createBoard(palette, random = Math.random, mode) {
+    let board;
+    do {
+      board = [];
+      for (let i = 0; i < count; i++) {
+        if (mode === 'pop') {
+          board.push(randomPiece(palette, random));
+          continue;
+        }
+        const forbidden = new Set();
+        if (i % size > 1 && board[i - 1].color === board[i - 2].color) forbidden.add(board[i - 1].color);
+        if (i >= size * 2 && board[i - size].color === board[i - size * 2].color) forbidden.add(board[i - size].color);
+        const available = colors.slice(0, palette).filter(color => !forbidden.has(color));
+        board.push({ color: available[Math.floor(random() * available.length)], special: null });
+      }
+    } while (!hint(board, mode));
+    return board;
+  }
+
+  function shuffledBoard(board, palette, random = Math.random, mode) {
+    for (let attempt = 0; attempt < 40; attempt++) {
+      const shuffled = board.slice();
+      for (let i = count - 1; i > 0; i--) swap(shuffled, i, Math.floor(random() * (i + 1)));
+      if ((mode === 'pop' || !runs(shuffled).length) && hint(shuffled, mode)) return shuffled;
+    }
+    return createBoard(palette, random, mode);
+  }
+
+  function matchPlan(board, matches, preferred = []) {
+    const cells = new Set();
+    const groups = [];
+    for (const run of matches) {
+      run.cells.forEach(cell => cells.add(cell));
+      const set = new Set(run.cells);
+      const related = groups.filter(group => run.cells.some(cell => group.cells.has(cell)));
+      const group = { cells: set, lines: [run] };
+      for (const other of related) {
+        other.cells.forEach(cell => set.add(cell));
+        group.lines.push(...other.lines);
+        groups.splice(groups.indexOf(other), 1);
+      }
+      groups.push(group);
+    }
+
+    const creations = new Map();
+    for (const group of groups) {
+      const longest = group.lines.reduce((a, b) => a.cells.length >= b.cells.length ? a : b);
+      const crossing = group.lines.length > 1;
+      let candidates;
+      let special;
+      if (longest.cells.length >= 5) {
+        special = 'rainbow';
+        candidates = longest.cells;
+      } else if (crossing) {
+        special = 'burst';
+        candidates = [...group.cells].filter(cell => group.lines.filter(line => line.cells.includes(cell)).length > 1);
+      } else if (longest.cells.length === 4) {
+        special = longest.axis;
+        candidates = longest.cells;
+      } else {
+        continue;
+      }
+      const choices = [...preferred, candidates[Math.floor(candidates.length / 2)], ...candidates];
+      const at = choices.find(cell => group.cells.has(cell) && !board[cell].special);
+      if (at !== undefined) creations.set(at, { color: board[at].color, special });
+    }
+    return { cells, creations };
+  }
+
+  function swapPlan(board, a, b) {
+    if (!adjacent(a, b)) return null;
+    if (isSpecialSwap(board[a], board[b])) {
+      const cells = new Set([a, b]);
+      const rainbowColors = new Map();
+      const first = board[a].special;
+      const second = board[b].special;
+      let combo;
+      if (first === 'rainbow' && second === 'rainbow') {
+        board.forEach((_, i) => cells.add(i));
+        combo = 'Prism fireworks';
+      } else if (first === 'rainbow' || second === 'rainbow') {
+        const prism = first === 'rainbow' ? a : b;
+        const partner = prism === a ? b : a;
+        rainbowColors.set(prism, board[partner].color);
+        if (board[partner].special) {
+          const effect = board[partner].special;
+          board.forEach((tile, i) => {
+            if (tile.color === board[partner].color && tile.special !== 'rainbow') {
+              addBlast(cells, i, effect);
+            }
+          });
+          combo = 'Color parade';
+        }
+      } else if (first === 'burst' && second === 'burst') {
+        addBlast(cells, a, 'burst', 2);
+        addBlast(cells, b, 'burst', 2);
+        combo = 'Double burst';
+      } else if (first === 'burst' || second === 'burst') {
+        const center = first === 'burst' ? a : b;
+        const row = Math.floor(center / size);
+        const col = center % size;
+        for (let n = -1; n <= 1; n++) {
+          if (row + n >= 0 && row + n < size) addBlast(cells, (row + n) * size, 'row');
+          if (col + n >= 0 && col + n < size) addBlast(cells, col + n, 'column');
+        }
+        combo = 'Ribbon cross';
+      } else {
+        addBlast(cells, b, 'row');
+        addBlast(cells, b, 'column');
+        combo = 'Double ribbon';
+      }
+      return { cells, creations: new Map(), rainbowColors, combo };
+    }
+    const matches = runs(board);
+    return matches.length ? matchPlan(board, matches, [b, a]) : null;
+  }
+
+  function addBlast(cells, i, special, radius = 1) {
+    const row = Math.floor(i / size);
+    const col = i % size;
+    if (special === 'row' || special === 'column') {
+      for (let n = 0; n < size; n++) cells.add(special === 'row' ? row * size + n : n * size + col);
+    } else if (special === 'burst') {
+      for (let y = Math.max(0, row - radius); y <= Math.min(size - 1, row + radius); y++) {
+        for (let x = Math.max(0, col - radius); x <= Math.min(size - 1, col + radius); x++) cells.add(y * size + x);
+      }
+    }
+  }
+
+  function expand(board, { cells, creations, rainbowColors }) {
+    const all = new Set(cells);
+    for (const i of all) {
+      const tile = board[i];
+      if (!tile || creations.has(i)) continue;
+      if (tile.special === 'rainbow') {
+        const color = rainbowColors?.get(i) || tile.color;
+        board.forEach((piece, n) => { if (piece && piece.color === color) all.add(n); });
+      } else if (tile.special) {
+        addBlast(all, i, tile.special);
+      }
+    }
+    return all;
+  }
+
+  function refill(board, palette, random = Math.random) {
+    const drops = new Map();
+    for (let col = 0; col < size; col++) {
+      let bottom = size - 1;
+      for (let row = size - 1; row >= 0; row--) {
+        const piece = board[row * size + col];
+        if (!piece) continue;
+        board[bottom * size + col] = piece;
+        if (bottom > row) drops.set(bottom * size + col, bottom - row);
+        bottom--;
+      }
+      for (let row = bottom; row >= 0; row--) {
+        const at = row * size + col;
+        board[at] = randomPiece(palette, random);
+        drops.set(at, bottom + 1);
+      }
+    }
+    return drops;
+  }
+
+  const engine = { size, count, colors, levels, chapters, adjacent, swap, runs, hint, createBoard, shuffledBoard, matchPlan, swapPlan, popPlan, expand, refill };
+  if (typeof module !== 'undefined' && module.exports) module.exports = engine;
+  else root.BonbonEngine = engine;
+})(globalThis);

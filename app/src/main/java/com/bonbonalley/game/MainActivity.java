@@ -1,0 +1,292 @@
+package com.bonbonalley.game;
+
+import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.provider.Settings;
+import org.json.JSONObject;
+import android.graphics.Color;
+import android.graphics.Insets;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.view.HapticFeedbackConstants;
+import android.view.View;
+import android.view.WindowInsets;
+import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.Collections;
+
+public final class MainActivity extends Activity {
+    private static final String APP_ASSET_HOST = "appassets.androidplatform.net";
+    private static final String START_PAGE = "https://" + APP_ASSET_HOST + "/index.html";
+    private static final int BACKGROUND = Color.rgb(48, 32, 54);
+    private static final int ALLOW_INSTALL = 108;
+    private WebView game;
+    private AppUpdates updates;
+    private boolean active;
+    private boolean updateBusy;
+    private String updateWarning;
+    private final Runnable dailyCheck = new Runnable() {
+        @Override public void run() {
+            if (!active) return;
+            checkUpdates(false);
+            game.postDelayed(this, 30 * 60 * 1000L);
+        }
+    };
+
+    @Override
+    @SuppressLint("SetJavaScriptEnabled")
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        updates = new AppUpdates(this);
+        updates.schedule();
+        FrameLayout frame = new FrameLayout(this);
+        frame.setBackgroundColor(BACKGROUND);
+        if (Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(false);
+            frame.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+                @Override
+                public WindowInsets onApplyWindowInsets(View view, WindowInsets insets) {
+                    Insets safe = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                    view.setPadding(safe.left, safe.top, safe.right, safe.bottom);
+                    return WindowInsets.CONSUMED;
+                }
+            });
+        }
+        game = new WebView(this);
+        game.setBackgroundColor(BACKGROUND);
+        game.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
+        game.getSettings().setJavaScriptEnabled(true);
+        game.getSettings().setDomStorageEnabled(true);
+        game.getSettings().setAllowFileAccess(false);
+        game.getSettings().setAllowContentAccess(false);
+        game.getSettings().setBlockNetworkLoads(true);
+        game.addJavascriptInterface(new TouchFeedback(), "CarmenTouch");
+        game.addJavascriptInterface(new UpdateControls(), "CarmenUpdates");
+        game.setWebViewClient(new AssetClient());
+        frame.addView(game, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        setContentView(frame);
+        game.loadUrl(START_PAGE);
+    }
+
+    @Override
+    public void onBackPressed() {
+        game.evaluateJavascript("Boolean(window.Bonbon && window.Bonbon.back())", new ValueCallback<String>() {
+            @Override
+            public void onReceiveValue(String handled) {
+                if (!"true".equals(handled)) finish();
+            }
+        });
+    }
+
+    @Override
+    protected void onPause() {
+        active = false;
+        game.removeCallbacks(dailyCheck);
+        game.onPause();
+        super.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        active = true;
+        game.onResume();
+        pushUpdateStatus();
+        game.post(dailyCheck);
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (game.getParent() instanceof FrameLayout) ((FrameLayout) game.getParent()).removeView(game);
+        game.removeJavascriptInterface("CarmenTouch");
+        game.removeJavascriptInterface("CarmenUpdates");
+        game.destroy();
+        super.onDestroy();
+    }
+
+    private void pushUpdateStatus() {
+        if (isDestroyed()) return;
+        boolean available = updates.available();
+        boolean ready = updates.ready();
+        String status = updateBusy ? "Checking or preparing the update…"
+                : updateWarning != null ? updateWarning
+                : ready ? "Version " + updates.releaseName() + " is ready to install."
+                : available ? "Version " + updates.releaseName() + " is available."
+                : "Installed version " + updates.installedName() + ".";
+        game.evaluateJavascript("window.carmenUpdateStatus && window.carmenUpdateStatus(" +
+                updates.automatic() + "," + available + "," + ready + "," + updateBusy + "," +
+                JSONObject.quote(status) + ")", null);
+    }
+
+    private void checkUpdates(boolean manual) {
+        if (updateBusy) return;
+        updateWarning = null;
+        updateBusy = manual;
+        if (manual) pushUpdateStatus();
+        updates.check(manual, new AppUpdates.Finished() {
+            @Override public void done(final String error) {
+                runOnUiThread(new Runnable() { @Override public void run() {
+            if (isDestroyed()) return;
+            // A passive check must not clear the busy state of a manual request.
+            if (manual) updateBusy = false;
+            if (manual || !updateBusy) {
+                updateWarning = error;
+                if (manual && error == null && !updates.available()) updateWarning = "You’re up to date.";
+                pushUpdateStatus();
+            }
+                }});
+            }
+        });
+    }
+
+    private void prepareUpdate() {
+        if (updateBusy || !updates.available()) return;
+        updateBusy = true;
+        updateWarning = null;
+        pushUpdateStatus();
+        updates.prepareInstall(new AppUpdates.Finished() {
+            @Override public void done(final String error) {
+                runOnUiThread(new Runnable() { @Override public void run() {
+            if (isDestroyed()) return;
+            updateBusy = false;
+            updateWarning = error;
+            if (error == null && active) launchInstaller();
+            pushUpdateStatus();
+                }});
+            }
+        });
+    }
+
+    private void launchInstaller() {
+        if (!updates.ready()) return;
+        try {
+            if (!getPackageManager().canRequestPackageInstalls()) {
+                startActivityForResult(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:" + getPackageName())), ALLOW_INSTALL);
+            } else {
+                Uri uri = Uri.parse("content://" + getPackageName() + ".updates/carmens-update.apk");
+                Intent install = new Intent(Intent.ACTION_VIEW);
+                install.setDataAndType(uri, "application/vnd.android.package-archive");
+                install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivity(install);
+            }
+        } catch (ActivityNotFoundException | SecurityException e) {
+            updateWarning = "Android couldn’t open its installer on this device.";
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == ALLOW_INSTALL && getPackageManager().canRequestPackageInstalls()) launchInstaller();
+    }
+
+    private final class UpdateControls {
+        @JavascriptInterface public void refresh() { runOnUiThread(new Runnable() { @Override public void run() { pushUpdateStatus(); }}); }
+        @JavascriptInterface public void check() { runOnUiThread(new Runnable() { @Override public void run() { checkUpdates(true); }}); }
+        @JavascriptInterface public void install() { runOnUiThread(new Runnable() { @Override public void run() { prepareUpdate(); }}); }
+        @JavascriptInterface public void setAutomatic(boolean enabled) {
+            runOnUiThread(new Runnable() { @Override public void run() {
+                updates.setAutomatic(enabled);
+                if (enabled) checkUpdates(false);
+                pushUpdateStatus();
+            }});
+        }
+    }
+
+    private final class TouchFeedback {
+        @JavascriptInterface
+        public void pulse(String kind) {
+            final int effect;
+            if ("tap".equals(kind)) {
+                effect = HapticFeedbackConstants.CLOCK_TICK;
+            } else if ("match".equals(kind)) {
+                effect = HapticFeedbackConstants.KEYBOARD_TAP;
+            } else if ("combo".equals(kind)) {
+                effect = HapticFeedbackConstants.CONTEXT_CLICK;
+            } else if ("win".equals(kind)) {
+                effect = Build.VERSION.SDK_INT >= 30 ? HapticFeedbackConstants.CONFIRM : HapticFeedbackConstants.LONG_PRESS;
+            } else if ("reject".equals(kind)) {
+                if (Build.VERSION.SDK_INT < 30) return;
+                effect = HapticFeedbackConstants.REJECT;
+            } else {
+                return;
+            }
+            game.post(new Runnable() {
+                @Override
+                public void run() {
+                    if (game.isAttachedToWindow()) game.performHapticFeedback(effect);
+                }
+            });
+        }
+    }
+
+    private final class AssetClient extends WebViewClient {
+        @Override
+        public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+            return !START_PAGE.equals(request.getUrl().toString());
+        }
+
+        @Override
+        public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+            Uri url = request.getUrl();
+            if (!"https".equals(url.getScheme()) || !APP_ASSET_HOST.equals(url.getHost())) return notFound();
+            String path = url.getPath();
+            if (path == null) return notFound();
+            String mime;
+            String charset = null;
+            switch (path) {
+                case "/index.html": mime = "text/html"; charset = "UTF-8"; break;
+                case "/style.css": mime = "text/css"; charset = "UTF-8"; break;
+                case "/startup.js":
+                case "/engine.js":
+                case "/feedback.js":
+                case "/game.js": mime = "text/javascript"; charset = "UTF-8"; break;
+                case "/bricolage.woff2":
+                case "/dm-sans.woff2": mime = "font/woff2"; break;
+                case "/alley.webp":
+                case "/pier.webp":
+                case "/square.webp":
+                case "/art-berry.webp":
+                case "/art-lemon.webp":
+                case "/art-mint.webp":
+                case "/art-violet.webp":
+                case "/art-orange.webp":
+                case "/art-blue.webp":
+                case "/art-rainbow.webp":
+                case "/art-win-star.webp":
+                case "/art-hammer.webp":
+                case "/art-shuffle.webp":
+                case "/art-sugar.webp":
+                case "/art-sweep.webp":
+                case "/carmen-logo.webp": mime = "image/webp"; break;
+                case "/shop-loop.ogg": mime = "audio/ogg"; break;
+                case "/icon.png": mime = "image/png"; break;
+                default: return notFound();
+            }
+            try {
+                InputStream bytes = getAssets().open(path.substring(1));
+                return new WebResourceResponse(mime, charset, bytes);
+            } catch (IOException error) {
+                return notFound();
+            }
+        }
+
+        private WebResourceResponse notFound() {
+            return new WebResourceResponse("text/plain", "UTF-8", 404, "Not Found",
+                    Collections.emptyMap(), new ByteArrayInputStream(new byte[0]));
+        }
+    }
+}
