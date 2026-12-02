@@ -1,9 +1,13 @@
 Carmen’s Candy Shop
 
 An Android puzzle game with 24 levels across three illustrated districts.
-Match three or tap connected groups to fill candy orders. Earn stars and
-claim supplies through Star rewards in Settings. Campaign progress, the
-current board, rewards, and preferences are stored on the device.
+Tap groups of two or more matching candies to fill orders. Groups of 5, 7,
+and 10 or more make a Candy Rocket, Bonbon Bomb, and Rainbow Drop.
+Adjacent specials combine, and surprise specials can drop during play.
+Claim supplies through Star rewards in Settings. Campaign progress,
+the current board, rewards, and preferences are stored on the device.
+Existing saved boards switch to tap controls. A board without a legal
+tap reshuffles once without spending a move.
 
 Install and update
 Download carmens-candy-shop.apk from the latest GitHub release and open

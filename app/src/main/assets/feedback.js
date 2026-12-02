@@ -84,9 +84,15 @@ const feedback = (() => {
     notes.forEach((frequency, i) => tone(frequency, context.currentTime + .006 + i * space, volume, .23 + i * .012, 2.004));
   }
 
-  function clearSound(chain, combo) {
-    const root = Math.min(chain - 1, 3);
-    chime(combo ? [392, 493.88, 587.33, 783.99] : scales.slice(root, root + (chain > 1 ? 3 : 2)), combo ? .092 : .071);
+  function clearSound(kind) {
+    const notes = {
+      rocket: [392, 587.33, 880],
+      bomb: [196, 293.66, 493.88],
+      rainbow: [392, 493.88, 587.33, 783.99, 987.77],
+      combo: [392, 493.88, 587.33, 783.99],
+      made: [523.25, 659.25, 783.99]
+    }[kind];
+    chime(notes || scales.slice(0, 2), notes ? .087 : .071, .042);
   }
 
   function update(options) {
@@ -184,6 +190,10 @@ const feedback = (() => {
     const end = Math.min(span, (row ? x : y) + reach);
     if (row) brush.fillRect(start, center - radius, end - start, 2 * radius);
     else brush.fillRect(center - radius, start, 2 * radius, end - start);
+
+    for (const head of [start, end]) {
+      shimmer(row ? head : center, row ? center : head, pitch * .24, '#fff2b7', fade, row ? 0 : Math.PI / 2, true);
+    }
 
     for (let i = 0; i < 7; i++) {
       const along = start + (end - start) * ((i * .167 + progress) % 1);
@@ -307,6 +317,7 @@ const feedback = (() => {
         if (special === 'row' || special === 'column') addBeam(special, index);
       }
       if (effect === 'sweep') addBeam('row', origin);
+      for (const [axis, index] of details.beams || []) addBeam(axis, index);
 
       const activated = all.map(index => creations.has(index) ? null : pieces[index].special);
       const style = effect === 'hammer' ? { tint: '#ffb4da', reach: 1.2, rays: true }
@@ -354,6 +365,10 @@ const feedback = (() => {
     if (caption) showCaption(layer, caption);
   }
 
+  function announce(caption) {
+    if (motion()) showCaption(document.getElementById('board-effects'), caption);
+  }
+
   function showCaption(layer, caption) {
     layer.querySelector('.combo-caption')?.remove();
     const word = document.createElement('span');
@@ -393,5 +408,5 @@ const feedback = (() => {
     syncMusic();
   });
 
-  return { update, motion, unlock, chime, clearSound, haptic, animate, resetEffects, clearEffects, shuffleEffects, celebrate };
+  return { update, motion, unlock, chime, clearSound, haptic, animate, resetEffects, announce, clearEffects, shuffleEffects, celebrate };
 })();

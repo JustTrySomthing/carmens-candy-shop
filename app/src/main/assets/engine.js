@@ -8,48 +8,58 @@
     { name: 'Market Morning', moves: 20, goal: { berry: 14, mint: 12 }, colors: 5 },
     { name: 'Lemon Lane', moves: 21, goal: { lemon: 24, violet: 16 }, colors: 5 },
     { name: 'Mint Terrace', moves: 23, goal: { mint: 18, frost: 9 }, frost: [16, 17, 18, 23, 24, 25, 30, 31, 32], colors: 5 },
-    { name: 'Taffy Corner', moves: 24, goal: { blue: 22, orange: 18 }, colors: 6 },
+    { name: 'Taffy Corner', moves: 26, goal: { blue: 22, orange: 18 }, colors: 6 },
     { name: 'Sugar Glass', moves: 26, goal: { frost: 15, berry: 20 }, frost: [2, 3, 4, 9, 10, 11, 16, 17, 18, 23, 24, 25, 30, 31, 32], colors: 6 },
-    { name: 'Lollipop Lookout', moves: 25, goal: { violet: 22, mint: 22, lemon: 18 }, colors: 6 },
+    { name: 'Lollipop Lookout', moves: 27, goal: { violet: 22, mint: 22, lemon: 18 }, colors: 6 },
     { name: 'Frosted Steps', moves: 28, goal: { frost: 20, blue: 20 }, frost: [0, 1, 5, 6, 7, 8, 12, 13, 15, 17, 19, 22, 23, 25, 26, 31, 37, 39, 45, 46], colors: 6 },
     { name: 'The Bonbon Ball', moves: 30, goal: { frost: 21, berry: 24, orange: 24 }, frost: [2, 3, 4, 8, 9, 10, 11, 12, 15, 19, 22, 24, 26, 29, 33, 37, 38, 39, 44, 45, 46], colors: 6 }
   ];
 
+  levels.forEach(level => { level.mode = 'pop'; });
+
   const chapters = [
     { name: 'The Market', theme: 'market', story: 'Open the first stall and make a name for your sweets.' },
-    { name: 'Peppermint Pier', theme: 'pier', story: 'Fill orders for the boardwalk using both kinds of puzzles.' },
+    { name: 'Peppermint Pier', theme: 'pier', story: 'Fill orders for the boardwalk with candy rockets and bonbon bombs.' },
     { name: 'Starlight Square', theme: 'square', story: 'Supply the night festival and win the confectioners’ showcase.' }
   ];
-  function districtLevel(name, moves, goal, colors, mode, design = '') {
+  function districtLevel(name, moves, goal, colors, design = '') {
     const frost = [], glaze = [];
     design.replace(/\s/g, '').split('').forEach((tile, i) => {
       if (tile === 'f' || tile === 'g') frost.push(i);
       if (tile === 'g') glaze.push(i);
     });
     if (frost.length) goal = { ...goal, frost: frost.length + glaze.length };
-    return { name, moves, goal, colors, mode, frost, glaze };
+    return { name, moves, goal, colors, mode: 'pop', frost, glaze };
   }
   levels.push(
-    districtLevel('Boardwalk Opening', 18, { mint: 20, berry: 17 }, 4, 'pop'),
-    districtLevel('Saltwater Sweets', 22, { lemon: 23 }, 5, 'pop', '.ff.ff. ....... ....... ..fff.. ....... ....... .ff.ff.'),
-    districtLevel('The Citrus Cart', 23, { orange: 24, blue: 20 }, 6, 'swap'),
-    districtLevel('The Glass Buoy', 25, { violet: 18 }, 5, 'pop', '...f... ..fff.. .ffgff. .fgggf. .ffgff. ..fff.. ...f...'),
-    districtLevel('Sundae Sails', 25, { lemon: 20, mint: 20 }, 5, 'swap', '.f...f. .f...f. .ff.ff. .ff.ff. .ff.ff. .fffff. .......'),
-    districtLevel('Marshmallow Marina', 25, { mint: 20, berry: 22, orange: 16 }, 5, 'pop'),
-    districtLevel('Jelly Tide', 28, { blue: 23 }, 6, 'swap', 'f.....f .f...f. ..f.f.. ...g... ..f.f.. .f...f. ffffffg'),
-    districtLevel('Firework Float', 31, { berry: 24, mint: 20 }, 5, 'pop', '..f.f.. .f...f. f..g..f f.ggg.f f..g..f .f...f. ..f.f..'),
-    districtLevel('Lantern Lighting', 26, { lemon: 23, violet: 24 }, 6, 'swap'),
-    districtLevel('Sugar Moon', 24, { orange: 25, mint: 22 }, 5, 'pop'),
-    districtLevel('Midnight Macarons', 29, { berry: 23, violet: 19 }, 6, 'swap', '...f... ..fgf.. .fgfgf. fgfgfgf .fgfgf. ..fgf.. ...f...'),
-    districtLevel('The Caramel Clock', 28, { lemon: 26, orange: 20 }, 5, 'pop', '..fff.. .f...f. f..g..f f..g..f f...g.f .f...f. ..fff..'),
-    districtLevel('Nougat Nocturne', 29, { violet: 27, blue: 27, mint: 22 }, 6, 'swap'),
-    districtLevel('Star Lanterns', 31, { lemon: 23, berry: 17 }, 5, 'pop', 'g..f..g .f...f. ..f.f.. f..g..f ..f.f.. .f...f. g..f..g'),
-    districtLevel('Festival Tasting', 31, { orange: 27, berry: 24 }, 6, 'swap', '.f.g.f. f.....f .f.f.f. g.fgf.g .f.f.f. f.....f .f.g.f.'),
-    districtLevel('The Grand Showcase', 34, { violet: 22, orange: 20 }, 5, 'pop', 'g..f..g .ff.ff. .f...f. f..g..f .f...f. .ff.ff. g..f..g')
+    districtLevel('Boardwalk Opening', 18, { mint: 20, berry: 17 }, 4),
+    districtLevel('Saltwater Sweets', 22, { lemon: 23 }, 5, '.ff.ff. ....... ....... ..fff.. ....... ....... .ff.ff.'),
+    districtLevel('The Citrus Cart', 25, { orange: 24, blue: 20 }, 6),
+    districtLevel('The Glass Buoy', 25, { violet: 18 }, 5, '...f... ..fff.. .ffgff. .fgggf. .ffgff. ..fff.. ...f...'),
+    districtLevel('Sundae Sails', 25, { lemon: 20, mint: 20 }, 5, '.f...f. .f...f. .ff.ff. .ff.ff. .ff.ff. .fffff. .......'),
+    districtLevel('Marshmallow Marina', 25, { mint: 20, berry: 22, orange: 16 }, 5),
+    districtLevel('Jelly Tide', 28, { blue: 23 }, 6, 'f.....f .f...f. ..f.f.. ...g... ..f.f.. .f...f. ffffffg'),
+    districtLevel('Firework Float', 31, { berry: 24, mint: 20 }, 5, '..f.f.. .f...f. f..g..f f.ggg.f f..g..f .f...f. ..f.f..'),
+    districtLevel('Lantern Lighting', 28, { lemon: 23, violet: 24 }, 6),
+    districtLevel('Sugar Moon', 24, { orange: 25, mint: 22 }, 5),
+    districtLevel('Midnight Macarons', 29, { berry: 23, violet: 19 }, 6, '...f... ..fgf.. .fgfgf. fgfgfgf .fgfgf. ..fgf.. ...f...'),
+    districtLevel('The Caramel Clock', 28, { lemon: 26, orange: 20 }, 5, '..fff.. .f...f. f..g..f f..g..f f...g.f .f...f. ..fff..'),
+    districtLevel('Nougat Nocturne', 32, { violet: 27, blue: 27, mint: 22 }, 6),
+    districtLevel('Star Lanterns', 31, { lemon: 23, berry: 17 }, 5, 'g..f..g .f...f. ..f.f.. f..g..f ..f.f.. .f...f. g..f..g'),
+    districtLevel('Festival Tasting', 31, { orange: 27, berry: 24 }, 6, '.f.g.f. f.....f .f.f.f. g.fgf.g .f.f.f. f.....f .f.g.f.'),
+    districtLevel('The Grand Showcase', 34, { violet: 22, orange: 20 }, 5, 'g..f..g .ff.ff. .f...f. f..g..f .f...f. .ff.ff. g..f..g')
   );
 
   function randomPiece(palette, random) {
     return { color: colors[Math.floor(random() * palette)], special: null };
+  }
+
+  function groupedPiece(palette, random, neighbors, chance) {
+    const plain = neighbors.filter(piece => piece && !piece.special);
+    if (plain.length && random() < chance) {
+      return { color: plain[Math.floor(random() * plain.length)].color, special: null };
+    }
+    return randomPiece(palette, random);
   }
 
   function adjacent(a, b) {
@@ -106,12 +116,14 @@
   }
   function popPlan(board, at) {
     const piece = board[at];
+    if (!piece) return null;
     if (piece.special) {
       const other = [at - size, at - 1, at + 1, at + size].find(i => adjacent(at, i) && board[i].special);
-      return other === undefined ? { cells: new Set([at]), creations: new Map() } : swapPlan(board, at, other);
+      const plan = other === undefined ? { cells: new Set([at]), creations: new Map() } : swapPlan(board, at, other);
+      return { ...plan, origin: at };
     }
     const cells = groupAt(board, at);
-    if (cells.size < 3) return null;
+    if (cells.size < 2) return null;
     const creations = new Map();
     let special = null;
     if (cells.size >= 10) special = 'rainbow';
@@ -122,7 +134,7 @@
       special = width >= height ? 'row' : 'column';
     }
     if (special) creations.set(at, { color: piece.color, special });
-    return { cells, creations };
+    return { cells, creations, origin: at };
   }
 
   function hint(board, mode) {
@@ -160,7 +172,7 @@
       board = [];
       for (let i = 0; i < count; i++) {
         if (mode === 'pop') {
-          board.push(randomPiece(palette, random));
+          board.push(groupedPiece(palette, random, [i % size ? board[i - 1] : null, board[i - size]], .18));
           continue;
         }
         const forbidden = new Set();
@@ -228,6 +240,7 @@
     if (isSpecialSwap(board[a], board[b])) {
       const cells = new Set([a, b]);
       const rainbowColors = new Map();
+      const beams = [];
       const first = board[a].special;
       const second = board[b].special;
       let combo;
@@ -250,22 +263,22 @@
       } else if (first === 'burst' && second === 'burst') {
         addBlast(cells, a, 'burst', 2);
         addBlast(cells, b, 'burst', 2);
-        combo = 'Double burst';
+        combo = 'Double bomb';
       } else if (first === 'burst' || second === 'burst') {
         const center = first === 'burst' ? a : b;
         const row = Math.floor(center / size);
         const col = center % size;
         for (let n = -1; n <= 1; n++) {
-          if (row + n >= 0 && row + n < size) addBlast(cells, (row + n) * size, 'row');
-          if (col + n >= 0 && col + n < size) addBlast(cells, col + n, 'column');
+          if (row + n >= 0 && row + n < size) beams.push(['row', (row + n) * size + col]);
+          if (col + n >= 0 && col + n < size) beams.push(['column', row * size + col + n]);
         }
-        combo = 'Ribbon cross';
+        combo = 'Rocket barrage';
       } else {
-        addBlast(cells, b, 'row');
-        addBlast(cells, b, 'column');
-        combo = 'Double ribbon';
+        beams.push(['row', b], ['column', b]);
+        combo = 'Crossfire';
       }
-      return { cells, creations: new Map(), rainbowColors, combo };
+      for (const [axis, index] of beams) addBlast(cells, index, axis);
+      return { cells, creations: new Map(), rainbowColors, combo, beams };
     }
     const matches = runs(board);
     return matches.length ? matchPlan(board, matches, [b, a]) : null;
@@ -298,8 +311,9 @@
     return all;
   }
 
-  function refill(board, palette, random = Math.random) {
+  function refill(board, palette, random = Math.random, bonus = null) {
     const drops = new Map();
+    const fresh = [];
     for (let col = 0; col < size; col++) {
       let bottom = size - 1;
       for (let row = size - 1; row >= 0; row--) {
@@ -311,10 +325,14 @@
       }
       for (let row = bottom; row >= 0; row--) {
         const at = row * size + col;
-        board[at] = randomPiece(palette, random);
+        const left = col > 0 ? board[at - 1] : null;
+        const below = row + 1 < size ? board[at + size] : null;
+        board[at] = groupedPiece(palette, random, [left, below], .30);
+        if (bonus) fresh.push(at);
         drops.set(at, bottom + 1);
       }
     }
+    if (fresh.length) board[fresh[Math.floor(random() * fresh.length)]] = bonus;
     return drops;
   }
 

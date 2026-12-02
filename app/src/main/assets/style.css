@@ -1101,22 +1101,39 @@ dialog::backdrop { background: #22152eb3; }
 .board .candy { width: 91%; height: 91%; max-width: 69px; max-height: 69px; }
 .target .candy, .target .candy.violet { width: 18px; height: 18px; margin: 0; filter: drop-shadow(0 1px 1px #522a5c75); }
 .board .candy::before, .board .candy::after, .target .candy::before, .target .candy::after { content: none; }
-.board .candy:is(.special-row, .special-column)::after {
-  position: absolute;
-  inset: 0;
-  content: '';
-  border: 0;
-  background: repeating-linear-gradient(var(--stripe-angle), #fff6db00 0 22%, #fff6dbdc 23% 30%, #fff6db00 31% 43%);
-  mask: var(--candy-art) center / contain no-repeat;
+.board .candy:is(.special-row, .special-column) {
+  --candy-art: url('art-candy-rocket.webp');
 }
-.board .candy.special-burst::after {
-  inset: auto -4% -4% auto;
-  width: 52%;
-  height: 52%;
-  border: 0;
+.board .candy.special-row { rotate: 90deg; }
+.board .candy.special-burst { --candy-art: url('art-bonbon-bomb.webp'); }
+.board .candy:is(.special-row, .special-column, .special-burst, .special-rainbow) {
+  width: 99%;
+  height: 99%;
+  filter: drop-shadow(0 2px 2px #211530) drop-shadow(0 0 4px #fdd2a26e);
+}
+.candy.berry { --rainbow-color: #f12f70; }
+.candy.lemon { --rainbow-color: #ffd440; }
+.candy.mint { --rainbow-color: #20cb9d; }
+.candy.violet { --rainbow-color: #ac56ec; }
+.candy.orange { --rainbow-color: #ff8c29; }
+.candy.blue { --rainbow-color: #4295ed; }
+.board .candy.special-rainbow::after {
+  position: absolute;
+  inset: auto 4% 3% auto;
+  width: 25%;
+  height: 25%;
+  border: 1.5px solid #fff2cb;
+  border-radius: 50%;
+  background: var(--rainbow-color);
+  box-shadow: 0 1px 4px #220b33;
   content: '';
-  background: var(--gold-star) center / contain no-repeat;
-  filter: drop-shadow(0 1px 2px #532291);
+}
+.board .cell:not(.frost, .glaze, .active, .suggest, .press-group, .coached) {
+  border-color: #f4d6ff24;
+}
+.board .cell.press-group .candy {
+  scale: .94;
+  filter: brightness(1.12) drop-shadow(0 1px 2px #1f102b);
 }
 #hammer, .booster-strike.hammer { --booster-art: var(--hammer-art); }
 #shuffle { --booster-art: var(--shuffle-art); }

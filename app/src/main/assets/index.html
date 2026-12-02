@@ -50,7 +50,7 @@
           <svg class="icon" aria-hidden="true"><use href="#i-map"></use></svg>
         </button>
         <div class="stage-copy">
-          <p class="level-number"><span id="level-number">Level 01</span><span id="mode-chip">Match 3</span></p>
+          <p class="level-number"><span id="level-number">Level 01</span><span id="mode-chip">Tap to blast</span></p>
           <h1 id="level-name">Market Morning</h1>
         </div>
         <button class="nav-button settings-nav" id="settings-button" type="button" aria-label="Settings" title="Settings">
@@ -70,14 +70,14 @@
       </section>
     </div>
 
-    <section class="game-card card" aria-label="Match-three board">
+    <section class="game-card card" aria-label="Candy blast board">
       <div class="game-top">
         <div class="score"><svg class="icon" aria-hidden="true"><use href="#i-cup"></use></svg><div><span>Score</span><strong id="score">0</strong></div><span id="streak-chip" hidden></span></div>
         <button class="hint-button" id="hint-button" type="button" title="Show a possible move"><svg class="icon" aria-hidden="true"><use href="#i-bulb"></use></svg><span id="hint-text">Hint</span></button>
       </div>
       <div class="board-slot" id="board-slot">
         <div class="board-shell" id="board-shell">
-          <div class="board" id="board" role="group" aria-label="7 by 7 candy board"></div>
+          <div class="board pop-mode" id="board" role="group" aria-label="7 by 7 candy board"></div>
           <div class="board-effects" id="board-effects" aria-hidden="true"></div>
         </div>
       </div>
@@ -85,7 +85,7 @@
         <p id="coach-text"></p>
         <button type="button" id="coach-skip">Skip</button>
       </div>
-      <p class="board-note" id="board-note" aria-live="polite">Swipe or tap two candies to match three.</p>
+      <p class="board-note" id="board-note" aria-live="polite">Tap two or more matching candies that touch.</p>
     </section>
 
     <section class="boosters card" aria-labelledby="booster-heading">
@@ -141,10 +141,12 @@
       <button type="button" class="close-button" aria-label="Close instructions" data-close><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
     </div>
     <ul class="rules">
-      <li>In Match 3, swipe a candy toward its neighbor or tap two neighbors. Line up three or more of the same color to collect them.</li>
-      <li>In Tap Groups, tap three or more connected matching candies. Groups of 5, 7, and 10 make a ribbon, burst, and rainbow.</li>
-      <li>In Match 3, match four in a line for a striped candy. Match five in a line for a rainbow. A T or L match makes a candy that bursts across a 3 × 3 area.</li>
-      <li>Swap a rainbow with a candy to collect that color. Pair two specials for a bigger combo. In Tap Groups, tap a special to fire it or combine with a neighboring special.</li>
+      <li>Tap two or more matching candies that touch along an edge. A group uses one move.</li>
+      <li><b>5 candies</b> make a Candy Rocket. Its direction shows which line it clears.</li>
+      <li><b>7 candies</b> make a Bonbon Bomb that clears a 3 × 3 area.</li>
+      <li><b>10 or more candies</b> make a Rainbow Drop that clears the color shown on its badge.</li>
+      <li>Tap a special to set it off. Adjacent specials combine, and blasts can set off other specials.</li>
+      <li>Surprise specials sometimes arrive with fresh candies after a clear.</li>
       <li>Clear a candy over a frosted tile to remove a layer. Tiles with an extra border need to be cleared twice.</li>
       <li>Campaign boosters give you a free charge each. Earn extra supplies from Star rewards in Settings.</li>
       <li>Finish with at least four moves left for two stars, or eight for three.</li>

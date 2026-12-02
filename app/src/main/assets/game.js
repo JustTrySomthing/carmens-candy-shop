@@ -9,13 +9,13 @@ const resultDialog = $('result-dialog');
 const helpDialog = $('help-dialog');
 const rewardsDialog = $('rewards-dialog');
 const moveText = $('moves');
-const swapNote = 'Swipe or tap two candies to match three.';
-const popNote = 'Tap a group of three or more matching candies.';
+const popNote = 'Tap two or more matching candies that touch.';
 const labels = {
   berry: 'Berry candy', lemon: 'Lemon candy', mint: 'Mint candy',
   violet: 'Grape candy', orange: 'Orange candy', blue: 'Blueberry candy', frost: 'Frosting layer', points: 'Points'
 };
-const specials = { row: 'row-striped', column: 'column-striped', burst: 'burst', rainbow: 'rainbow' };
+const specials = { row: 'Candy Rocket', column: 'Candy Rocket', burst: 'Bonbon Bomb', rainbow: 'Rainbow Drop' };
+const directions = { row: 'across the row', column: 'down the column' };
 const boosterTypes = ['hammer', 'shuffle', 'star', 'sweep'];
 const boosterNotes = { hammer: 'Tap a candy to clear its tile.', star: 'Tap a candy to clear that color.', sweep: 'Tap a candy to clear its row.' };
 const saveKey = 'bonbon-alley-save-v1';
@@ -38,7 +38,6 @@ let state;
 let level;
 let selectedChapter = 0;
 let locked = false;
-let selected = -1;
 let booster = null;
 let suggested = [];
 let touch = null;
@@ -64,7 +63,7 @@ function writeSave() {
   }
 }
 
-function note(message = level.mode === 'pop' ? popNote : swapNote, emphasis = false) {
+function note(message = popNote, emphasis = false) {
   const line = $('board-note');
   line.removeAttribute('aria-label');
   line.textContent = message;
@@ -91,13 +90,12 @@ function renderBoard(drops = new Map()) {
     const piece = state.board[i];
     const frosted = state.frost.includes(i);
     const glazed = state.glaze.includes(i);
-    const flavor = piece.special === 'rainbow' ? 'Rainbow candy' : labels[piece.color];
-    const effect = piece.special && piece.special !== 'rainbow' ? ', ' + specials[piece.special] : '';
+    const flavor = piece.special ? specials[piece.special] : labels[piece.color];
+    const effect = directions[piece.special] ? ', fires ' + directions[piece.special]
+      : piece.special === 'rainbow' ? ', clears ' + labels[piece.color] : '';
     const position = (Math.floor(i / size) + 1) + ', column ' + (i % size + 1);
     const name = flavor + effect + (glazed ? ', double frosting' : frosted ? ', frosted' : '') + ', row ' + position;
     if (tile.getAttribute('aria-label') !== name) tile.setAttribute('aria-label', name);
-    tile.setAttribute('aria-pressed', i === selected);
-    tile.classList.toggle('active', i === selected);
     tile.classList.toggle('frost', frosted);
     tile.classList.toggle('glaze', glazed);
     tile.classList.remove('pop', 'suggest');
@@ -203,13 +201,6 @@ function hideHints() {
   suggested = [];
 }
 
-function deselect() {
-  if (selected < 0) return;
-  cells[selected].classList.remove('active');
-  cells[selected].setAttribute('aria-pressed', 'false');
-  selected = -1;
-}
-
 function boardRandom(attempt) {
   if (attempt.seed == null) return Math.random;
   return () => {
@@ -218,7 +209,7 @@ function boardRandom(attempt) {
   };
 }
 
-function makeAttempt(config, seed = null, streak = 0) {
+function makeAttempt(config, seed = Math.floor(Math.random() * 4294967296), streak = 0) {
   const attempt = {
     seed,
     score: 0,
@@ -227,9 +218,13 @@ function makeAttempt(config, seed = null, streak = 0) {
     frost: config.frost?.slice() || [],
     glaze: config.glaze?.slice() || [],
     charges: { hammer: 1, shuffle: 1, star: 1, sweep: 1 },
-    status: 'active'
+    status: 'active',
+    groupsUntilSurprise: 4
   };
   attempt.board = engine.createBoard(config.colors, boardRandom(attempt), config.mode);
+  if (config === levels[0] && !save.tutorial.tapCampaign) {
+    for (const index of [15, 16, 22, 23, 24]) attempt.board[index] = { color: 'berry', special: null };
+  }
   const bonuses = [[31, 'row'], [17, 'burst'], [24, 'rainbow']];
   for (const [index, special] of bonuses.slice(0, streak)) attempt.board[index].special = special;
   return attempt;
@@ -241,16 +236,19 @@ function openLevel(index, retry = false) {
   save.current = index;
   if (retry || !save.attempts[index]) {
     const streak = save.best[index] ? 0 : save.streak;
-    save.attempts[index] = makeAttempt(level, null, streak);
+    save.attempts[index] = makeAttempt(level, undefined, streak);
   }
   state = save.attempts[index];
   state.glaze ||= [];
   state.charges.sweep ??= 1;
+  state.groupsUntilSurprise ??= 4;
+  if (state.status === 'active' && !engine.hint(state.board, 'pop')) {
+    state.board = engine.shuffledBoard(state.board, level.colors, boardRandom(state), 'pop');
+  }
   displayStage();
 }
 
 function displayStage() {
-  deselect();
   updateFocus(0);
   booster = null;
   hideHints();
@@ -259,10 +257,8 @@ function displayStage() {
   document.documentElement.dataset.district = $('stage').dataset.theme;
   $('level-number').textContent = 'Level ' + String(levelIndex + 1).padStart(2, '0');
   $('level-name').textContent = level.name;
-  $('mode-chip').textContent = level.mode === 'pop' ? 'Tap Groups' : 'Match 3';
   $('streak-chip').hidden = save.streak === 0;
   $('streak-chip').textContent = save.streak + ' win streak';
-  boardElement.classList.toggle('pop-mode', level.mode === 'pop');
   note();
   feedback.resetEffects();
   $('targets').replaceChildren();
@@ -273,35 +269,27 @@ function displayStage() {
   if (state.status !== 'active') showResult();
 }
 
-function coachMode() {
-  if (state.status !== 'active' || save.best[levelIndex] || state.score > 0 || state.moves < level.moves) return null;
-  if (levelIndex === 0 && !save.tutorial.swap) return 'swap';
-  if (levelIndex === 8 && !save.tutorial.pop) return 'pop';
-  return null;
+function shouldCoach() {
+  return !save.tutorial.tapCampaign && state.status === 'active';
 }
 
 function updateCoach() {
   coached.forEach(i => cells[i].classList.remove('coached'));
-  const mode = !booster && coachMode();
-  coached = mode ? engine.hint(state.board, level.mode) || [] : [];
+  coached = !booster && shouldCoach() ? engine.hint(state.board, 'pop') || [] : [];
   const show = coached.length > 0;
   $('coach-tip').hidden = !show;
   $('board-note').classList.toggle('has-coach', show);
   if (!show) return;
   coached.forEach(i => cells[i].classList.add('coached'));
-  if (mode === 'pop') {
-    $('coach-text').textContent = coached.length === 1
-      ? 'Tap the glowing special candy to activate it.'
-      : 'Tap a glowing candy to clear its matching group.';
-  } else {
-    $('coach-text').textContent = 'Swipe one glowing candy toward the other, or tap both.';
-  }
+  const creation = engine.popPlan(state.board, coached[0]).creations.get(coached[0]);
+  $('coach-text').textContent = creation ? 'Tap a glowing candy to make a ' + specials[creation.special] + '.'
+    : coached.length === 1 ? 'Tap the glowing special to set it off.'
+    : 'Tap any glowing candy to clear the whole group.';
 }
 
 function finishCoach() {
-  const mode = coachMode();
-  if (!mode) return;
-  save.tutorial[mode] = true;
+  if (!shouldCoach()) return;
+  save.tutorial.tapCampaign = true;
   updateCoach();
 }
 
@@ -330,7 +318,6 @@ function canAct() {
 
 function beginTurn() {
   locked = true;
-  deselect();
   hideHints();
   renderControls();
 }
@@ -340,49 +327,10 @@ function endTurn() {
   renderControls();
 }
 
-function displacement(a, b, amount = 1) {
-  return (cells[b].offsetLeft - cells[a].offsetLeft) * amount + 'px ' +
-    (cells[b].offsetTop - cells[a].offsetTop) * amount + 'px';
-}
-
-async function trySwap(a, b, fraction = 0) {
-  if (!canAct() || level.mode === 'pop' || !engine.adjacent(a, b)) return;
-  feedback.unlock();
-  beginTurn();
-  engine.swap(state.board, a, b);
-  const plan = engine.swapPlan(state.board, a, b);
-  if (!plan) engine.swap(state.board, a, b);
-  const pieces = [cells[a], cells[b]];
-  const paths = [[a, b], [b, a]].map(([from, to]) => {
-    const beginning = { translate: displacement(from, to, fraction) };
-    const end = { translate: displacement(from, to) };
-    if (plan) return [beginning, end];
-    return [beginning, { translate: displacement(from, to, Math.max(.78, fraction)), offset: .37 }, { translate: '0 0' }];
-  });
-  pieces.forEach(tile => tile.classList.add('in-motion'));
-  await Promise.all(pieces.map((tile, i) => feedback.animate(
-    tile.firstElementChild, paths[i], plan ? Math.max(62, 127 - 69 * fraction) : 215,
-    plan ? 'cubic-bezier(.18,.78,.24,1)' : 'cubic-bezier(.31,.64,.32,1)'
-  )));
-  pieces.forEach(tile => tile.classList.remove('in-motion'));
-  if (!plan) {
-    feedback.chime([277.18, 220], .037);
-    feedback.haptic('reject');
-    note('Line up at least three matching candies.');
-    endTurn();
-    return;
-  }
-  finishCoach();
-  state.moves--;
-  renderMoves();
-  renderBoard();
-  await resolve(plan);
-}
-
 function tryPop(at) {
   const plan = engine.popPlan(state.board, at);
   if (!plan) {
-    note('Choose three or more touching candies of the same color.');
+    note('Find at least two matching candies touching side by side.');
     feedback.chime([277.18, 220], .037);
     feedback.haptic('reject');
     return;
@@ -391,50 +339,68 @@ function tryPop(at) {
   finishCoach();
   state.moves--;
   renderMoves();
-  resolve(plan);
+  const bonus = state.board[at].special || plan.creations.size ? null : surpriseCandy();
+  resolve(plan, bonus);
 }
 
-async function resolve(first) {
-  let plan = first;
-  let chain = 0;
-  while (plan) {
-    chain++;
-    const cleared = engine.expand(state.board, plan);
-    const special = [...cleared].find(i => !plan.creations.has(i) && state.board[i].special);
-    const activation = special === undefined ? '' : {
-      row: 'Ribbon blast', column: 'Ribbon blast', burst: 'Candy burst', rainbow: 'Rainbow rush'
-    }[state.board[special].special];
-    const power = Boolean(plan.combo || plan.effect || activation) || cleared.size >= 10;
-    const caption = plan.combo || (plan.effect && { hammer: 'Hammer smash', star: 'Sugar Star', sweep: 'Row Sweep' }[plan.effect])
-      || activation || (chain > 1 ? chain + '× cascade' : plan.creations.size ? 'Special candy' : '');
-    const points = cleared.size * 60 * chain + plan.creations.size * 120 + (plan.combo ? 160 : 0);
-    feedback.clearSound(chain, power);
-    feedback.haptic(power ? 'combo' : 'match');
-    if (caption) note(caption + '!', true);
-    else note();
-    feedback.clearEffects(cleared, state.board, cells, { caption, power, points, effect: plan.effect, origin: plan.origin, creations: plan.creations });
-    for (const i of cleared) cells[i].classList.add('pop');
-    await delay(132);
-    for (const i of cleared) {
-      const piece = state.board[i];
-      if (state.goal[piece.color] > 0 && piece.special !== 'rainbow' && !plan.creations.has(i)) {
-        state.goal[piece.color]--;
-      }
-      const frostIndex = state.frost.indexOf(i);
-      if (frostIndex >= 0) {
-        const extra = state.glaze.indexOf(i);
-        if (extra >= 0) state.glaze.splice(extra, 1);
-        else state.frost.splice(frostIndex, 1);
-        state.goal.frost--;
-      }
-      state.board[i] = plan.creations.get(i) || null;
+function surpriseCandy() {
+  if (--state.groupsUntilSurprise > 0) return null;
+  const random = boardRandom(state);
+  state.groupsUntilSurprise = 5 + Math.floor(random() * 3);
+  const choices = ['row', 'column', 'burst', 'burst', 'rainbow'];
+  return {
+    color: engine.colors[Math.floor(random() * level.colors)],
+    special: choices[Math.floor(random() * choices.length)]
+  };
+}
+
+async function resolve(plan, bonus = null) {
+  const cleared = engine.expand(state.board, plan);
+  const special = [...cleared].find(i => !plan.creations.has(i) && state.board[i].special);
+  const creation = plan.creations.values().next().value;
+  const activation = special === undefined ? '' : {
+    row: 'Rocket launch', column: 'Rocket launch', burst: 'Bonbon blast', rainbow: 'Rainbow rush'
+  }[state.board[special].special];
+  const power = Boolean(plan.combo || plan.effect || activation) || cleared.size >= 10;
+  const caption = plan.combo || (plan.effect && { hammer: 'Hammer smash', star: 'Sugar Star', sweep: 'Row Sweep' }[plan.effect])
+    || activation || (creation ? specials[creation.special] + ' made!' : '');
+  const points = cleared.size * 60 + plan.creations.size * 120 + (plan.combo ? 160 : 0);
+  const sound = plan.combo || plan.effect ? 'combo' : special === undefined ? (creation ? 'made' : '')
+    : { row: 'rocket', column: 'rocket', burst: 'bomb', rainbow: 'rainbow' }[state.board[special].special];
+  feedback.clearSound(sound);
+  feedback.haptic(power ? 'combo' : 'match');
+  if (caption) note(caption, true);
+  else note();
+  feedback.clearEffects(cleared, state.board, cells, { caption, power, points, effect: plan.effect, origin: plan.origin, creations: plan.creations, beams: plan.beams });
+  for (const i of cleared) cells[i].classList.add('pop');
+  await delay(125);
+  for (const i of cleared) {
+    const piece = state.board[i];
+    if (state.goal[piece.color] > 0 && piece.special !== 'rainbow' && !plan.creations.has(i)) {
+      state.goal[piece.color]--;
     }
-    state.score += points;
-    renderHUD();
-    const drops = engine.refill(state.board, level.colors, boardRandom(state));
-    await renderBoard(drops);
-    const matches = level.mode === 'pop' ? [] : engine.runs(state.board);
-    plan = matches.length ? engine.matchPlan(state.board, matches) : null;
+    const frostIndex = state.frost.indexOf(i);
+    if (frostIndex >= 0) {
+      const extra = state.glaze.indexOf(i);
+      if (extra >= 0) state.glaze.splice(extra, 1);
+      else state.frost.splice(frostIndex, 1);
+      state.goal.frost--;
+    }
+    state.board[i] = plan.creations.get(i) || null;
+  }
+  state.score += points;
+  renderHUD();
+  const drops = engine.refill(state.board, level.colors, boardRandom(state), bonus);
+  await renderBoard(drops);
+  if (bonus) {
+    const tile = cells[state.board.indexOf(bonus)];
+    const message = 'Surprise ' + specials[bonus.special] + '!';
+    note(message, true);
+    feedback.announce(message);
+    feedback.animate(tile.firstElementChild, [
+      { scale: 1 }, { scale: 1.27, offset: .36 }, { scale: 1 }
+    ], 320, 'ease-out');
+    feedback.chime([587.33, 783.99, 1046.5], .065);
   }
   const complete = Object.values(state.goal).every(n => n === 0);
   if (state.moves === 0 || complete) {
@@ -520,23 +486,7 @@ function tap(index) {
     return;
   }
   hideHints();
-  if (level.mode === 'pop') {
-    tryPop(index);
-    return;
-  }
-  if (selected === index) {
-    deselect();
-    note();
-  } else if (selected >= 0 && engine.adjacent(selected, index)) {
-    trySwap(selected, index);
-  } else {
-    deselect();
-    selected = index;
-    feedback.haptic('tap');
-    cells[index].classList.add('active');
-    cells[index].setAttribute('aria-pressed', 'true');
-    note('Choose a neighboring candy.');
-  }
+  tryPop(index);
 }
 
 function unlockedLevel() {
@@ -600,7 +550,7 @@ function renderMap() {
     });
     tile.disabled = index > next;
     tile.setAttribute('aria-current', String(index === levelIndex));
-    const number = element('small', '', 'Level ' + (index + 1) + ' · ' + (config.mode === 'pop' ? 'Tap' : 'Match'));
+    const number = element('small', '', 'Level ' + (index + 1));
     tile.append(number, element('b', '', config.name));
     if (save.best[index]) {
       const stars = element('small', 'mini-stars');
@@ -728,97 +678,34 @@ boardElement.addEventListener('keydown', event => {
   if (engine.adjacent(keyboardCell, next)) cells[next].focus();
 });
 
-function readDrag(gesture, event) {
-  const dx = event.clientX - gesture.x;
-  const dy = event.clientY - gesture.y;
-  const horizontal = Math.abs(dx) > Math.abs(dy);
-  const delta = horizontal ? dx : dy;
-  const other = gesture.index + Math.sign(delta) * (horizontal ? 1 : size);
-  const magnitude = Math.abs(delta);
-  return {
-    other,
-    magnitude,
-    threshold: Math.max(11, gesture.pitch * .23),
-    fraction: Math.min(.88, magnitude / gesture.pitch),
-    legal: engine.adjacent(gesture.index, other)
-  };
-}
-
-function clearDrag(gesture) {
-  if (gesture.other !== undefined) {
-    for (const index of [gesture.index, gesture.other]) {
-      cells[index].classList.remove('in-motion');
-      cells[index].firstElementChild.style.translate = '';
-    }
-    gesture.other = undefined;
-  }
-  gesture.group.forEach(index => cells[index].classList.remove('press-group'));
-}
-
 boardElement.addEventListener('pointerdown', event => {
   const tile = event.target.closest('.cell');
   if (!tile || !event.isPrimary || event.button !== 0 || !canAct()) return;
-  feedback.unlock();
   const index = Number(tile.dataset.index);
-  const piece = state.board[index];
-  const group = level.mode === 'pop' && !booster && !piece.special
-    ? [...(engine.popPlan(state.board, index)?.cells || [])] : [];
-  const pitch = cells[1].offsetLeft - cells[0].offsetLeft;
-  touch = { id: event.pointerId, index, x: event.clientX, y: event.clientY, pitch, group };
+  const plan = !booster && engine.popPlan(state.board, index);
+  const group = plan ? [...plan.cells] : [];
+  touch = { id: event.pointerId, index, x: event.clientX, y: event.clientY, group };
   group.forEach(i => cells[i].classList.add('press-group'));
   tile.setPointerCapture(event.pointerId);
 });
 
-function paintDrag(gesture, next) {
-  if (gesture.other !== next.other || !next.legal || next.magnitude < 4) clearDrag(gesture);
-  if (!next.legal || next.magnitude < 4) return;
-  gesture.other = next.other;
-  const horizontal = Math.abs(gesture.other - gesture.index) === 1;
-  const pixels = Math.sign(gesture.other - gesture.index) * gesture.pitch * next.fraction;
-  const origin = cells[gesture.index];
-  const target = cells[gesture.other];
-  origin.classList.add('in-motion');
-  target.classList.add('in-motion');
-  origin.firstElementChild.style.translate = horizontal ? pixels + 'px 0' : '0 ' + pixels + 'px';
-  target.firstElementChild.style.translate = horizontal ? -pixels + 'px 0' : '0 ' + -pixels + 'px';
-  gesture.fraction = next.fraction;
-}
-
-boardElement.addEventListener('pointermove', event => {
-  if (!touch || touch.id !== event.pointerId || level.mode === 'pop' || booster || !feedback.motion()) return;
+function clearPress(event) {
+  if (touch?.id !== event.pointerId) return null;
   const gesture = touch;
-  gesture.pending = readDrag(gesture, event);
-  if (gesture.frame) return;
-  gesture.frame = requestAnimationFrame(() => {
-    gesture.frame = 0;
-    paintDrag(gesture, gesture.pending);
-  });
-});
+  touch = null;
+  gesture.group.forEach(i => cells[i].classList.remove('press-group'));
+  return gesture;
+}
 
 boardElement.addEventListener('pointerup', event => {
-  if (!touch || touch.id !== event.pointerId) return;
-  const gesture = touch;
-  touch = null;
-  cancelAnimationFrame(gesture.frame);
-  const next = readDrag(gesture, event);
-  const fraction = gesture.other === next.other ? gesture.fraction : 0;
-  clearDrag(gesture);
-  if (next.magnitude < next.threshold) {
-    tap(gesture.index);
-  } else if (!booster && next.legal) {
-    trySwap(gesture.index, next.other, fraction);
-  }
+  const gesture = clearPress(event);
+  if (!gesture) return;
+  const distance = Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y);
+  if (distance < Math.max(12, cells[gesture.index].offsetWidth * .4)) tap(gesture.index);
 });
 
-function cancelDrag(event) {
-  if (touch?.id !== event.pointerId) return;
-  cancelAnimationFrame(touch.frame);
-  clearDrag(touch);
-  touch = null;
-}
-
-boardElement.addEventListener('pointercancel', cancelDrag);
-boardElement.addEventListener('lostpointercapture', cancelDrag);
+boardElement.addEventListener('pointercancel', clearPress);
+boardElement.addEventListener('lostpointercapture', clearPress);
 
 $('hint-button').addEventListener('click', () => {
   if (state.status !== 'active') {
@@ -826,20 +713,14 @@ $('hint-button').addEventListener('click', () => {
     return;
   }
   booster = null;
-  deselect();
   hideHints();
   updateCoach();
   renderControls();
   suggested = engine.hint(state.board, level.mode) || [];
   suggested.forEach(i => cells[i].classList.add('suggest'));
   const positions = suggested.map(i => 'row ' + (Math.floor(i / size) + 1) + ', column ' + (i % size + 1));
-  if (level.mode === 'pop') {
-    note(suggested.length > 1 ? 'Tap a highlighted candy.' : 'Tap the highlighted special candy.');
-    if (positions.length) $('board-note').setAttribute('aria-label', 'Tap ' + positions[0]);
-  } else {
-    note('Swap the two highlighted candies.');
-    $('board-note').setAttribute('aria-label', 'Swap ' + positions.join(' with '));
-  }
+  note(suggested.length > 1 ? 'Tap a highlighted candy.' : 'Tap the highlighted special.');
+  if (positions.length) $('board-note').setAttribute('aria-label', 'Tap ' + positions[0]);
 });
 
 for (const type of boosterTypes) {
@@ -850,7 +731,6 @@ for (const type of boosterTypes) {
       return;
     }
     hideHints();
-    deselect();
     booster = booster === type ? null : type;
     updateCoach();
     note(booster ? boosterNotes[booster] : undefined);
@@ -912,8 +792,7 @@ window.Bonbon = {
       dialog.close();
       return true;
     }
-    if (!locked && (selected >= 0 || booster)) {
-      deselect();
+    if (!locked && booster) {
       booster = null;
       updateCoach();
       renderControls();
