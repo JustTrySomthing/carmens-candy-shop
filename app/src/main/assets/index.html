@@ -86,7 +86,7 @@
           <p id="coach-text"></p>
           <button type="button" id="coach-skip">Skip</button>
         </div>
-        <p class="board-note" id="board-note" aria-live="polite">Tap two or more matching candies that touch.</p>
+        <p class="board-note" id="board-note" aria-live="polite"></p>
       </div>
     </section>
 
@@ -150,7 +150,7 @@
       <li><b>10 or more candies</b> make a Rainbow Drop that clears the color shown on its badge.</li>
       <li>Tap a special to set it off. Adjacent specials combine, and blasts can set off other specials.</li>
       <li>Surprise specials sometimes arrive with fresh candies after a clear.</li>
-      <li>Clear a candy over a frosted tile to remove a layer. Tiles with an extra border need to be cleared twice.</li>
+      <li>The icy blue squares are frosting. Clear the candy on a square to remove one layer. A square with a double rim takes two clears.</li>
       <li>Campaign boosters give you a free charge each. Earn extra supplies from Star rewards in Settings.</li>
       <li>Finish with at least four moves left for two stars, or eight for three.</li>
     </ul>
@@ -177,7 +177,24 @@
       <p id="update-status" role="status"></p>
       <button type="button" class="primary-button" id="install-update" hidden>Download &amp; install</button>
     </section>
+    <section class="replay-settings" aria-labelledby="replay-heading">
+      <h3 id="replay-heading">Replay</h3>
+      <div class="replay-actions">
+        <button type="button" class="secondary-button" id="restart-level">Restart this level</button>
+        <button type="button" class="secondary-button" id="play-level-one">Start at Level 1</button>
+      </div>
+    </section>
     <button type="button" class="secondary-button" id="star-rewards-button">Star rewards</button>
+  </dialog>
+
+  <dialog id="replay-dialog" aria-labelledby="replay-title" aria-describedby="replay-description">
+    <div class="dialog-heading">
+      <div><h2 id="replay-title"></h2><p id="replay-description"></p></div>
+    </div>
+    <form method="dialog" class="replay-actions">
+      <button type="submit" class="secondary-button" value="cancel" autofocus>Cancel</button>
+      <button type="submit" class="primary-button" id="replay-confirm" value="replay">Start fresh</button>
+    </form>
   </dialog>
 
   <dialog id="result-dialog" aria-labelledby="result-title">

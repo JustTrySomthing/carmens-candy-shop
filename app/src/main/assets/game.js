@@ -8,8 +8,8 @@ const mapDialog = $('map-dialog');
 const resultDialog = $('result-dialog');
 const helpDialog = $('help-dialog');
 const rewardsDialog = $('rewards-dialog');
+const replayDialog = $('replay-dialog');
 const moveText = $('moves');
-const popNote = 'Tap two or more matching candies that touch.';
 const labels = {
   berry: 'Berry candy', lemon: 'Lemon candy', mint: 'Mint candy',
   violet: 'Grape candy', orange: 'Orange candy', blue: 'Blueberry candy', frost: 'Frosting layer', points: 'Points'
@@ -45,6 +45,7 @@ let keyboardCell = 0;
 let coached = [];
 let checkpointSaved = false;
 let rejection;
+let replayIndex;
 const cells = [];
 const pieceViews = new WeakMap();
 
@@ -64,7 +65,12 @@ function writeSave() {
   }
 }
 
-function note(message = popNote, emphasis = false) {
+function frostHint() {
+  return state?.status === 'active' && state.goal.frost > 0 && !save.tutorial.frost
+    ? 'Clear a candy on ice to break the frosting.' : '';
+}
+
+function note(message = frostHint(), emphasis = false) {
   clearRejection();
   const line = $('board-note');
   line.removeAttribute('aria-label');
@@ -89,11 +95,7 @@ function rejectTap(index) {
   const motion = feedback.motion() ? tile.firstElementChild.animate?.([
     { translate: '0' }, { translate: '-2px' }, { translate: '2px' }, { translate: '0' }
   ], { duration: 165, easing: 'ease-in-out' }) : null;
-  const restoreCoach = () => {
-    if (!$('coach-tip').hidden) note();
-    else clearRejection();
-  };
-  rejection = { tile, motion, timer: setTimeout(restoreCoach, 1400) };
+  rejection = { tile, motion, timer: setTimeout(note, 1400) };
   feedback.chime([329.63, 261.63], .029, .047);
   feedback.haptic('reject');
 }
@@ -330,8 +332,20 @@ function showSettings() {
   $('save-status').textContent = checkpointSaved
     ? 'Progress saves automatically on this device.'
     : 'Progress could not be saved on this device.';
+  $('play-level-one').hidden = levelIndex === 0;
   $('settings-dialog').showModal();
   window.CarmenUpdates?.refresh();
+}
+
+function confirmReplay(index) {
+  replayIndex = index;
+  const startingOver = index === 0 && levelIndex !== 0;
+  $('replay-title').textContent = startingOver ? 'Start at Level 1?' : 'Restart this level?';
+  const board = startingOver ? 'Level 1 starts with a fresh board.' : 'This level starts with a fresh board and its original moves.';
+  $('replay-description').textContent = board + ' Your stars, unlocks, and other saved levels stay.';
+  replayDialog.returnValue = '';
+  $('settings-dialog').close();
+  replayDialog.showModal();
 }
 
 function applyOptions() {
@@ -416,6 +430,10 @@ async function resolve(plan, bonus = null) {
       if (!collections.has('frost')) collections.set('frost', cells[i]);
     }
     state.board[i] = plan.creations.get(i) || null;
+  }
+  if (collections.has('frost') && !save.tutorial.frost) {
+    save.tutorial.frost = true;
+    if (!caption) note();
   }
   state.score += points;
   feedback.collectGoals(collections, $('targets'));
@@ -772,6 +790,12 @@ for (const type of boosterTypes) {
 }
 
 $('settings-button').addEventListener('click', showSettings);
+$('restart-level').addEventListener('click', () => confirmReplay(levelIndex));
+$('play-level-one').addEventListener('click', () => confirmReplay(0));
+replayDialog.addEventListener('close', () => {
+  if (replayDialog.returnValue === 'replay') openLevel(replayIndex, true);
+  else showSettings();
+});
 for (const [id, key] of [['sound', 'muted'], ['music', 'music'], ['haptics', 'haptics'], ['motion', 'quietMotion']]) {
   $('setting-' + id).addEventListener('change', event => {
     save[key] = id === 'sound' ? !event.target.checked : event.target.checked;
@@ -796,7 +820,8 @@ document.querySelectorAll('[data-close]').forEach(button => {
 $('result-main').addEventListener('click', () => {
   resultDialog.close();
   const next = state.status === 'won' && levelIndex < levels.length - 1;
-  openLevel(next ? levelIndex + 1 : levelIndex, !next);
+  const target = next ? levelIndex + 1 : levelIndex;
+  openLevel(target, !next || save.attempts[target]?.status !== 'active');
 });
 $('result-continue').addEventListener('click', () => {
   if (state.status !== 'lost' || state.continued || save.supplies < 2) return;
