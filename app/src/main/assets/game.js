@@ -128,6 +128,7 @@ function renderBoard(drops = new Map()) {
     if (tile.getAttribute('aria-label') !== name) tile.setAttribute('aria-label', name);
     tile.classList.toggle('frost', frosted);
     tile.classList.toggle('glaze', glazed);
+    if (tile.classList.contains('pop')) tile.style.removeProperty('--hit-delay');
     tile.classList.remove('pop', 'suggest');
 
     let node = pieceViews.get(piece);
@@ -138,18 +139,19 @@ function renderBoard(drops = new Map()) {
     if (tile.firstElementChild !== node) tile.replaceChildren(node);
     if (movePieces && drops.has(i)) falling.push([i, node, drops.get(i)]);
   }
+  if (falling.length) boardElement.classList.add('tiles-moving');
   for (const [i, node, rows] of falling) {
     const distance = pitch * rows;
     const from = '0 -' + distance + 'px';
     const stagger = (i % size) * .012;
     animations.push(feedback.animate(node, [
       { translate: from },
-      { translate: from, offset: stagger, easing: 'cubic-bezier(.38,.05,.62,1)' },
-      { translate: '0 1.5px', offset: .90, easing: 'ease-out' },
+      { translate: from, offset: stagger, easing: 'cubic-bezier(.34,.06,.64,1)' },
+      { translate: '0 1px', offset: .91, easing: 'ease-out' },
       { translate: '0 0' }
-    ], Math.min(258, 154 + 17 * rows), 'linear'));
+    ], Math.min(280, 157 + 17 * rows), 'linear'));
   }
-  return Promise.all(animations);
+  return Promise.all(animations).finally(() => boardElement.classList.remove('tiles-moving'));
 }
 
 function renderMoves() {
@@ -413,10 +415,14 @@ async function resolve(plan, bonus = null) {
   note();
   const types = new Set([...cleared].filter(i => !plan.creations.has(i)).map(i => state.board[i].special));
   const rocket = types.has('row') || types.has('column') || Boolean(plan.beams?.length);
-  feedback.clearEffects(cleared, state.board, cells, { power, effect: plan.effect, origin: plan.origin, creations: plan.creations, beams: plan.beams, rocket });
-  if (power) await delay(rocket ? 410 : 350);
-  for (const i of cleared) cells[i].classList.add('pop');
-  await delay(125);
+  const impacts = feedback.clearEffects(cleared, state.board, cells, {
+    power, effect: plan.effect, origin: plan.origin, creations: plan.creations, beams: plan.beams, rocket
+  });
+  for (const i of cleared) {
+    cells[i].style.setProperty('--hit-delay', (impacts.get(i) || 0) + 'ms');
+    cells[i].classList.add('pop');
+  }
+  await delay(Math.max(0, ...impacts.values()) + 142);
   if (!bonus) feedback.announce(caption, points);
   if (caption) note(caption, true);
   const collections = new Map();
@@ -488,10 +494,32 @@ function finishAttempt(won) {
 
 async function reshuffle(usedBooster) {
   note(usedBooster ? 'Board shuffled.' : 'No moves left on this board. Shuffling…');
-  await feedback.animate(boardElement, [{ opacity: 1, scale: 1 }, { opacity: .28, scale: .975 }], 136, 'ease-in');
+  const animateShuffle = feedback.motion();
+  const positions = new Map(state.board.map((piece, index) => [piece, index]));
+  const pitch = animateShuffle ? cells[1].offsetLeft - cells[0].offsetLeft : 0;
+  if (animateShuffle) feedback.shuffleEffects();
   state.board = engine.shuffledBoard(state.board, level.colors, boardRandom(state), level.mode);
   await renderBoard();
-  await feedback.animate(boardElement, [{ opacity: .28, scale: .975 }, { opacity: 1, scale: 1 }], 216, 'cubic-bezier(.16,.78,.27,1)');
+  if (!animateShuffle) return;
+  boardElement.classList.add('tiles-moving');
+  const animations = state.board.map((piece, index) => {
+    const from = positions.get(piece);
+    const node = pieceViews.get(piece);
+    if (from === undefined) {
+      return feedback.animate(node, [{ opacity: 0, scale: .6 }, { opacity: 1, scale: 1 }], 320);
+    }
+    const dx = (from % size - index % size) * pitch;
+    const dy = (Math.floor(from / size) - Math.floor(index / size)) * pitch;
+    const length = Math.max(pitch, Math.hypot(dx, dy));
+    const bend = (index % 2 ? 1 : -1) * pitch * .49 / length;
+    return feedback.animate(node, [
+      { translate: dx + 'px ' + dy + 'px', scale: 1 },
+      { translate: (dx * .45 + dy * bend) + 'px ' + (dy * .45 - dx * bend) + 'px', scale: .78, offset: .5 },
+      { translate: '0 0', scale: 1 }
+    ], 390 + (index % size) * 12, 'cubic-bezier(.27,.52,.22,1)');
+  });
+  await Promise.all(animations);
+  boardElement.classList.remove('tiles-moving');
 }
 
 async function useShuffle() {
@@ -502,7 +530,6 @@ async function useShuffle() {
   spend('shuffle');
   renderHUD();
   feedback.chime([392, 493.88, 587.33], .048);
-  feedback.shuffleEffects();
   await reshuffle(true);
   feedback.announce('Board shuffled');
   writeSave();
@@ -519,17 +546,18 @@ async function usePaint(index) {
   finishCoach();
   spend('paint');
   booster = null;
+  const impacts = feedback.clearEffects(new Set([index]), state.board, cells, {
+    power: true, effect: 'paint', origin: index, color, creations: new Map()
+  });
+  await delay(impacts.get(index) || 0);
   state.board[index] = { color, special: null };
   renderBoard();
-  feedback.clearEffects(new Set([index]), state.board, cells, {
-    power: true, effect: 'paint', origin: index, creations: new Map()
-  });
   feedback.clearSound('made');
   feedback.animate(cells[index].firstElementChild, [
     { scale: .8, rotate: '-14deg' }, { scale: 1.23, rotate: '7deg', offset: .46 }, { scale: 1, rotate: '0deg' }
   ], 385, 'ease-out');
   writeSave();
-  await delay(340);
+  await delay(180);
   feedback.announce('Candy Paint');
   note('Candy painted. Tap its group!', true);
   endTurn();

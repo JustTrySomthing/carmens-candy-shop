@@ -206,12 +206,56 @@ const feedback = (() => {
     brush.restore();
   }
 
+  const launchWindup = 140;
+  const launchTravel = 460;
+
+  function beamImpact(beam, point) {
+    const row = beam.axis === 'row';
+    const lane = row ? point.y - beam.y : point.x - beam.x;
+    if (Math.abs(lane) > beam.pitch * .38) return Infinity;
+    const pivot = row ? beam.x : beam.y;
+    const delta = (row ? point.x : point.y) - pivot;
+    const distance = delta < 0 ? pivot : (row ? width : height) - pivot;
+    const travel = Math.min(1, Math.abs(delta) / Math.max(1, distance));
+    return launchWindup + launchTravel * (1 - (1 - travel) ** (2 / 3));
+  }
+
+  function drawSugarTrails(paths, elapsed) {
+    for (const { cx, cy, x, y, delay, tint, bend } of paths) {
+      const progress = (elapsed - (delay - 230)) / 230;
+      if (progress <= 0 || progress > 1.22) continue;
+      const tip = Math.min(1, progress);
+      const tail = Math.max(0, tip - .42);
+      const mx = (cx + x) / 2 + (y - cy) * bend;
+      const my = (cy + y) / 2 - (x - cx) * bend;
+      const point = t => {
+        const u = 1 - t;
+        return [u * u * cx + 2 * u * t * mx + t * t * x, u * u * cy + 2 * u * t * my + t * t * y];
+      };
+      const [tx, ty] = point(tip);
+      const [sx, sy] = point(tail);
+      brush.beginPath();
+      brush.moveTo(sx, sy);
+      for (let i = 1; i <= 5; i++) brush.lineTo(...point(tail + (tip - tail) * i / 5));
+      const fade = Math.min(1, progress * 4) * Math.max(0, 1 - Math.max(0, progress - 1) / .22);
+      brush.globalAlpha = fade * .53;
+      brush.lineWidth = 6;
+      brush.strokeStyle = tint;
+      brush.stroke();
+      brush.globalAlpha = fade;
+      brush.lineWidth = 1.6;
+      brush.strokeStyle = '#fff5cb';
+      brush.stroke();
+      shimmer(tx, ty, 5.5, tint, fade, tip * 4, true);
+    }
+  }
+
   function drawBeam(beam, elapsed, puffs) {
     const { axis, x, y, pitch } = beam;
     const row = axis === 'row';
-    const fired = elapsed - 140;
+    const fired = elapsed - launchWindup;
     if (fired < 0) {
-      const fizz = elapsed / 140;
+      const fizz = elapsed / launchWindup;
       for (let i = 0; i < 5; i++) {
         const angle = i * 1.26 + fizz;
         shimmer(x + Math.cos(angle) * pitch * fizz * .48, y + Math.sin(angle) * pitch * fizz * .48,
@@ -219,9 +263,9 @@ const feedback = (() => {
       }
       return;
     }
-    const progress = Math.min(1, fired / 460);
+    const progress = Math.min(1, fired / launchTravel);
     const front = 1 - (1 - progress) ** 1.5;
-    const after = Math.max(0, (fired - 460) / 440);
+    const after = Math.max(0, (fired - launchTravel) / 440);
     const opacity = Math.max(0, 1 - after) ** 1.6;
     if (!opacity) return;
     const span = row ? width : height;
@@ -262,22 +306,22 @@ const feedback = (() => {
   }
 
   function drawBurst(burst, elapsed) {
-    const { hits, particles, beams, pitch, cx, cy, style, power, rocket } = burst;
-    const hitTime = elapsed - (rocket ? 265 : power ? 140 : 0);
-    if (hitTime >= 0 && hitTime < 315) {
-      const hit = hitTime / 315;
-      for (const { x, y, tint } of hits) {
-        const radius = pitch * (.19 + hit * .59);
-        const glow = brush.createRadialGradient(x, y, 0, x, y, radius);
-        glow.addColorStop(0, '#fff4db');
-        glow.addColorStop(.28, tint);
-        glow.addColorStop(1, 'transparent');
-        brush.globalAlpha = .69 * (1 - hit) ** 2;
-        brush.fillStyle = glow;
-        brush.fillRect(x - radius, y - radius, 2 * radius, 2 * radius);
-      }
-    }
+    const { hits, paths, particles, beams, pitch, cx, cy, style, power, rocket, secondary } = burst;
+    const hitTime = elapsed - (rocket ? launchWindup : power ? 145 : 0);
     if (elapsed < 1040) beams.forEach(beam => drawBeam(beam, elapsed, beams.length > 3 ? 4 : 8));
+    drawSugarTrails(paths, elapsed);
+    for (const { x, y, tint, delay } of hits) {
+      const hit = (elapsed - delay) / 280;
+      if (hit < 0 || hit >= 1) continue;
+      const radius = pitch * (.22 + hit * .58);
+      const glow = brush.createRadialGradient(x, y, 0, x, y, radius);
+      glow.addColorStop(0, '#fff4db');
+      glow.addColorStop(.29, tint);
+      glow.addColorStop(1, 'transparent');
+      brush.globalAlpha = .8 * (1 - hit) ** 2;
+      brush.fillStyle = glow;
+      brush.fillRect(x - radius, y - radius, 2 * radius, 2 * radius);
+    }
 
     if (power && hitTime >= 0 && hitTime < 510) {
       const gloss = brush.createLinearGradient(0, 0, width, height);
@@ -325,8 +369,21 @@ const feedback = (() => {
       }
     }
 
-    for (const { x, y, vx, vy, size, tint, life, rotation, glint } of particles) {
-      const age = hitTime / life;
+    for (const { x, y } of secondary) {
+      const ripple = (elapsed - 175) / 495;
+      if (ripple < 0 || ripple >= 1) continue;
+      const radius = pitch * (.25 + 1.85 * (1 - (1 - ripple) ** 2));
+      brush.globalAlpha = (1 - ripple) ** 2;
+      brush.strokeStyle = '#ffadd4';
+      brush.lineWidth = pitch * .065;
+      brush.beginPath();
+      brush.arc(x, y, radius, 0, Math.PI * 2);
+      brush.stroke();
+      shimmer(x, y, pitch * .39 * (1 - ripple), '#ffe7aa', 1 - ripple, ripple, true);
+    }
+
+    for (const { x, y, vx, vy, size, tint, life, rotation, glint, delay } of particles) {
+      const age = (elapsed - delay) / life;
       if (age < 0 || age >= 1) continue;
       const travel = 1 - (1 - age) ** 2;
       const px = x + vx * travel;
@@ -343,19 +400,19 @@ const feedback = (() => {
       bursts = [];
       return;
     }
-    bursts = bursts.filter(burst => now - burst.start < (burst.power ? 1120 : 680));
+    bursts = bursts.filter(burst => now - burst.start < (burst.power ? 1250 : 690));
     for (const burst of bursts) drawBurst(burst, Math.max(0, now - burst.start));
     brush.globalAlpha = 1;
     if (bursts.length) effectFrame = requestAnimationFrame(paintEffects);
   }
 
   function clearEffects(cleared, pieces, cells, details) {
-    if (!motion() || !cleared.size) return;
+    if (!motion() || !cleared.size) return new Map();
     const { power, effect, origin, creations, rocket } = details;
     const layer = document.getElementById('board-effects');
     layer.querySelector('.combo-caption')?.remove();
     const box = layer.getBoundingClientRect();
-    if (!box.width || !box.height) return;
+    if (!box.width || !box.height) return new Map();
     const first = cells[0].getBoundingClientRect();
     const next = cells[1].getBoundingClientRect();
     const gridSize = Math.round(Math.sqrt(cells.length));
@@ -383,57 +440,79 @@ const feedback = (() => {
     };
 
     prepareCanvas(layer, box);
+    const beamMap = new Map();
+    const fired = all.filter(index => !creations.has(index) && pieces[index].special);
+    const addBeam = (axis, index) => {
+      const line = axis === 'row' ? Math.floor(index / gridSize) : index % gridSize;
+      beamMap.set(axis + line, { axis, ...position(index), pitch, tint: axis === 'column' ? '#8de7ff' : '#ffa6dd' });
+    };
+    for (const index of fired) {
+      const special = pieces[index].special;
+      if (special !== 'row' && special !== 'column') continue;
+      addBeam(special, index);
+      animate(cells[index].firstElementChild, [
+        { translate: '0', scale: 1 }, { translate: '-2px', scale: .95 },
+        { translate: '2px', scale: 1.16 }, { translate: '0', scale: 1 }
+      ], 180);
+    }
+    for (const [axis, index] of details.beams || []) addBeam(axis, index);
+    const beams = [...beamMap.values()];
+    const bombs = fired.filter(index => pieces[index].special === 'burst').map(position);
+    const rainbow = fired.some(index => pieces[index].special === 'rainbow');
+    const prism = rainbow || effect === 'star';
+    const impact = new Map();
+    for (const index of all) {
+      const point = position(index);
+      const distance = Math.hypot(point.x - cx, point.y - cy) / pitch;
+      const beamTime = Math.min(...beams.map(beam => beamImpact(beam, point)));
+      const bombTime = Math.min(...bombs.map(bomb =>
+        172 + Math.hypot(point.x - bomb.x, point.y - bomb.y) / pitch * 68));
+      const prismTime = 300 + Math.min(223, distance * 32);
+      const timing = effect === 'hammer' ? 212 : effect === 'paint' ? 224
+        : Math.min(beamTime, bombTime, prism ? prismTime : Infinity);
+      impact.set(index, Math.round(Number.isFinite(timing)
+        ? timing : (power ? 115 : 0) + Math.min(78, distance * 25)));
+    }
+
     if (brush) {
       const hits = [];
       const particles = [];
-      const beams = new Map();
-      const addBeam = (axis, index) => {
-        const line = axis === 'row' ? Math.floor(index / gridSize) : index % gridSize;
-        const pos = position(index);
-        beams.set(axis + line, { axis, ...pos, pitch, tint: axis === 'column' ? '#8de7ff' : '#ffa6dd' });
-      };
-
-      for (const index of all) {
-        if (creations.has(index)) continue;
-        const special = pieces[index].special;
-        if (special === 'row' || special === 'column') {
-          addBeam(special, index);
-          animate(cells[index].firstElementChild, [
-            { translate: '0', scale: 1 }, { translate: '-2px', scale: .95 }, { translate: '2px', scale: 1.16 }, { translate: '0', scale: 1 }
-          ], 195);
-        }
-      }
-      for (const [axis, index] of details.beams || []) addBeam(axis, index);
-
-      const activated = all.map(index => creations.has(index) ? null : pieces[index].special);
-      const style = effect === 'hammer' ? { tint: '#ffb4da', reach: 1.2, rays: true }
+      const paths = [];
+      const style = effect === 'hammer' ? { tint: '#ffb4da', reach: 1.25, rays: true }
         : effect === 'paint' ? { tint: '#fbb4df', reach: 1.5, rays: true }
-        : effect === 'star' || activated.includes('rainbow') ? { tint: '#ffe197', reach: 4.45, rays: true }
-        : activated.includes('burst') ? { tint: '#ff9cc8', reach: 2.7, rays: true }
-        : power && !beams.size ? { tint: '#ffe4b8', reach: 1.65, rays: false } : null;
+        : prism ? { tint: '#ffe197', reach: 4.45, rays: true }
+        : bombs.length ? { tint: '#ff9cc8', reach: 2.85, rays: true }
+        : power && !beams.length ? { tint: '#ffe4b8', reach: 1.65, rays: false } : null;
 
-      // Spread the budget across the entire clear, including the far end of long sweeps.
+      // Cap the draw work while sampling across the whole board.
       const visibleHits = Math.min(all.length, 22);
       for (let i = 0; i < visibleHits; i++) {
         const index = all[Math.floor(i * all.length / visibleHits)];
         const { x, y } = position(index);
-        const tint = palette[pieces[index].color] || '#ffecc0';
-        hits.push({ x, y, tint });
-        const sparkCount = effect === 'hammer' ? 11 : power ? 4 : 3;
+        const tint = palette[details.color || pieces[index].color] || '#ffecc0';
+        const delay = impact.get(index);
+        hits.push({ x, y, tint, delay });
+        if (prism && i % (visibleHits > 12 ? 2 : 1) === 0 && delay >= 300) {
+          const spectrum = ['#ff92b5', '#ffd882', '#91edc3', '#9bddff', '#e2aaff'];
+          paths.push({ cx, cy, x, y, delay, tint: rainbow ? spectrum[i % spectrum.length] : '#ffd363',
+            bend: i % 2 ? .25 : -.25 });
+        }
+        const sparkCount = all.length <= 2 && power ? 13 : power ? 4 : 3;
         for (let n = 0; n < sparkCount; n++) {
           const angle = n * (Math.PI * 2 / sparkCount) + index * .89;
           const reach = pitch * (.55 + (n % 4) * .2) * (power ? 1.48 : 1);
           const glint = n % 3 === 1;
           particles.push({
-            x, y, vx: Math.cos(angle) * reach, vy: Math.sin(angle) * reach,
+            x, y, vx: Math.cos(angle) * reach, vy: Math.sin(angle) * reach, delay,
             size: pitch * (glint ? .14 : .095), tint: glint ? '#fff1bf' : tint,
-            life: (power ? 410 : 335) + (n * 57 + index * 17) % 255, rotation: angle, glint
+            life: (power ? 415 : 315) + (n * 57 + index * 17) % 235, rotation: angle, glint
           });
         }
       }
       bursts = [...bursts.slice(-1), {
-        start: performance.now(), hits, particles, beams: [...beams.values()].slice(0, 6),
-        pitch, cx, cy, style, power, rocket
+        start: performance.now(), hits, paths, particles, beams: beams.slice(0, 8),
+        pitch, cx, cy, style, power, rocket,
+        secondary: bombs.filter(bomb => bomb.x !== cx || bomb.y !== cy).slice(0, 2)
       }];
       if (!effectFrame) effectFrame = requestAnimationFrame(paintEffects);
     }
@@ -443,7 +522,7 @@ const feedback = (() => {
       layer.append(strike);
       setTimeout(() => strike.remove(), 790);
     }
-
+    return impact;
   }
 
   function collectGoals(collections, targets) {
