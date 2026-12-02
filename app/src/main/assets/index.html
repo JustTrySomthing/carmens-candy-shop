@@ -95,7 +95,6 @@
         <h2 id="booster-heading">Boosters</h2>
         <div class="booster-actions">
           <button type="button" class="supplies-button" id="supplies-button" title="Open prize shelf" hidden></button>
-          <button type="button" class="help-button" id="help-button" aria-label="How to play" title="How to play">?</button>
         </div>
       </div>
       <div class="booster-list">
@@ -168,6 +167,10 @@
       <label id="haptics-setting-row"><span><b>Touch feedback</b><small>Feel moves and combos</small></span><input type="checkbox" role="switch" id="setting-haptics"></label>
       <label><span><b>Reduce motion</b><small>Keep the board steady during play</small></span><input type="checkbox" role="switch" id="setting-motion"></label>
     </div>
+    <div class="replay-actions">
+      <button type="button" class="secondary-button" id="help-button">How to play</button>
+      <button type="button" class="secondary-button" id="star-rewards-button">Star rewards</button>
+    </div>
     <section class="update-settings" id="update-settings" hidden aria-labelledby="update-heading">
       <h3 id="update-heading">App updates</h3>
       <div class="update-actions">
@@ -184,7 +187,6 @@
         <button type="button" class="secondary-button" id="play-level-one">Start at Level 1</button>
       </div>
     </section>
-    <button type="button" class="secondary-button" id="star-rewards-button">Star rewards</button>
   </dialog>
 
   <dialog id="replay-dialog" aria-labelledby="replay-title" aria-describedby="replay-description">

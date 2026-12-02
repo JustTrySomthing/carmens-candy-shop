@@ -813,7 +813,11 @@ $('star-rewards-button').addEventListener('click', () => {
   showRewards();
 });
 $('supplies-button').addEventListener('click', showRewards);
-$('help-button').addEventListener('click', () => helpDialog.showModal());
+$('help-button').addEventListener('click', () => {
+  $('settings-dialog').close();
+  helpDialog.showModal();
+});
+helpDialog.addEventListener('close', showSettings);
 document.querySelectorAll('[data-close]').forEach(button => {
   button.addEventListener('click', () => button.closest('dialog').close());
 });
