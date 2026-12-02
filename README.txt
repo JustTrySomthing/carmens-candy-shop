@@ -33,3 +33,7 @@ Releasing an update
    It produces update.json alongside the APK.
 5. Publish both files to a public non-prerelease GitHub release named
    vVERSION, such as v1.6, and mark the release as latest.
+
+Release and recovery
+See docs/ANDROID_RELEASE.md for the existing signing identity, GitHub Actions
+setup, release tooling, and the steps a future maintainer should follow.

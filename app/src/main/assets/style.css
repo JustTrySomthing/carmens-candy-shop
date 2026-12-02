@@ -1045,7 +1045,7 @@ dialog p { margin-top: 7px; color: var(--muted); font-size: 14px; line-height: 1
   animation-duration: .01ms !important;
   transition-duration: .01ms !important;
 }
-@media (max-width: 700px) and (max-height: 720px) {
+@media (max-width: 700px) and (max-height: 820px) {
   .layout {
     grid-template-columns: minmax(0, 1fr) minmax(140px, .87fr);
     grid-template-areas: 'stage order' 'board board' 'boosters boosters';
@@ -1466,3 +1466,110 @@ dialog::backdrop { background: #22152eb3; }
 #auto-update { accent-color: #773c97; width: 18px; height: 18px; }
 #update-status { margin: 9px 0; font-size: 13px; }
 #rewards-dialog { max-width: 520px; }
+
+/* Fit the game to the WebView or browser's usable viewport. Dialogs scroll independently. */
+html { height: 100%; overflow: hidden; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+.site-header, .topbar, .layout { min-width: 0; }
+.brand { min-width: 0; }
+.brand span { overflow: hidden; text-overflow: ellipsis; }
+.layout {
+  height: 100%;
+  width: min(100%, 1060px);
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  padding-block: clamp(6px, 2vh, 24px);
+}
+.game-card {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  align-self: stretch;
+  min-height: 0;
+}
+.board-slot {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+}
+.board-slot .board-shell {
+  box-sizing: border-box;
+  width: min(100%, var(--board-size, 0px));
+  aspect-ratio: 1;
+  max-width: 100%;
+  margin: 0;
+}
+.board-slot .board { width: 100%; height: 100%; }
+dialog {
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  max-height: calc(100dvh - 16px);
+  overscroll-behavior: contain;
+}
+@media (max-width: 700px) {
+  .layout {
+    max-width: 570px;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    padding-block: 6px 8px;
+  }
+  .topbar { min-height: 48px; padding-block: 4px; }
+  .stage h1 { overflow-wrap: anywhere; }
+}
+@media (max-width: 700px) and (max-height: 820px) {
+  .layout { grid-template-rows: auto minmax(0, 1fr) auto; }
+  .stage { min-height: 77px; }
+}
+@media (max-width: 360px) {
+  .nav { gap: 4px; }
+  .brand-mark { flex: none; }
+  .coach-tip p { font-size: 11px; }
+}
+@media (orientation: landscape) and (max-height: 620px) {
+  .topbar { min-height: 45px; padding-block: 3px; }
+  .layout {
+    max-width: 1060px;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    grid-template-areas: 'board stage' 'board order' 'board boosters';
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    gap: 6px;
+    padding-block: 5px 6px;
+  }
+  .stage { min-height: 0; padding: 8px 12px; }
+  .stage h1 { font-size: clamp(18px, 4vw, 32px); }
+  .order, .boosters { min-width: 0; padding-block: 5px; }
+  .game-card { padding: 5px; }
+  .game-top { min-height: 32px; padding-bottom: 3px; }
+  .booster-list { margin-top: 4px; }
+  .booster { min-height: 46px; }
+  .booster-icon { height: 29px; }
+}
+
+@media (orientation: portrait) and (max-height: 540px) and (max-width: 700px) {
+  .topbar { min-height: 40px; padding-block: 2px; }
+  .topbar .nav-button { min-height: 34px; }
+  .layout { gap: 4px; padding-block: 4px; }
+  .stage { min-height: 55px; padding: 5px 7px; }
+  .stage h1 { font-size: clamp(15px, 5.1vw, 24px); }
+  .stage-badges { right: 4px; top: 3px; }
+  .order-themes { align-content: center; }
+  .targets { margin-top: 3px; }
+  .target { min-height: 22px; }
+  .game-card { padding: 4px; }
+  .game-top { min-height: 29px; }
+  .coach-tip { min-height: 29px; padding-block: 1px; }
+  .coach-tip button { min-height: 26px; }
+  .boosters { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 4px; padding: 3px 5px; align-items: center; }
+  .booster-heading h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .booster-actions { gap: 2px; }
+  .boosters .help-button { width: 25px; height: 25px; }
+  .booster-list { margin-top: 0; }
+  .booster { min-height: 45px; }
+}

@@ -31,3 +31,11 @@ window.addEventListener('load', () => {
   setTimeout(revealShop, Math.max(0, hold - (performance.now() - splashStarted)));
 }, { once: true });
 setTimeout(revealShop, 3200);
+
+// Size the square board to the space left after the game controls.
+const boardSlot = document.getElementById('board-slot');
+const boardFit = new ResizeObserver(([entry]) => {
+  const { width, height } = entry.contentRect;
+  boardSlot.style.setProperty('--board-size', Math.floor(Math.min(width, height)) + 'px');
+});
+boardFit.observe(boardSlot);

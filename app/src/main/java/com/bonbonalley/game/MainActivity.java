@@ -68,6 +68,9 @@ public final class MainActivity extends Activity {
         game.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
         game.getSettings().setJavaScriptEnabled(true);
         game.getSettings().setDomStorageEnabled(true);
+        game.getSettings().setUseWideViewPort(true);
+        game.getSettings().setLoadWithOverviewMode(false);
+        game.getSettings().setSupportZoom(false);
         game.getSettings().setAllowFileAccess(false);
         game.getSettings().setAllowContentAccess(false);
         game.getSettings().setBlockNetworkLoads(true);

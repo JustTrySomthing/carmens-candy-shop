@@ -2,6 +2,8 @@ plugins {
     id 'com.android.application' version '8.7.3'
 }
 
+def releaseKeystore = providers.environmentVariable('CARMENS_KEYSTORE')
+
 android {
     namespace 'com.bonbonalley.game'
     compileSdk 35
@@ -10,8 +12,22 @@ android {
         applicationId 'com.bonbonalley.game'
         minSdk 26
         targetSdk 35
-        versionCode 8
-        versionName '1.7'
+        versionCode 9
+        versionName '1.8'
+    }
+
+    if (releaseKeystore.isPresent()) {
+        signingConfigs {
+            release {
+                storeFile file(releaseKeystore.get())
+                storePassword providers.environmentVariable('CARMENS_STORE_PASSWORD').get()
+                keyAlias providers.environmentVariable('CARMENS_KEY_ALIAS').get()
+                keyPassword providers.environmentVariable('CARMENS_KEY_PASSWORD').get()
+            }
+        }
+        buildTypes {
+            release { signingConfig signingConfigs.release }
+        }
     }
 
     compileOptions {
