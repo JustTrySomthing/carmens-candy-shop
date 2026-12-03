@@ -33,7 +33,7 @@ const firstStarChestTarget = 18;
 const campaignStarChests = [];
 for (let stars = 125; stars <= levels.length * 3; stars += 55) campaignStarChests.push(stars);
 const totalStars = best => Object.values(best).reduce((total, stars) => total + stars, 0);
-const boosterNotes = { hammer: 'Tap a tile to smash it.', star: 'Tap a color to preview the clear.', paint: 'Tap a tile to preview its new color.' };
+const boosterNotes = { hammer: 'Tap a tile to smash it.', star: 'Tap a color to preview.', paint: 'Tap a candy to preview.' };
 const saveKey = 'bonbon-alley-save-v1';
 const newSave = () => ({
   current: 0, best: {}, attempts: {}, muted: false, streak: 0, supplies: 0,
@@ -111,7 +111,7 @@ function writeSave() {
 function frostHint() {
   if (state?.status === 'active' && state.opening && level.lesson) return level.lesson;
   return state?.status === 'active' && state.goal.frost > 0 && !save.tutorial.frost
-    ? 'Clear a candy on ice to break the frosting.' : '';
+    ? 'Clear a candy to crack its ice.' : '';
 }
 
 function note(message = frostHint(), emphasis = false) {
@@ -132,7 +132,7 @@ function clearRejection() {
   rejection = undefined;
 }
 
-function rejectTap(index, message = 'Tap two matching candies that touch.') {
+function rejectTap(index, message = 'Tap a group of matching candies.') {
   note(message);
   const tile = cells[index];
   tile.classList.add('rejected');
@@ -420,9 +420,9 @@ function updateCoach() {
   if (!show) return;
   coached.forEach(i => cells[i].classList.add('coached'));
   const creation = engine.popPlan(state.board, coached[0]).creations.get(coached[0]);
-  $('coach-text').textContent = creation ? 'Tap a glowing candy to make a ' + specials[creation.special] + '.'
-    : coached.length === 1 ? 'Tap the glowing special to set it off.'
-    : 'Tap any glowing candy to clear the whole group.';
+  $('coach-text').textContent = creation ? 'Tap a glow for a ' + specials[creation.special] + '.'
+    : coached.length === 1 ? 'Tap the glowing special.'
+    : 'Tap a glowing candy.';
 }
 
 function finishCoach() {
@@ -601,16 +601,16 @@ function orderHint() {
 }
 
 function describeOrderHint({ goals, finishes, plan }) {
-  if (finishes) return 'This move fills your order.';
+  if (finishes) return 'Fills your order.';
   const frost = goals.get('frost')?.length || 0;
   const candies = [...goals].reduce((total, [color, indices]) => total + (color === 'frost' ? 0 : indices.length), 0);
   const details = [];
-  if (candies) details.push('Collects ' + candies + (candies === 1 ? ' candy' : ' candies'));
-  if (frost) details.push('Cracks ' + frost + (frost === 1 ? ' frosting layer' : ' frosting layers'));
+  if (candies) details.push('Get ' + candies + (candies === 1 ? ' candy' : ' candies'));
+  if (frost) details.push('Crack ' + frost + (frost === 1 ? ' ice layer' : ' ice layers'));
   if (details.length) return details.join(' · ') + '.';
   const reward = plan.creations.values().next().value;
   if (reward) return 'Makes a ' + specials[reward.special] + '.';
-  return 'Tap the highlighted candy.';
+  return 'Tap the highlighted tile.';
 }
 
 async function clearWave(plan, bonus, wave) {
@@ -773,7 +773,7 @@ function finishAttempt(won) {
 }
 
 async function reshuffle(usedBooster) {
-  note(usedBooster ? 'Board shuffled.' : 'No moves left on this board. Shuffling…');
+  note(usedBooster ? 'Board shuffled.' : 'No moves. Shuffling…');
   const animateShuffle = feedback.motion();
   const positions = new Map(state.board.map((piece, index) => [piece, index]));
   const pitch = animateShuffle ? cells[1].offsetLeft - cells[0].offsetLeft : 0;
@@ -833,7 +833,7 @@ async function usePaint(index, color) {
   ], 385, 'ease-out');
   writeSave();
   await delay(180);
-  note('Candy painted. Tap its group!', true);
+  note('Painted! Tap its group.', true);
   endTurn();
 }
 
@@ -886,14 +886,14 @@ function useTargetedBooster(index) {
   const type = booster;
   const target = boosterTargets.get(index);
   if (!target) {
-    note(type === 'paint' ? 'Choose a plain candy next to another color.' : 'Choose a colored candy for Sugar Star.');
+    note(type === 'paint' ? 'Pick a candy by another color.' : 'Pick a colored candy.');
     return;
   }
   if (type !== 'hammer' && boosterSelection !== index) {
     boosterSelection = index;
     showBoosterPreview(index);
-    const label = type === 'paint' ? labels[target.color] : String(target.affected.size) + ' tiles highlighted';
-    note(label + ' · Tap again to use.', true);
+    const label = type === 'paint' ? labels[target.color] : target.affected.size + ' tiles';
+    note(label + ' · Tap again.', true);
     feedback.haptic('tap');
     return;
   }
@@ -1165,7 +1165,7 @@ boardElement.addEventListener('pointerdown', event => {
   touch = { id: event.pointerId, index, x: event.clientX, y: event.clientY, group, reward, blast };
   if (blast) {
     const name = plan.combo || specials[blast];
-    $('blast-preview-note').textContent = name + ' · Hits ' + group.length + ' tiles';
+    $('blast-preview-note').textContent = name + ' · ' + group.length + ' tiles';
     showBlastPreview(touch, true);
   } else {
     group.forEach(i => cells[i].classList.add('press-group'));
@@ -1233,7 +1233,7 @@ $('hint-button').addEventListener('click', () => {
   renderControls();
   const hint = orderHint();
   if (!hint) {
-    note('No matching group available.');
+    note('No matches found.');
     return;
   }
   suggested = state.board[hint.index].special ? [hint.index] : [...hint.plan.cells];
@@ -1407,7 +1407,7 @@ $('result-continue').addEventListener('click', () => {
     renderBoard();
   }
   resultDialog.close();
-  note('Three extra moves added.');
+  note('3 extra moves!');
   renderHUD();
   writeSave();
 });
@@ -1487,5 +1487,5 @@ delete save.ribbons;
 const recoveredSupplies = awardStarSupplies();
 openLevel(levelIndex);
 if (recoveredSupplies && state.status === 'active') {
-  note('+' + supplyAmount(recoveredSupplies) + ' added from your stars.', true);
+  note(supplyAmount(recoveredSupplies) + ' earned.', true);
 }

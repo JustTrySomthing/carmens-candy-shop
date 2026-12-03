@@ -1456,16 +1456,19 @@ body {
   display: grid;
   grid-template: "message" minmax(0, 1fr) / minmax(0, 1fr);
   block-size: 28px;
+  min-block-size: 0;
   margin-top: 4px;
+  overflow: hidden;
 }
 .board-status > * { grid-area: message; min-width: 0; min-height: 0; margin: 0; }
 .board-status .coach-tip {
-  padding: 2px 3px 2px 8px;
+  padding: 0 3px 0 8px;
   border-color: #f4d29066;
   color: #ffebc8;
   background: #29162e9e;
 }
-.board-status .coach-tip button { min-height: 27px; color: #fff4e0; background: #e1b07e36; }
+.board-status .coach-tip p { min-inline-size: 0; font-size: 11px; line-height: 1.15; }
+.board-status .coach-tip button { min-height: 24px; color: #fff4e0; background: #e1b07e36; }
 .board-status .board-note { padding: 0 5px; font-size: 11px; line-height: 1.18; }
 .board-status .board-note.has-coach { clip-path: inset(50%); }
 .board-status.is-rejected .board-note {
@@ -1481,6 +1484,7 @@ body {
 .board-status.show-order-hint #board-note,
 .board-status .blast-preview-note {
   font-size: 12px;
+  line-height: 1.15;
 }
 .board-status .blast-preview-note {
   color: #fff1d4;

@@ -9,46 +9,46 @@
       name: 'Market Morning', moves: 19, goal: { berry: 14, mint: 12 }, colors: 5,
       opening: [[15, 'berry'], [16, 'berry'], [22, 'berry'], [23, 'berry'], [24, 'berry'],
         [8, 'lemon'], [9, 'mint'], [14, 'violet'], [17, 'mint'], [21, 'lemon'], [25, 'orange'], [29, 'mint'], [30, 'orange'], [31, 'violet']],
-      lesson: 'Tap a matching group. Five candies make a Soda Rocket.'
+      lesson: 'Match 5 to make a Soda Rocket.'
     },
     {
       name: 'Lemon Lane', moves: 22, goal: { lemon: 23, violet: 16 }, colors: 5,
       opening: [[21, 'lemon'], [22, 'violet'], [23, 'lemon'], [24, 'lemon', 'row'], [25, 'violet'], [26, 'lemon']],
-      lesson: 'Tap the Soda Rocket to clear its row.'
+      lesson: 'Tap the rocket to clear its row.'
     },
     {
       name: 'Mint Terrace', moves: 21, goal: { mint: 21, frost: 9 }, colors: 5,
       frost: [16, 17, 18, 23, 24, 25, 30, 31, 32],
       opening: [[16, 'mint'], [17, 'mint'], [23, 'mint'], [24, 'mint']],
-      lesson: 'Clear the mint candies on ice to crack the frosting.'
+      lesson: 'Clear the mint candies on ice.'
     },
     {
       name: 'Taffy Corner', moves: 27, goal: { blue: 20, orange: 18 }, colors: 6,
       opening: [[16, 'blue'], [17, 'orange'], [18, 'blue'], [23, 'orange'], [24, 'orange', 'burst'], [25, 'blue'], [31, 'orange']],
-      lesson: 'Tap the Bonbon Bomb to blast the candies around it.'
+      lesson: 'Tap the bomb to clear nearby candy.'
     },
     {
       name: 'Sugar Glass', moves: 28, goal: { frost: 15, berry: 20 }, colors: 6,
       frost: [3, 9, 10, 11, 16, 17, 18, 23, 24, 25, 30, 31], glaze: [10, 17, 24],
       opening: [[10, 'berry'], [17, 'berry'], [24, 'berry'], [31, 'berry'], [38, 'berry', 'column']],
-      lesson: 'Double-rimmed frosting takes two hits. Try the vertical rocket.'
+      lesson: 'Thick ice takes 2 hits. Use the rocket.'
     },
     {
       name: 'Lollipop Lookout', moves: 29, goal: { violet: 19, mint: 19, lemon: 16 }, colors: 6,
       opening: [[9, 'violet'], [16, 'violet'], [24, 'violet', 'rainbow'], [34, 'violet'], [41, 'violet']],
-      lesson: 'Tap the Rainbow Drop to collect its marked color.'
+      lesson: 'Tap the drop to collect its color.'
     },
     {
       name: 'Frosted Steps', moves: 28, goal: { frost: 20, blue: 20 }, colors: 6,
       frost: [0, 1, 5, 6, 7, 8, 12, 13, 15, 17, 19, 22, 23, 25, 26, 31, 37, 39, 45, 46],
       opening: [[17, 'blue'], [23, 'blue', 'row'], [24, 'blue', 'burst'], [25, 'blue'], [31, 'blue']],
-      lesson: 'Tap either of the touching specials to combine their blasts.'
+      lesson: 'Tap either special to combine them.'
     },
     {
       name: 'The Bonbon Ball', moves: 32, goal: { frost: 21, berry: 21, orange: 21 }, colors: 6,
       frost: [2, 3, 4, 8, 9, 10, 11, 12, 15, 19, 22, 24, 26, 29, 33, 37, 38, 39, 44, 45, 46],
       opening: [[8, 'berry'], [9, 'berry', 'burst'], [10, 'berry'], [33, 'orange'], [38, 'orange', 'column'], [39, 'orange']],
-      lesson: 'Use the bomb on the arch and the rocket on the center column.'
+      lesson: 'Bomb the arch. Rocket the middle column.'
     }
   ];
 
