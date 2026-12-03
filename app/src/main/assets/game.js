@@ -74,6 +74,7 @@ const boosterTargets = new Map();
 let boosterSelection = null;
 let boosterPreview = null;
 let suggested = [];
+let hintMarker;
 let touch = null;
 let pendingTap = null;
 let carmenCheerTimer;
@@ -310,6 +311,8 @@ function renderControls() {
 function hideHints() {
   suggested.forEach(i => cells[i].classList.remove('suggest'));
   suggested = [];
+  hintMarker?.remove();
+  hintMarker = null;
 }
 
 function boardRandom(attempt) {
@@ -1239,6 +1242,9 @@ $('hint-button').addEventListener('click', () => {
   }
   suggested = state.board[hint.index].special ? [hint.index] : [...hint.plan.cells];
   suggested.forEach(i => cells[i].classList.add('suggest'));
+  hintMarker = $('hint-button').querySelector('svg').cloneNode(true);
+  hintMarker.classList.add('hint-marker');
+  cells[hint.index].append(hintMarker);
   const message = describeOrderHint(hint);
   note(message, true);
   $('board-status').classList.add('show-order-hint');
@@ -1434,7 +1440,6 @@ if (window.CarmenUpdates) {
   const install = $('install-update');
   const status = $('update-status');
   const permission = $('update-permission');
-  const permissionNote = $('update-permission-note');
   let readyToInstall = false;
 
   function renderUpdatePhase(phase, message) {
@@ -1457,7 +1462,8 @@ if (window.CarmenUpdates) {
     $('auto-update').checked = automatic;
     readyToInstall = ready;
     install.hidden = !available;
-    permissionNote.textContent = canInstall ? 'Allowed' : 'Setup Needed';
+    permission.textContent = canInstall ? 'Install permission' : 'Allow installs';
+    permission.setAttribute('aria-label', canInstall ? 'Install permission allowed. Open Android settings.' : 'Allow update installs in Android settings');
     renderUpdatePhase(phase, message);
     $('update-dot').hidden = !available;
     $('settings-button').setAttribute('aria-label', available ? 'Settings, update available' : 'Settings');

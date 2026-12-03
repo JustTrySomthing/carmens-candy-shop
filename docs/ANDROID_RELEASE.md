@@ -82,6 +82,6 @@ publication. On a fresh device, install the latest APK once. Subsequent
 versions appear in the game through Settings. **Check for Update** downloads and
 verifies a newer release, then opens the Android installer. Android may first
 ask the player to allow installs from Carmen’s Candy Shop. The player can also
-manage that one-time setting in **Settings → App Updates → Install Permission**.
+manage that one-time setting in the **Install permission** link in **Settings → App Updates**.
 Android remembers the setting and still handles the final install confirmation.
 Automatic checks run in the background and stage updates for later installation.

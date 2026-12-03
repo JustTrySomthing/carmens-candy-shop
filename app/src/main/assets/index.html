@@ -239,13 +239,12 @@
         </div>
         <div class="settings-actions">
           <button type="button" class="primary-button" id="check-update">Check for Update</button>
-          <button type="button" class="secondary-button" id="update-permission" aria-label="Update Install Permission" aria-describedby="update-permission-note">
-            <span>Install Permission</span>
-            <small id="update-permission-note">Setup Needed</small>
-          </button>
           <button type="button" class="primary-button" id="install-update" hidden>Download &amp; Install</button>
         </div>
-        <p id="update-status" role="status"></p>
+        <div class="update-footer">
+          <p id="update-status" role="status"></p>
+          <button type="button" id="update-permission">Install permission</button>
+        </div>
       </section>
     </div>
   </dialog>
