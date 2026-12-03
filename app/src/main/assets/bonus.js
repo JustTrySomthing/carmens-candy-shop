@@ -62,8 +62,8 @@ function milestone(selected, focus = false) {
   level = selected;
   byId('milestone-title').textContent = 'Level ' + formatLevel(level) + ' complete';
   byId('milestone-description').textContent = hasNextLevel()
-    ? 'Play a Word Search bonus round to earn boosters for Levels ' + nextRange() + '.'
-    : 'Celebrate with one last Word Search bonus round.';
+    ? 'Earn boosters for Levels ' + nextRange() + '.'
+    : 'Play one final puzzle.';
   showPanel('milestone');
   fireworks();
   if (focus) byId('milestone-title').focus({ preventScroll: true });
@@ -740,9 +740,8 @@ function fireworks(canvasId = 'fireworks',panelId = 'milestone') {
   fireFrame=requestAnimationFrame(draw);
 }
 
-function openMilestone({number,totalLevels,round,quiet = false,history = [],greeting = 'Amazing job!'}) {
+function openMilestone({number,totalLevels,round,quiet = false,history = []}) {
   campaignEnd = totalLevels ?? Infinity;
-  byId('milestone-greeting').textContent = greeting;
   wordHistory = history.filter(word=>bankWords.has(word));
   document.documentElement.toggleAttribute('data-quiet-motion',quiet);
   selections = round?.selections ?? [];

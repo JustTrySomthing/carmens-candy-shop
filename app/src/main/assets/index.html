@@ -13,6 +13,8 @@
   <script defer src="campaign-expansion.js"></script>
   <script defer src="engine.js"></script>
   <script defer src="feedback.js"></script>
+  <script defer src="candy-catch/recipes.js"></script>
+  <script defer src="candy-catch/catch-rules.js"></script>
   <script defer src="progress.js"></script>
   <script defer src="carmen-hearts.js"></script>
   <script defer src="carmen-motion.js"></script>
@@ -83,6 +85,9 @@
           </button>
         </div>
         <div class="stage-counter">
+          <button id="bonus-move" type="button" aria-label="Use one extra move" hidden>
+            <span aria-hidden="true">+</span><small id="bonus-move-count" aria-hidden="true"></small>
+          </button>
           <h1 id="level-number" class="level-number">Level <span id="level-value">1</span></h1>
           <div class="move-box">
             <strong id="moves">20</strong>
@@ -362,11 +367,12 @@
         <div><dt>Moves left</dt><dd id="result-moves"></dd></div>
       </dl>
       <button type="button" class="primary-button" id="result-main"></button>
+      <button type="button" class="secondary-button" id="result-bonus-move" hidden>Use 1 extra move</button>
       <button type="button" class="secondary-button" id="result-continue" hidden>Spend 2 supplies for 3 moves</button>
     </div>
   </dialog>
-  <dialog id="bonus-dialog" aria-label="Word Search bonus">
-    <iframe id="bonus-frame" title="Word Search bonus round"></iframe>
+  <dialog id="bonus-dialog" aria-label="Bonus game">
+    <iframe id="bonus-frame" title="Bonus game"></iframe>
   </dialog>
 </body>
 </html>

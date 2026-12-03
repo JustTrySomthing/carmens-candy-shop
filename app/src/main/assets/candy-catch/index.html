@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
+<meta name="theme-color" content="#291d31">
+<title>Candy Catch · Carmen’s Candy Shop</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="recipes.js"></script>
+<script defer src="catch-rules.js"></script>
+<script defer src="game.js"></script>
+</head>
+<body>
+<main class="shell">
+  <section id="welcome" class="panel" aria-labelledby="welcome-title">
+    <div class="welcome-art">
+      <div class="milestone" id="milestone">Level 10 complete</div>
+      <img class="gift-carmen" src="assets/carmen-celebration.webp" alt="Carmen holding a gift">
+      <img class="hero-pot" src="assets/pot.png" alt="">
+    </div>
+    <div class="welcome-copy">
+      <p class="bonus-eyebrow">BONUS GAME</p>
+      <h1 id="welcome-title" tabindex="-1">Candy Catch</h1>
+      <p class="intro-line">Catch ingredients to make candy.</p>
+      <p class="reward-teaser">Earn boosters or extra moves.</p>
+      <button type="button" class="primary" id="start">Play</button>
+      <button type="button" class="quiet" id="skip">Skip bonus round</button>
+    </div>
+  </section>
+
+  <section id="round" class="panel round" aria-labelledby="recipe-name" hidden>
+    <header class="recipe-head">
+      <div class="recipe-heading">
+        <h1 id="recipe-name" tabindex="-1"></h1>
+        <div class="round-actions">
+          <button type="button" class="icon-button" id="sound" aria-label="Mute sound" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9zM16 9a4 4 0 0 1 0 6m2-9a8 8 0 0 1 0 12"/><path class="slash" d="m3 3 18 18"/></svg>
+          </button>
+          <button type="button" class="icon-button" id="pause" aria-label="Pause bonus round">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>
+          </button>
+        </div>
+      </div>
+      <ul id="ingredients" class="ingredients" aria-label="Recipe ingredients remaining"></ul>
+      <div class="round-meter"><span id="picked-count"></span><span id="fault-count">0 mistakes</span><span id="time" aria-label="Time left">0:00</span></div>
+      <div class="timer-track" aria-hidden="true"><span id="time-fill"></span></div>
+    </header>
+    <div id="field" class="field" tabindex="0" role="group" aria-label="Catch arena. Slide anywhere in the arena or use the arrow keys to move the pot.">
+      <div class="lane-lines" aria-hidden="true"></div>
+      <div class="counter-surface" aria-hidden="true"></div>
+      <div id="drops" class="drops" aria-hidden="true"></div>
+      <div id="catch-pot" class="catch-pot" aria-hidden="true">
+        <img src="assets/pot.png" alt="" draggable="false">
+      </div>
+      <canvas id="catch-effects" aria-hidden="true"></canvas>
+      <p id="field-coach" class="field-coach">Slide to catch</p>
+      <span id="countdown" class="countdown" aria-hidden="true" hidden></span>
+    </div>
+    <div class="round-footer">
+      <p id="round-status" role="status">Drag the pot left or right.</p>
+      <button type="button" id="quit" class="quiet">Skip bonus</button>
+    </div>
+  </section>
+
+  <section id="results" class="panel result" aria-labelledby="result-title" hidden>
+    <header class="result-hero">
+      <canvas id="celebration" aria-hidden="true"></canvas>
+      <img id="result-candy" class="result-candy" src="assets/art-lemon.webp" alt="">
+      <h1 id="result-title" tabindex="-1"></h1>
+      <p id="result-summary"></p>
+    </header>
+    <div class="result-body">
+      <div id="reward-picker" hidden>
+        <div class="pick-heading">
+          <h2 id="pick-title"></h2>
+          <span id="pick-counter" class="pill" aria-live="polite"></span>
+        </div>
+        <p id="pick-status"></p>
+        <div id="reward-options" class="reward-options" aria-label="Reward options"></div>
+        <div class="pick-actions">
+          <button type="button" id="undo" class="secondary">Undo last pick</button>
+          <button type="button" id="claim" class="primary">Claim rewards</button>
+        </div>
+      </div>
+      <div id="retry-actions" hidden>
+        <button type="button" id="retry" class="primary">Try recipe again</button>
+        <button type="button" id="result-skip" class="quiet"></button>
+      </div>
+    </div>
+  </section>
+
+</main>
+<dialog id="recipe-dialog" class="panel recipe-brief" aria-labelledby="brief-title" aria-describedby="brief-instructions brief-mistakes">
+  <header class="brief-header">
+    <img id="brief-candy" src="assets/art-lemon.webp" alt="">
+    <h2 id="brief-title"></h2>
+  </header>
+  <div class="brief-body">
+    <p id="brief-instructions">Slide the pot to catch these ingredients.</p>
+    <ul id="brief-ingredients" class="ingredients" aria-label="Ingredients to catch"></ul>
+    <p id="brief-mistakes">Wrong ingredients and extras count as mistakes.</p>
+    <div class="brief-actions">
+      <button id="brief-back" type="button" class="secondary">Back</button>
+      <button id="brief-start" type="button" class="primary" autofocus>Start</button>
+    </div>
+  </div>
+</dialog>
+<dialog id="pause-dialog" class="panel overlay" aria-labelledby="pause-title">
+  <h2 id="pause-title">Bonus round paused</h2>
+  <p id="pause-copy" hidden></p>
+  <div class="pause-actions">
+    <button id="pause-resume" type="button" class="primary" autofocus>Resume</button>
+    <div id="pause-options" class="pause-actions">
+      <button id="pause-restart" type="button" class="secondary">Restart recipe</button>
+      <button id="pause-skip" type="button" class="quiet">Skip bonus round</button>
+    </div>
+    <button id="confirm-option" type="button" class="secondary" hidden></button>
+  </div>
+</dialog>
+</body>
+</html>

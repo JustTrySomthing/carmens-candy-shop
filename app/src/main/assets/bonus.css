@@ -150,3 +150,5 @@ h1[tabindex]:focus{outline:none}
 }
 [data-quiet-motion] .panel,[data-quiet-motion] .panel *{animation:none!important}
 [data-quiet-motion] .letter.hinted::after{animation:none}
+
+.celebration-copy .bonus-eyebrow{margin:0 0 4px;color:#f1c9db;font-size:14px;font-weight:800;line-height:1.2;letter-spacing:.12em}

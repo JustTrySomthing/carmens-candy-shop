@@ -2247,3 +2247,34 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
   background: #4b355a;
 }
 #tutorial-dialog #tutorial-feedback { min-height: 20px; margin: 7px 0 0; color: #ffe4a7; font-weight: 750; }
+
+#bonus-move {
+  position: absolute;
+  z-index: 1;
+  inset-inline-end: calc(100% + 5px);
+  bottom: 3px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: #fff5ef40;
+  border: 1px solid #fff7eab5;
+  border-radius: 50%;
+  color: #fff9ef;
+  box-shadow: inset 0 1px #fff8ef70, 0 2px 5px #21122c77;
+  font: 800 28px/1 var(--heading);
+}
+#bonus-move:active { background: #fff5ef70; }
+#bonus-move:disabled { opacity: .5; }
+#bonus-move-count {
+  position: absolute;
+  inset-inline-end: -2px;
+  bottom: -2px;
+  min-width: 17px;
+  padding: 2px 4px;
+  border-radius: 999px;
+  border: 1px solid #fff7eab5;
+  background: #623e60;
+  font: 800 11px/1 var(--heading);
+}

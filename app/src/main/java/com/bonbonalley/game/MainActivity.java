@@ -30,6 +30,7 @@ public final class MainActivity extends Activity {
     private static final String APP_ASSET_HOST = "appassets.androidplatform.net";
     private static final String START_PAGE = "https://" + APP_ASSET_HOST + "/index.html";
     private static final String BONUS_PAGE = "https://" + APP_ASSET_HOST + "/bonus.html";
+    private static final String CATCH_PAGE = "https://" + APP_ASSET_HOST + "/candy-catch/index.html";
     private static final int BACKGROUND = Color.rgb(48, 32, 54);
     private static final int ALLOW_INSTALL = 108;
     private static final int MANAGE_INSTALL_PERMISSION = 109;
@@ -298,7 +299,8 @@ public final class MainActivity extends Activity {
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             String target = request.getUrl().toString();
-            return !START_PAGE.equals(target) && (request.isForMainFrame() || !BONUS_PAGE.equals(target));
+            return !START_PAGE.equals(target) && (request.isForMainFrame() ||
+                    (!BONUS_PAGE.equals(target) && !CATCH_PAGE.equals(target)));
         }
 
         @Override
@@ -311,9 +313,14 @@ public final class MainActivity extends Activity {
             String charset = null;
             switch (path) {
                 case "/index.html":
+                case "/candy-catch/index.html":
                 case "/bonus.html": mime = "text/html"; charset = "UTF-8"; break;
                 case "/style.css":
+                case "/candy-catch/style.css":
                 case "/bonus.css": mime = "text/css"; charset = "UTF-8"; break;
+                case "/candy-catch/recipes.js":
+                case "/candy-catch/catch-rules.js":
+                case "/candy-catch/game.js":
                 case "/startup.js":
                 case "/campaign.js":
                 case "/campaign-expansion.js":
@@ -354,7 +361,12 @@ public final class MainActivity extends Activity {
                 case "/carmen-logo.webp": mime = "image/webp"; break;
                 case "/shop-loop.ogg": mime = "audio/ogg"; break;
                 case "/icon.png": mime = "image/png"; break;
-                default: return notFound();
+                default:
+                    if (!path.matches("/candy-catch/assets/[a-z0-9-]+\\.(webp|png|woff2)")) return notFound();
+                    if (path.endsWith(".webp")) mime = "image/webp";
+                    else if (path.endsWith(".png")) mime = "image/png";
+                    else mime = "font/woff2";
+                    break;
             }
             try {
                 InputStream bytes = getAssets().open(path.substring(1));

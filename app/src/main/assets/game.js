@@ -29,6 +29,7 @@ const winMessages = [
   ['Excellent!', 'Amazing job!', 'Spectacular!', 'Outstanding!', 'Fantastic work!', 'A perfect finish!', 'You nailed it!', 'Three cheers!', 'Beautifully played!']
 ];
 const bonusInterval = 20;
+const catchRules = window.CandyCatch;
 const firstStarChestTarget = 18;
 const campaignStarChests = [];
 for (let stars = 125; stars <= levels.length * 3; stars += 55) campaignStarChests.push(stars);
@@ -38,7 +39,7 @@ const saveKey = 'bonbon-alley-save-v1';
 const newSave = () => ({
   current: 0, best: {}, attempts: {}, muted: false, streak: 0, supplies: 0,
   boosterStock: { hammer: 1, shuffle: 1, star: 1, paint: 1 }, boosterRewardProgress: 0, boosterPicks: 0, earlyStarChest: false,
-  collected: {}, milestoneBoosters: {}, wordSearchHistory: [], winMessageHistory: {},
+  collected: {}, milestoneBoosters: {}, candyCatchRewards: {}, wordSearchHistory: [], winMessageHistory: {},
   soundEffects: true, music: true, haptics: true, quietMotion: false, tutorial: { welcomePending: true }
 });
 let save = newSave();
@@ -95,7 +96,7 @@ function storeSave(value) {
     const current = String(value.current);
     for (const [index, attempt] of Object.entries(value.attempts)) {
       if (index !== current && attempt?.status === 'won' && value.best[index] &&
-          !attempt.boosterRewardDue && !attempt.wordSearchBonus) delete value.attempts[index];
+          !attempt.boosterRewardDue && !attempt.wordSearchBonus && !attempt.candyCatchBonus) delete value.attempts[index];
     }
     localStorage.setItem(saveKey, JSON.stringify(value));
     return true;
@@ -281,12 +282,45 @@ function updateGoalCounter(target, color, remaining) {
   }
 }
 
+function catchStock() {
+  const milestone = levelIndex - (levelIndex + 10) % bonusInterval;
+  return save.candyCatchRewards?.[milestone];
+}
+
 function activeBonusBoosters() {
-  return save.milestoneBoosters[levelIndex - levelIndex % bonusInterval];
+  const word = save.milestoneBoosters[levelIndex - levelIndex % bonusInterval];
+  const candy = catchStock();
+  return levelIndex % bonusInterval < 10 ? [candy, word] : [word, candy];
+}
+
+function bonusMoves() {
+  return catchStock()?.move ?? 0;
+}
+
+function canSpendBonusMove() {
+  return !locked && (state.status === 'active' || state.status === 'lost') &&
+    bonusMoves() > 0 && (state.catchMovesUsed ?? 0) < catchRules.limits.movesPerLevel;
+}
+
+function spendBonusMove() {
+  if (!canSpendBonusMove()) return;
+  catchStock().move--;
+  state.catchMovesUsed = (state.catchMovesUsed ?? 0) + 1;
+  state.moves++;
+  if (state.status === 'lost') {
+    state.status = 'active';
+    resultDialog.close();
+    ensurePlayableBoard();
+  }
+  carmenMotion.activity();
+  feedback.chime([523.25, 659.25], .065);
+  note('One extra move added.', true);
+  renderHUD();
+  writeSave();
 }
 
 function boosterCount(type) {
-  return save.boosterStock[type] + (activeBonusBoosters()?.[type] ?? 0);
+  return activeBonusBoosters().reduce((total, stock) => total + (stock?.[type] ?? 0), save.boosterStock[type]);
 }
 
 function canUse(type) {
@@ -294,13 +328,20 @@ function canUse(type) {
 }
 
 function spend(type) {
-  const bonus = activeBonusBoosters();
+  const bonus = activeBonusBoosters().find(stock => stock?.[type] > 0);
   if (bonus?.[type] > 0) bonus[type]--;
   else if (save.boosterStock[type] > 0) save.boosterStock[type]--;
   else save.supplies--;
 }
 
 function renderControls() {
+  const extraMove = $('bonus-move');
+  const moves = bonusMoves();
+  extraMove.hidden = state.status !== 'active' || !moves ||
+    (state.catchMovesUsed ?? 0) >= catchRules.limits.movesPerLevel;
+  extraMove.disabled = !canSpendBonusMove();
+  extraMove.setAttribute('aria-label', 'Use one extra move, ' + moves + ' available');
+  $('bonus-move-count').textContent = moves;
   for (const type of boosterTypes) {
     const button = $(type);
     const stock = boosterCount(type);
@@ -762,7 +803,8 @@ function finishAttempt(won) {
   }
   if (!save.best[levelIndex]) save.streak = won ? Math.min(3, save.streak + 1) : 0;
   if (won) {
-    if (!previousStars && (levelIndex+1)%bonusInterval===0) state.wordSearchBonus = {};
+    if (!previousStars && (levelIndex + 1) % bonusInterval === 0) state.wordSearchBonus = {};
+    if (!previousStars && catchRules.isMilestone(levelIndex + 1)) state.candyCatchBonus = {};
     save.best[levelIndex] = Math.max(previousStars, state.stars);
     state.starSupplies = state.stars > previousStars ? awardStarSupplies() : 0;
     const progress = save.boosterRewardProgress + Number(previousStars === 0)
@@ -985,8 +1027,9 @@ function renderResultActions() {
   $('result-title').textContent = choosing ? 'Booster earned!' : won
     ? (last ? 'Campaign complete!' : state.winMessage || 'Order filled!') : 'Out of moves';
   $('result-main').hidden = choosing;
-  $('result-main').textContent = state.wordSearchBonus ? 'Word Search bonus' :
+  $('result-main').textContent = state.wordSearchBonus ? 'Word Search bonus' : state.candyCatchBonus ? 'Candy Catch bonus' :
     !won ? 'Try again' : last ? 'Play level again' : 'Next level';
+  $('result-bonus-move').hidden = state.status !== 'lost' || !canSpendBonusMove();
   if (choosing) renderBoosterReward();
 }
 
@@ -1046,35 +1089,90 @@ function showResult(celebrate = false) {
   renderResultActions();
   renderResultDetails(won);
   resultDialog.showModal();
-  if (state.wordSearchBonus && !boosterRewardDue()) {
-    if (state.wordSearchBonus.round || celebrate && !feedback.motion()) openWordBonus();
+  if ((state.wordSearchBonus || state.candyCatchBonus) && !boosterRewardDue()) {
+    if (state.wordSearchBonus?.round || state.candyCatchBonus?.result !== undefined || celebrate && !feedback.motion()) openBonus();
     else if (celebrate) {
       clearTimeout(bonusRevealTimer);
       const attempt = state;
       bonusRevealTimer = setTimeout(() => {
-        if (state === attempt && resultDialog.open) openWordBonus();
+        if (state === attempt && resultDialog.open) openBonus();
       }, 1060);
     }
   }
 }
 
-function openWordBonus() {
+function openBonus() {
   clearTimeout(bonusRevealTimer);
-  if (bonusDialog.open || state.status!=='won' || !state.wordSearchBonus) return;
-  bonusFrame.src = 'bonus.html';
+  if (bonusDialog.open || state.status !== 'won' || boosterRewardDue() ||
+      !(state.wordSearchBonus || state.candyCatchBonus)) return;
+  const isCatch = Boolean(state.candyCatchBonus);
+  const name = isCatch ? 'Candy Catch' : 'Word Search';
+  bonusDialog.setAttribute('aria-label', name + ' bonus');
+  bonusFrame.title = name + ' bonus';
+  bonusFrame.src = isCatch ? 'candy-catch/index.html' : 'bonus.html';
   bonusDialog.showModal();
 }
 
-function closeWordBonus() {
+function closeBonus() {
   bonusDialog.close();
   bonusFrame.removeAttribute('src');
   $('result-main').focus();
 }
 
+function backFromBonus() {
+  if (!state.candyCatchBonus || !bonusFrame.contentWindow?.candyCatchBack?.()) closeBonus();
+}
+
+function advanceFromBonus(milestone) {
+  closeBonus();
+  if (milestone < levels.length) {
+    resultDialog.close();
+    openLevel(milestone, save.attempts[milestone]?.status !== 'active');
+  } else renderResultActions();
+}
+
 bonusDialog.addEventListener('cancel', event => {
   event.preventDefault();
-  closeWordBonus();
+  backFromBonus();
 });
+
+window.CarmenCatch = {
+  getRound() {
+    const pending = state.candyCatchBonus;
+    if (bonusDialog.open && pending) return {milestone: levelIndex + 1,
+      result: pending.result, bankedMoves: 0, quiet: save.quietMotion,
+      muted: save.muted || save.soundEffects === false};
+  },
+  recordResult(mistakes) {
+    const pending = state.candyCatchBonus;
+    if (!bonusDialog.open || !pending || pending.result !== undefined ||
+        !Number.isSafeInteger(mistakes) || mistakes < 0) return;
+    pending.result = mistakes;
+    writeSave();
+  },
+  complete(picks) {
+    const pending = state.candyCatchBonus;
+    if (!bonusDialog.open || state.status !== 'won' || !pending) return false;
+    const milestone = levelIndex + 1;
+    const rewards = save.candyCatchRewards ??= {};
+    if (picks !== null) {
+      if (pending.result === undefined || !Array.isArray(picks) || Object.hasOwn(rewards, milestone)) return false;
+      const total = catchRules.picksFor(pending.result);
+      if (picks.length !== total || !picks.every((pick, i) => catchRules.canPick(picks.slice(0, i), pick, total, 0))) return false;
+      const stock = {};
+      for (const pick of picks) stock[pick] = (stock[pick] ?? 0) + 1;
+      rewards[milestone] = stock;
+    }
+    delete state.candyCatchBonus;
+    if (!storeSave(save)) {
+      state.candyCatchBonus = pending;
+      if (picks !== null) delete rewards[milestone];
+      return false;
+    }
+    advanceFromBonus(milestone);
+    return true;
+  }
+};
 
 window.CarmenBonus = {
   getRound() {
@@ -1106,13 +1204,7 @@ window.CarmenBonus = {
     }
     delete state.wordSearchBonus;
     writeSave();
-    closeWordBonus();
-    if (milestone<levels.length) {
-      resultDialog.close();
-      openLevel(milestone,save.attempts[milestone]?.status!=='active');
-    } else {
-      renderResultActions();
-    }
+    advanceFromBonus(milestone);
   }
 };
 
@@ -1383,12 +1475,12 @@ document.querySelectorAll('[data-close]').forEach(button => {
   button.addEventListener('click', () => button.closest('dialog').close());
 });
 resultDialog.addEventListener('cancel', event => {
-  if (boosterRewardDue() || state.wordSearchBonus) event.preventDefault();
+  if (boosterRewardDue() || state.wordSearchBonus || state.candyCatchBonus) event.preventDefault();
 });
 $('result-main').addEventListener('click', () => {
   if (boosterRewardDue()) return;
-  if (state.wordSearchBonus) {
-    openWordBonus();
+  if (state.wordSearchBonus || state.candyCatchBonus) {
+    openBonus();
     return;
   }
   resultDialog.close();
@@ -1396,16 +1488,21 @@ $('result-main').addEventListener('click', () => {
   const target = next ? levelIndex + 1 : levelIndex;
   openLevel(target, !next || save.attempts[target]?.status !== 'active');
 });
+function ensurePlayableBoard() {
+  if (engine.hint(state.board, level.mode)) return;
+  state.board = engine.shuffledBoard(state.board, level.colors, boardRandom(state), level.mode);
+  renderBoard();
+}
+
+$('bonus-move').addEventListener('click', spendBonusMove);
+$('result-bonus-move').addEventListener('click', spendBonusMove);
 $('result-continue').addEventListener('click', () => {
   if (state.status !== 'lost' || state.continued || save.supplies < 2) return;
   save.supplies -= 2;
   state.continued = true;
   state.moves = 3;
   state.status = 'active';
-  if (!engine.hint(state.board, level.mode)) {
-    state.board = engine.shuffledBoard(state.board, level.colors, boardRandom(state), level.mode);
-    renderBoard();
-  }
+  ensurePlayableBoard();
   resultDialog.close();
   note('3 extra moves!');
   renderHUD();
@@ -1415,8 +1512,8 @@ window.Bonbon = {
   back() {
     const dialog = document.querySelector('dialog[open]');
     if (dialog) {
-      if (bonusDialog.open) closeWordBonus();
-      else if (dialog !== welcomeDialog && (dialog !== resultDialog || (!boosterRewardDue() && !state.wordSearchBonus))) dialog.close();
+      if (bonusDialog.open) backFromBonus();
+      else if (dialog !== welcomeDialog && (dialog !== resultDialog || (!boosterRewardDue() && !state.wordSearchBonus && !state.candyCatchBonus))) dialog.close();
       return true;
     }
     if (!locked && booster) {

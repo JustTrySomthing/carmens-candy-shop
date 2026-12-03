@@ -50,6 +50,11 @@ const progressBackup = (() => {
     const { levels, count, colors, boosters } = schema;
     const levelKey = key => index(key, levels.length - 1);
     const stock = entries => record(entries, (key, amount) => boosters.includes(key) && number(amount));
+    const catchMilestone = level => level < levels.length && window.CandyCatch.isMilestone(level);
+    const catchReward = stock => record(stock, (key, amount) =>
+      (key === 'move' && number(amount, window.CandyCatch.limits.movesPerRound)) ||
+      (boosters.includes(key) && number(amount, 1))) &&
+      Object.values(stock).reduce((total, amount) => total + amount, 0) <= 3;
     const attempt = (key, entry) => {
       if (!levelKey(key) || !isObject(entry)) return false;
       const goal = levels[Number(key)].goal;
@@ -64,6 +69,9 @@ const progressBackup = (() => {
         Array.isArray(entry.board) && entry.board.length === count &&
         entry.board.every(piece => isObject(piece) && colors.includes(piece.color) &&
           (piece.special == null || ['row', 'column', 'burst', 'rainbow'].includes(piece.special))) &&
+        (entry.catchMovesUsed === undefined || number(entry.catchMovesUsed, window.CandyCatch.limits.movesPerLevel)) &&
+        (entry.candyCatchBonus === undefined || entry.status === 'won' && catchMilestone(Number(key) + 1) &&
+          isObject(entry.candyCatchBonus) && (entry.candyCatchBonus.result === undefined || number(entry.candyCatchBonus.result))) &&
         (entry.wordSearchBonus === undefined || entry.status === 'won' && (Number(key) + 1) % 20 === 0 && bonus(entry.wordSearchBonus));
     };
     if (!position(value.current, levels.length) || !number(value.streak, 3) || !number(value.supplies) ||
@@ -76,6 +84,8 @@ const progressBackup = (() => {
         !record(value.attempts, attempt) ||
         !stock(value.boosterStock) || !boosters.every(type => number(value.boosterStock[type])) ||
         !record(value.milestoneBoosters, (key, entries) => index(key, levels.length) && Number(key) > 0 && Number(key) % 20 === 0 && stock(entries)) ||
+        (value.candyCatchRewards !== undefined && !record(value.candyCatchRewards,
+          (key, entries) => index(key, levels.length - 1) && catchMilestone(Number(key)) && catchReward(entries))) ||
         !record(value.collected, (key, claimed) => /^stars:[1-9][0-9]*$/.test(key) && typeof claimed === 'boolean') ||
         !record(value.tutorial, (key, seen) => /^[A-Za-z][A-Za-z0-9]+$/.test(key) && typeof seen === 'boolean') ||
         !Array.isArray(value.wordSearchHistory) || value.wordSearchHistory.length > 312 ||
