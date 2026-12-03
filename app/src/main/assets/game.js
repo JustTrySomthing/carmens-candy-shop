@@ -123,14 +123,12 @@ function renderBoard(drops = new Map()) {
   const falling = [];
   const pitch = movePieces ? cells[size].offsetTop - cells[0].offsetTop : 0;
   const rewards = new Map();
-  const marks = new Map();
   for (let index = 0; index < count; index++) {
     if (state.board[index].special || rewards.has(index)) continue;
     const plan = engine.popPlan(state.board, index);
     if (!plan) continue;
     const reward = plan.creations.get(index)?.special;
     for (const member of plan.cells) rewards.set(member, reward);
-    if (reward) marks.set(index, reward);
   }
   for (let i = 0; i < count; i++) {
     const tile = cells[i];
@@ -147,7 +145,7 @@ function renderBoard(drops = new Map()) {
     if (tile.getAttribute('aria-label') !== name) tile.setAttribute('aria-label', name);
     tile.classList.toggle('frost', frosted);
     tile.classList.toggle('glaze', glazed);
-    if (marks.has(i)) tile.dataset.creates = marks.get(i);
+    if (reward) tile.dataset.creates = reward;
     else delete tile.dataset.creates;
     if (tile.classList.contains('pop')) tile.style.removeProperty('--hit-delay');
     tile.classList.remove('pop', 'suggest');
@@ -943,10 +941,7 @@ boardElement.addEventListener('pointerdown', event => {
   const reward = plan?.creations.get(index)?.special;
   touch = { id: event.pointerId, index, x: event.clientX, y: event.clientY, group, reward };
   group.forEach(i => cells[i].classList.add('press-group'));
-  if (reward) {
-    tile.dataset.preview = reward;
-    boardElement.classList.add('is-previewing-group');
-  }
+  if (reward) boardElement.classList.add('is-previewing-group');
   if (boosterTargets.has(index)) showBoosterPreview(index);
   tile.setPointerCapture(event.pointerId);
 });
@@ -956,10 +951,7 @@ function clearPress(event) {
   const gesture = touch;
   touch = null;
   gesture.group.forEach(i => cells[i].classList.remove('press-group'));
-  if (gesture.reward) {
-    delete cells[gesture.index].dataset.preview;
-    boardElement.classList.remove('is-previewing-group');
-  }
+  if (gesture.reward) boardElement.classList.remove('is-previewing-group');
   showBoosterPreview();
   return gesture;
 }
