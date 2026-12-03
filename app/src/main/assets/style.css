@@ -1385,12 +1385,11 @@ body {
 .play-hud { grid-area: hud; border-radius: 20px; min-width: 0; container-type: inline-size; }
 .play-hud .stage {
   --carmen-size: clamp(84px, 14dvh, 108px);
-  --stage-headroom: 0px;
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) 44px;
   gap: 8px;
   align-items: center;
-  min-height: max(56px, calc(var(--carmen-size) - 12px - var(--stage-headroom)));
+  min-height: var(--carmen-size);
   padding: 6px 9px;
   border: 0;
   border-radius: 0;
@@ -1409,10 +1408,10 @@ body {
 }
 .stage-carmen {
   position: absolute;
-  bottom: -17px;
+  bottom: -4px;
   width: var(--carmen-size);
   aspect-ratio: 1;
-  clip-path: inset(0 0 16px);
+  clip-path: inset(0 0 3px);
   filter: drop-shadow(0 2px 2px #22152db3);
   transition: translate .22s ease-out;
   pointer-events: none;
@@ -1433,12 +1432,12 @@ body {
   position: relative;
   max-width: 100%;
   margin: 0;
-  padding: 1px 10px 2px;
+  padding: 0 8px 1px;
   border: 1px solid #e9be927a;
   border-radius: 11px;
   background: linear-gradient(150deg, #5b365b, #3d2645);
   color: #ffddb2;
-  font: 800 clamp(18px, 4.7vw, 23px)/1.1 var(--heading);
+  font: 800 clamp(17px, 4.5vw, 21px)/1.1 var(--heading);
   letter-spacing: -.02em;
   font-variant-numeric: tabular-nums;
   text-transform: none;
@@ -1531,23 +1530,41 @@ body {
   padding: 4px 6px;
   border-radius: 19px;
 }
-.game-top { min-height: 39px; padding: 3px 7px 6px; }
-.score { gap: 5px; }
-.score .icon { width: 16px; height: 16px; }
-.score div { display: flex; align-items: baseline; gap: 6px; }
-.score span { font-size: 11px; }
-.score strong { font-size: 19px; }
-.score #streak-chip {
-  margin-inline-start: 4px;
-  padding: 4px 6px;
+.game-top {
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 3px 5px 7px;
+}
+.score { grid-column: 1; gap: 6px; }
+.score .icon { width: 17px; height: 17px; }
+.score div { display: grid; gap: 2px; }
+.score span { font-size: 10px; }
+.score strong { font-size: clamp(18px, 5.2vw, 23px); }
+#streak-chip {
+  grid-column: 2;
+  padding: 5px 7px;
   border: 1px solid #e8bb7d65;
   border-radius: 8px;
   color: #4c2543;
   background: #ffdfa7;
-  font-size: 9px;
-  letter-spacing: 0;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
-.game-card .hint-button { min-height: 29px; width: auto; padding: 0 8px; border-radius: 9px; border-color: #efd4fb55; }
+.game-card .hint-button {
+  grid-column: 3;
+  justify-self: end;
+  min-height: 32px;
+  width: auto;
+  padding: 0 9px;
+  border-radius: 9px;
+  border-color: #efd4fb55;
+}
 .board-slot { display: grid; place-items: center; min-width: 0; min-height: 0; }
 .board-slot .board-shell { width: min(100%, var(--board-size, 0px)); aspect-ratio: 1; margin: 0; }
 .board-slot .board { width: 100%; height: 100%; }
@@ -1555,7 +1572,7 @@ body {
 .board-status {
   display: grid;
   grid-template: "message" minmax(0, 1fr) / minmax(0, 1fr);
-  block-size: 32px;
+  block-size: 28px;
   margin-top: 4px;
 }
 .board-status > * { grid-area: message; min-width: 0; min-height: 0; margin: 0; }
@@ -1638,20 +1655,29 @@ dialog {
 }
 @media (orientation: portrait) {
   .layout {
+    display: flex;
+    flex-direction: column;
     align-self: center;
-    height: min(100%, calc(min(100vw, 580px) + 350px));
+    height: auto;
+    max-height: 100%;
     padding-inline: max(5px, env(safe-area-inset-left)) max(5px, env(safe-area-inset-right));
   }
   .play-hud .stage {
-    --stage-headroom: max(0px, (100dvh - min(100vw, 580px) - 350px) / 2);
     --carmen-size: clamp(84px, calc(14dvh + min(28px, max(0px, 100dvh - min(100vw, 580px) - 290px))), 130px);
   }
+  .play-hud, .boosters { flex-shrink: 0; }
   .game-card { padding-inline: 4px; }
+  /* The square sets the preferred card height. The middle row can shrink on short screens. */
+  .board-slot { position: relative; }
+  .board-slot::before { width: 100%; aspect-ratio: 1; content: ''; }
+  .board-slot .board-shell { position: absolute; place-self: center; }
 }
 @media (max-height: 540px) and (max-width: 700px) {
   .layout { gap: 4px; padding-block: 4px; }
+  .play-hud .stage { min-height: calc(var(--carmen-size) - 2px); }
   .game-card { padding: 3px 4px; }
-  .board-status { block-size: 31px; margin-top: 3px; }
+  .game-top { min-height: 37px; padding-block: 2px 3px; }
+  .board-status { margin-top: 3px; }
   .board-status .coach-tip button { min-height: 24px; }
   .boosters { padding-inline: 8px; }
 }
