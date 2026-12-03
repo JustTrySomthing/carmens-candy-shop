@@ -2135,6 +2135,11 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
   background: #29182f83;
   color: #ffe4bd;
 }
+@media (max-width: 340px) {
+  #settings-dialog .dialog-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  #settings-dialog .close-button { grid-column: 2; grid-row: 1; }
+  #settings-unmute { grid-column: 1 / -1; grid-row: 2; margin: 0; }
+}
 @media (min-width: 350px) {
   .settings-preferences { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
