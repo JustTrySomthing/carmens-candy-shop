@@ -2002,8 +2002,8 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
 .guide-rules { margin: 7px 0 0; padding-inline-start: 19px; }
 .guide-rules li + li { margin-top: 6px; }
 .guide-rules li::marker { color: #ffc886; }
-.guide-specials { display: grid; gap: 6px; margin: 9px 0; padding: 0; list-style: none; }
-.guide-special {
+.guide-items { display: grid; gap: 6px; margin: 9px 0; padding: 0; list-style: none; }
+.guide-item {
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr);
   align-items: center;
@@ -2013,9 +2013,11 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
   border-radius: 10px;
   background: linear-gradient(150deg, #70516a, #472f4e);
 }
-.guide-special img { display: block; width: 40px; height: 40px; object-fit: contain; }
-.guide-special h4 { margin: 0; font: 800 15px/1.15 var(--heading); color: #fff0d5; }
-#help-dialog .guide-special p { margin: 3px 0 0; }
+.guide-item img { display: block; width: 40px; height: 40px; object-fit: contain; }
+.guide-item h4 { margin: 0; font: 800 15px/1.15 var(--heading); color: #fff0d5; }
+#help-dialog .guide-item p, #tutorial-dialog .guide-item p { margin: 3px 0 0; }
+#update-permission { min-height: 42px; }
+#update-permission-note { font-size: 13px; }
 #help-dialog .primary-button, #install-update, #replay-confirm {
   color: #552b46;
   border-color: #ffdfb5;
@@ -2166,4 +2168,16 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
 }
 .practice-tile .candy::before, .practice-tile .candy::after { content: none; }
 .practice-tile .candy.special-row { --candy-art: var(--soda-rocket-art); rotate: 90deg; }
+.practice-tile .candy.special-burst { --candy-art: var(--bonbon-bomb-art); }
+.practice-tile .candy.special-rainbow::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 23%;
+  aspect-ratio: 1;
+  border: 1px solid #fff4cf;
+  border-radius: 50%;
+  background: #ec527e;
+}
 #tutorial-dialog #tutorial-feedback { min-height: 20px; margin: 7px 0 0; color: #ffe4a7; font-weight: 750; }

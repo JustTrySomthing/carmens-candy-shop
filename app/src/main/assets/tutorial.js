@@ -5,6 +5,10 @@
   const board = byTutorialId('tutorial-board');
   const next = byTutorialId('tutorial-next');
   const feedbackLine = byTutorialId('tutorial-feedback');
+  const boosters = byTutorialId('tutorial-boosters');
+  const references = byTutorialId('booster-guide').cloneNode(true);
+  references.removeAttribute('id');
+  boosters.append(references);
   const names = { berry: 'Berry candy', lemon: 'Lemon candy', mint: 'Mint candy', violet: 'Grape candy' };
   const lessons = [
     {
@@ -25,8 +29,26 @@
       title: 'Launch a special',
       instruction: 'Tap the Soda Rocket to clear every candy in its row.',
       rows: ['MLVL', 'LBVM', 'VMLB', 'BLMV'],
-      rocket: 6, targets: [6], cleared: [4, 5, 6, 7],
-      success: 'You cleared a whole row. You’re ready to play!'
+      special: { index: 6, name: 'Soda Rocket', type: 'row' }, targets: [6], cleared: [4, 5, 6, 7],
+      success: 'You cleared a whole row. A vertical rocket clears a column.'
+    },
+    {
+      title: 'Burst a Bonbon Bomb',
+      instruction: 'A group of seven to nine makes a Bonbon Bomb. Tap the bomb to clear the 3 × 3 area around it.',
+      rows: ['MLVL', 'LBVM', 'VMLB', 'BLMV'],
+      special: { index: 5, name: 'Bonbon Bomb', type: 'burst' }, targets: [5], cleared: [0, 1, 2, 4, 5, 6, 8, 9, 10],
+      success: 'You cleared the bomb and the eight tiles around it.'
+    },
+    {
+      title: 'Use a Rainbow Drop',
+      instruction: 'A group of ten or more makes a Rainbow Drop. Tap this one to clear every berry candy shown by its pink badge.',
+      rows: ['BLVB', 'LMBV', 'VLMB', 'BLBV'],
+      special: { index: 6, name: 'Rainbow Drop', type: 'rainbow' }, targets: [6], cleared: [0, 3, 6, 11, 12, 14],
+      success: 'You cleared every berry candy on the board.'
+    },
+    {
+      title: 'Meet the Boosters',
+      instruction: 'Use these tools to fill tricky orders without spending a move.'
     }
   ];
   const colors = { B: 'berry', L: 'lemon', M: 'mint', V: 'violet' };
@@ -40,17 +62,25 @@
     byTutorialId('tutorial-lesson-title').textContent = lesson.title;
     byTutorialId('tutorial-instruction').textContent = lesson.instruction;
     feedbackLine.textContent = '';
-    next.hidden = true;
-    next.textContent = step === lessons.length - 1 ? 'Finish tutorial' : 'Next lesson';
+    const isReference = !lesson.rows;
+    board.hidden = isReference;
+    boosters.hidden = !isReference;
+    feedbackLine.hidden = isReference;
+    next.hidden = !isReference;
+    next.textContent = isReference ? 'Finish tutorial' : 'Next lesson';
+    if (isReference) {
+      board.replaceChildren();
+      return;
+    }
     board.replaceChildren(...Array.from(lesson.rows.join(''), (code, index) => {
       const tile = document.createElement('button');
       tile.type = 'button';
       tile.className = 'practice-tile';
       const piece = document.createElement('span');
-      const rocket = lesson.rocket === index;
-      piece.className = 'candy ' + colors[code] + (rocket ? ' special-row' : '');
+      const special = lesson.special?.index === index ? lesson.special : null;
+      piece.className = 'candy ' + colors[code] + (special ? ' special-' + special.type : '');
       piece.setAttribute('aria-hidden', 'true');
-      tile.setAttribute('aria-label', (rocket ? 'Soda Rocket' : names[colors[code]]) +
+      tile.setAttribute('aria-label', (special?.name ?? names[colors[code]]) +
         ', row ' + (Math.floor(index / 4) + 1) + ', column ' + (index % 4 + 1));
       tile.classList.toggle('practice-target', lesson.targets.includes(index));
       if (lesson.targets.includes(index)) tile.setAttribute('aria-label', tile.getAttribute('aria-label') + ', highlighted');
@@ -102,7 +132,7 @@
     else {
       step++;
       renderLesson();
-      board.querySelector('button').focus({ preventScroll: true });
+      (board.querySelector('button') || next).focus({ preventScroll: true });
     }
   });
 })();

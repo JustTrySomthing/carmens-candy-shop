@@ -32,6 +32,7 @@ public final class MainActivity extends Activity {
     private static final String BONUS_PAGE = "https://" + APP_ASSET_HOST + "/bonus.html";
     private static final int BACKGROUND = Color.rgb(48, 32, 54);
     private static final int ALLOW_INSTALL = 108;
+    private static final int MANAGE_INSTALL_PERMISSION = 109;
     private WebView game;
     private AppUpdates updates;
     private ProgressFiles progressFiles;
@@ -138,7 +139,8 @@ public final class MainActivity extends Activity {
                 : "Installed version " + updates.installedName() + ".";
         game.evaluateJavascript("window.carmenUpdateStatus && window.carmenUpdateStatus(" +
                 updates.automatic() + "," + available + "," + ready + "," +
-                JSONObject.quote(updatePhase.name()) + "," + JSONObject.quote(status) + ")", null);
+                JSONObject.quote(updatePhase.name()) + "," + JSONObject.quote(status) + "," +
+                getPackageManager().canRequestPackageInstalls() + ")", null);
     }
 
     private void checkUpdates(boolean manual) {
@@ -168,7 +170,10 @@ public final class MainActivity extends Activity {
                         if (!manual && updatePhase != UpdatePhase.IDLE) return;
                         if (manual) updatePhase = UpdatePhase.IDLE;
                         updateWarning = error;
-                        if (manual && error == null && !updates.available()) updateWarning = "You’re up to date.";
+                        if (manual && error == null) {
+                            if (updates.ready() && active) launchInstaller();
+                            else if (!updates.available()) updateWarning = "You’re up to date.";
+                        }
                         pushUpdateStatus();
                     }
                 });
@@ -200,8 +205,7 @@ public final class MainActivity extends Activity {
         if (!updates.ready()) return;
         try {
             if (!getPackageManager().canRequestPackageInstalls()) {
-                startActivityForResult(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                        Uri.parse("package:" + getPackageName())), ALLOW_INSTALL);
+                manageInstallPermission(ALLOW_INSTALL);
             } else {
                 Uri uri = Uri.parse("content://" + getPackageName() + ".updates/carmens-update.apk");
                 Intent install = new Intent(Intent.ACTION_VIEW);
@@ -214,17 +218,40 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private void manageInstallPermission(int requestCode) {
+        try {
+            startActivityForResult(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:" + getPackageName())), requestCode);
+        } catch (ActivityNotFoundException | SecurityException e) {
+            updateWarning = "Android couldn’t open this app’s install permission settings.";
+            pushUpdateStatus();
+        }
+    }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == ALLOW_INSTALL && getPackageManager().canRequestPackageInstalls()) launchInstaller();
-        else progressFiles.onResult(requestCode, resultCode, data);
+        if (requestCode == ALLOW_INSTALL) {
+            if (getPackageManager().canRequestPackageInstalls()) launchInstaller();
+            else updateWarning = "Allow update installs to continue. Your download is ready.";
+            pushUpdateStatus();
+        } else if (requestCode == MANAGE_INSTALL_PERMISSION) {
+            updateWarning = null;
+            pushUpdateStatus();
+        } else {
+            progressFiles.onResult(requestCode, resultCode, data);
+        }
     }
 
     private final class UpdateControls {
         @JavascriptInterface public void refresh() { runOnUiThread(new Runnable() { @Override public void run() { pushUpdateStatus(); }}); }
         @JavascriptInterface public void check() { runOnUiThread(new Runnable() { @Override public void run() { checkUpdates(true); }}); }
         @JavascriptInterface public void install() { runOnUiThread(new Runnable() { @Override public void run() { prepareUpdate(); }}); }
+        @JavascriptInterface public void managePermission() {
+            runOnUiThread(() -> {
+                if (active && updatePhase == UpdatePhase.IDLE) manageInstallPermission(MANAGE_INSTALL_PERMISSION);
+            });
+        }
         @JavascriptInterface public void setAutomatic(boolean enabled) {
             runOnUiThread(new Runnable() { @Override public void run() {
                 updates.setAutomatic(enabled);

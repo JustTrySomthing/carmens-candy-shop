@@ -95,13 +95,13 @@ final class AppUpdates {
                 if (manual || (automatic() && (elapsed < 0 || elapsed >= DAY))) {
                     fetchRelease();
                     prefs.edit().putLong("checked_at", System.currentTimeMillis()).apply();
-                    if (automatic() && available() && !ready()) {
-                        if (onDownload != null) onDownload.run();
-                        download();
+                    if (available()) {
+                        if (manual) ensureStaged(onDownload);
+                        else if (automatic() && !ready()) download();
                     }
                 }
             } catch (Exception e) {
-                error = available() ? "Update available. Tap Download & install to try again."
+                error = available() ? "Update available. Use the install button to try again."
                         : "Couldn’t check for updates. Try again when you’re online.";
             }
             finished.done(error);
@@ -114,8 +114,7 @@ final class AppUpdates {
             @Override public void run() {
             String error = null;
             try {
-                if (!ready()) download();
-                else verify(packageFile(app), prefs.getLong("release_code", 0));
+                ensureStaged(null);
             } catch (Exception e) {
                 prefs.edit().remove("ready_code").apply();
                 error = "The update couldn’t be verified or downloaded. Check for updates and try again.";
@@ -123,6 +122,21 @@ final class AppUpdates {
             finished.done(error);
             }
         });
+    }
+
+    private void ensureStaged(Runnable onDownload) throws Exception {
+        if (ready()) {
+            try {
+                File apk = packageFile(app);
+                verifyDigest(apk, prefs.getString("sha256", ""));
+                verify(apk, prefs.getLong("release_code", 0));
+                return;
+            } catch (Exception invalid) {
+                prefs.edit().remove("ready_code").apply();
+            }
+        }
+        if (onDownload != null) onDownload.run();
+        download();
     }
 
     private void fetchRelease() throws Exception {
@@ -163,20 +177,24 @@ final class AppUpdates {
             } finally {
                 connection.disconnect();
             }
-            MessageDigest sha = MessageDigest.getInstance("SHA-256");
-            try (InputStream input = new java.io.FileInputStream(pending)) {
-                byte[] block = new byte[8192];
-                for (int n; (n = input.read(block)) != -1;) sha.update(block, 0, n);
-            }
-            StringBuilder hex = new StringBuilder();
-            for (byte value : sha.digest()) hex.append(String.format(java.util.Locale.ROOT, "%02x", value & 255));
-            if (!digest.contentEquals(hex)) throw new IOException("Unexpected checksum");
+            verifyDigest(pending, digest);
             verify(pending, version);
             if (!pending.renameTo(packageFile(app))) throw new IOException("Cannot stage APK");
             prefs.edit().putLong("ready_code", version).apply();
         } finally {
             pending.delete();
         }
+    }
+
+    private static void verifyDigest(File apk, String expected) throws Exception {
+        MessageDigest sha = MessageDigest.getInstance("SHA-256");
+        try (InputStream input = new java.io.FileInputStream(apk)) {
+            byte[] block = new byte[8192];
+            for (int n; (n = input.read(block)) != -1;) sha.update(block, 0, n);
+        }
+        StringBuilder hex = new StringBuilder();
+        for (byte value : sha.digest()) hex.append(String.format(java.util.Locale.ROOT, "%02x", value & 255));
+        if (!expected.contentEquals(hex)) throw new IOException("Unexpected checksum");
     }
 
     @SuppressWarnings("deprecation")

@@ -79,4 +79,9 @@ The publish script verifies the signature against the public certificate, checks
 that the version code increases, then publishes the APK and matching SHA-256
 metadata together. Confirm the latest public release and both downloads after
 publication. On a fresh device, install the latest APK once. Subsequent
-versions appear in the game through Settings. Android confirms installation.
+versions appear in the game through Settings. **Check for Update** downloads and
+verifies a newer release, then opens the Android installer. Android may first
+ask the player to allow installs from Carmen’s Candy Shop. The player can also
+manage that one-time setting in **Settings → Update Install Permission**.
+Android remembers the setting and still handles the final install confirmation.
+Automatic checks run in the background and stage updates for later installation.

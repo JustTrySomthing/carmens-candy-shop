@@ -1442,6 +1442,8 @@ if (window.CarmenUpdates) {
   const check = $('check-update');
   const install = $('install-update');
   const status = $('update-status');
+  const permission = $('update-permission');
+  const permissionNote = $('update-permission-note');
   let readyToInstall = false;
 
   function renderUpdatePhase(phase, message) {
@@ -1450,6 +1452,7 @@ if (window.CarmenUpdates) {
     const verifying = phase === 'VERIFYING';
     const busy = checking || downloading || verifying;
     check.disabled = busy;
+    permission.disabled = busy;
     check.setAttribute('aria-busy', String(checking));
     check.textContent = checking ? 'Checking…' : 'Check for Update';
     install.disabled = busy;
@@ -1459,15 +1462,19 @@ if (window.CarmenUpdates) {
     status.textContent = message;
   }
 
-  window.carmenUpdateStatus = (automatic, available, ready, phase, message) => {
+  window.carmenUpdateStatus = (automatic, available, ready, phase, message, canInstall) => {
     $('auto-update').checked = automatic;
     readyToInstall = ready;
     install.hidden = !available;
+    permissionNote.textContent = canInstall
+      ? 'Update installs are allowed. Android asks you to confirm each update.'
+      : 'Allow update installs once in Android Settings. Android remembers your choice.';
     renderUpdatePhase(phase, message);
     $('update-dot').hidden = !available;
     $('settings-button').setAttribute('aria-label', available ? 'Settings, update available' : 'Settings');
   };
   $('auto-update').addEventListener('change', event => window.CarmenUpdates.setAutomatic(event.target.checked));
+  permission.addEventListener('click', () => window.CarmenUpdates.managePermission());
   check.addEventListener('click', () => {
     renderUpdatePhase('CHECKING', 'Checking for updates…');
     window.CarmenUpdates.check();
