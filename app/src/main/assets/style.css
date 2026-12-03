@@ -625,7 +625,7 @@ dialog p { margin-top: 7px; color: var(--muted); font-size: 14px; line-height: 1
 @keyframes sky-arrives { from { opacity: .55; transform: scale(1.06); } to { opacity: 1; transform: scale(1); } }
 .splash-center {
   display: grid;
-  width: min(640px, calc(100vw - 30px), 108vh);
+  width: min(510px, calc(100vw - 36px), 64vh);
   place-items: center;
   transform: translateY(-3vh);
 }
@@ -640,7 +640,7 @@ dialog p { margin-top: 7px; color: var(--muted); font-size: 14px; line-height: 1
   display: none;
   width: 100%;
   height: auto;
-  max-height: 54vh;
+  max-height: 64vh;
   object-fit: contain;
   filter: drop-shadow(0 12px 18px #1f0b2b91);
 }
@@ -664,14 +664,14 @@ dialog p { margin-top: 7px; color: var(--muted); font-size: 14px; line-height: 1
   opacity: 0;
   background: linear-gradient(116deg, transparent 40%, #fff8dca3 48%, #fffdf4be 50%, transparent 58%);
   background-size: 310% 100%;
-  mask: url('carmen-logo.webp') center / contain no-repeat;
+  mask: url('carmen-mascot.webp') center / contain no-repeat;
 }
 .splash.has-logo .splash-shine { animation: shine-logo .64s .63s ease-out both; }
 @keyframes shine-logo { from { opacity: 1; background-position: 100% 0; } to { opacity: 0; background-position: 0 0; } }
 .splash-load {
   width: min(174px, 43vw);
   height: 5px;
-  margin-top: clamp(20px, 6vh, 48px);
+  margin-top: clamp(18px, 4vh, 34px);
   overflow: hidden;
   border-radius: 9px;
   background: #fff3ef49;

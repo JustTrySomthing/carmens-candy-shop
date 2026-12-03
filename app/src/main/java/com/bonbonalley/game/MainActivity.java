@@ -276,6 +276,7 @@ public final class MainActivity extends Activity {
                 case "/art-shuffle.webp":
                 case "/art-sugar.webp":
                 case "/art-candy-paint.webp":
+                case "/carmen-mascot.webp":
                 case "/carmen-logo.webp": mime = "image/webp"; break;
                 case "/shop-loop.ogg": mime = "audio/ogg"; break;
                 case "/icon.png": mime = "image/png"; break;
