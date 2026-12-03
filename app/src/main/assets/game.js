@@ -16,7 +16,13 @@ const labels = {
 };
 const specials = { row: 'Soda Rocket', column: 'Soda Rocket', burst: 'Bonbon Bomb', rainbow: 'Rainbow Drop' };
 const directions = { row: 'across the row', column: 'down the column' };
-const boosterTypes = ['hammer', 'shuffle', 'star', 'paint'];
+const boosterUnlocks = {
+  hammer: { name: 'Hammer', after: 6 },
+  shuffle: { name: 'Shuffle', after: 12 },
+  star: { name: 'Sugar Star', after: 18 },
+  paint: { name: 'Candy Paint', after: 22 }
+};
+const boosterTypes = Object.keys(boosterUnlocks);
 const boosterNotes = { hammer: 'Tap a tile to smash it.', star: 'Tap a color to preview the clear.', paint: 'Tap a tile to preview its new color.' };
 const saveKey = 'bonbon-alley-save-v1';
 let save = {
@@ -42,6 +48,7 @@ let booster = null;
 const boosterTargets = new Map();
 let boosterSelection = null;
 let boosterPreview = null;
+let boosterMessageTimer;
 let suggested = [];
 let touch = null;
 let pendingTap = null;
@@ -79,6 +86,8 @@ function frostHint() {
 
 function note(message = frostHint(), emphasis = false) {
   clearRejection();
+  clearTimeout(boosterMessageTimer);
+  $('board-status').classList.remove('show-booster-message');
   const line = $('board-note');
   line.removeAttribute('aria-label');
   line.textContent = message;
@@ -222,8 +231,12 @@ function updateGoalCounter(target, color, remaining) {
   }
 }
 
-function canUse(type) {
-  return state.charges[type] > 0 || (save.supplies > 0);
+function boosterUnlocked(type, cleared = unlockedLevel()) {
+  return cleared >= boosterUnlocks[type].after;
+}
+
+function canUse(type, cleared = unlockedLevel()) {
+  return boosterUnlocked(type, cleared) && (state.charges[type] > 0 || save.supplies > 0);
 }
 
 function spend(type) {
@@ -232,12 +245,24 @@ function spend(type) {
 }
 
 function renderControls() {
+  const cleared = unlockedLevel();
   for (const type of boosterTypes) {
     const button = $(type);
-    const available = canUse(type);
-    button.disabled = locked || state.status !== 'active' || !available;
-    button.querySelector('.charge').textContent = state.charges[type] || (available ? '+' : '0');
-    if (type !== 'shuffle') button.setAttribute('aria-pressed', booster === type);
+    const { name, after } = boosterUnlocks[type];
+    const isLocked = !boosterUnlocked(type, cleared);
+    const available = canUse(type, cleared);
+    const charge = button.querySelector('.charge');
+    const count = state.charges[type] || (available ? '+' : '0');
+    button.disabled = locked || state.status !== 'active' || (!isLocked && !available);
+    button.toggleAttribute('data-locked', isLocked);
+    charge.hidden = isLocked;
+    charge.textContent = count;
+    button.querySelector('.booster-lock').hidden = !isLocked;
+    button.querySelector('.booster-unlock-level').hidden = !isLocked;
+    button.setAttribute('aria-label', isLocked ? name + ', locked. Clear Level ' + after + ' to unlock.'
+      : name + (count === '+' ? ', uses one supply' : ', ' + count + (count === 1 ? ' charge' : ' charges')));
+    if (isLocked) button.removeAttribute('aria-pressed');
+    else if (type !== 'shuffle') button.setAttribute('aria-pressed', booster === type);
   }
   $('hint-button').disabled = locked;
   $('hint-text').textContent = state.status === 'active' ? 'Hint' : 'Result';
@@ -550,7 +575,10 @@ function finishAttempt(won) {
   }
   if (!save.best[levelIndex]) save.streak = won ? Math.min(3, save.streak + 1) : 0;
   if (won) {
+    const before = unlockedLevel();
     save.best[levelIndex] = Math.max(save.best[levelIndex] || 0, state.stars);
+    const after = unlockedLevel();
+    state.earnedBoosters = boosterTypes.filter(type => !boosterUnlocked(type, before) && boosterUnlocked(type, after));
     state.newRecord = state.score > (save.bestScores[levelIndex] || 0);
     save.bestScores[levelIndex] = Math.max(save.bestScores[levelIndex] || 0, state.score);
   }
@@ -776,6 +804,9 @@ function renderMap() {
       for (let i = 0; i < 3; i++) stars.append(element('i', i < save.best[index] ? 'earned' : ''));
       stars.setAttribute('aria-label', save.best[index] + ' of 3 stars');
       text.append(stars);
+    } else {
+      const reward = Object.values(boosterUnlocks).find(({ after }) => after === index + 1);
+      if (reward) text.append(element('span', 'map-unlock-reward', 'Unlocks ' + reward.name));
     }
     tile.append(marker, text);
     if (tile.disabled) marker.append(icon('lock'));
@@ -890,6 +921,10 @@ function showResult(celebrate = false) {
   if (showCarmen && !last) {
     $('result-summary').textContent += ' · ' + chapters[(levelIndex + 1) / 8].name + ' unlocked';
   }
+  const earned = boosterTypes.filter(type => won && state.earnedBoosters?.includes(type));
+  const unlock = $('result-unlock');
+  unlock.hidden = earned.length === 0;
+  unlock.textContent = earned.length ? earned.map(type => boosterUnlocks[type].name).join(', ') + ' unlocked!' : '';
   $('result-main').textContent = won && !last ? 'Next level' : won ? 'Play level again' : 'Try again';
   $('result-continue').hidden = won || state.continued || save.supplies < 2;
   resultDialog.showModal();
@@ -990,8 +1025,25 @@ $('hint-button').addEventListener('click', () => {
 });
 
 for (const type of boosterTypes) {
-  $(type).addEventListener('click', () => {
-    if (!canAct() || !canUse(type)) return;
+  const button = $(type);
+  const { name, after } = boosterUnlocks[type];
+  const lock = element('span', 'booster-lock charge');
+  lock.setAttribute('aria-hidden', 'true');
+  lock.append(icon('lock'));
+  button.querySelector('.booster-icon').append(lock);
+  button.append(element('span', 'booster-unlock-level', 'Clear Lv ' + after));
+  button.addEventListener('click', () => {
+    if (!canAct()) return;
+    if (!boosterUnlocked(type)) {
+      selectBooster(null);
+      updateCoach();
+      renderControls();
+      note('Clear Level ' + after + ' to unlock ' + name + '.', true);
+      $('board-status').classList.add('show-booster-message');
+      boosterMessageTimer = setTimeout(note, 3200);
+      return;
+    }
+    if (!canUse(type)) return;
     if (type === 'shuffle') {
       useShuffle();
       return;
