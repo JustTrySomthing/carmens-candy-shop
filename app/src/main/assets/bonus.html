@@ -46,16 +46,18 @@
       </div>
       <div id="progress" class="progress" aria-hidden="true"></div>
       <div id="word-play">
-        <div id="word-board" class="word-board" role="group" aria-label="Word search letters"></div>
-        <h2 class="word-list-title">Words to find</h2>
-        <ul id="word-list" class="word-list" aria-label="Words to find"></ul>
+        <div class="board-space">
+          <div id="word-board" class="word-board" role="group" aria-label="Word search letters"></div>
+        </div>
+        <div class="word-bank">
+          <h2 class="word-list-title">Words to find</h2>
+          <ul id="word-list" class="word-list" aria-label="Words to find"></ul>
+        </div>
       </div>
       <div class="round-footer">
         <span id="status" role="status"></span>
-        <button type="button" class="small-button hint" id="hint">Hint</button>
-      </div>
-      <div class="round-exit">
         <button id="round-skip" type="button" class="small-button">Skip bonus round</button>
+        <button type="button" class="small-button hint" id="hint">Hint</button>
       </div>
     </section>
 
