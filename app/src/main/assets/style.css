@@ -2292,30 +2292,22 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
-.settings-heading-actions { display: flex; align-items: center; gap: 5px; }
-#settings-practice button { color: inherit; font: 800 16px/1 var(--heading); }
-#settings-dialog .dialog-heading:has(#settings-practice:not([hidden])) h2 {
-  font-size: clamp(24px, 8.5vw, 38px);
+.settings-heading-actions { display: flex; align-items: center; gap: 6px; }
+#settings-dialog #settings-practice button {
+  min-width: 34px;
+  min-height: 34px;
+  border-radius: 9px;
+  color: inherit;
+  font: 800 15px/1 var(--heading);
 }
+#settings-dialog .dialog-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 7px; }
+#settings-dialog .dialog-heading h2 { font-size: clamp(23px, 8vw, 39px); }
+#settings-unmute { grid-column: 2; }
+#settings-dialog .dialog-heading > .settings-heading-actions { grid-column: 3; grid-row: 1; }
 @media (max-width: 410px) {
-  #settings-dialog .dialog-heading:has(#settings-practice:not([hidden])) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  #settings-dialog .dialog-heading:has(#settings-practice:not([hidden])) #settings-unmute {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    margin: 0;
-  }
-}
-@media (max-width: 340px) {
-  .settings-heading-actions { grid-column: 2; grid-row: 1; gap: 4px; }
-}
-@media (max-width: 320px) {
-  #settings-dialog .dialog-heading:has(#settings-practice:not([hidden])) { gap: 5px; }
-  #settings-dialog .dialog-heading:has(#settings-practice:not([hidden])) h2 {
-    font-size: clamp(18px, 7vw, 24px);
-  }
+  #settings-dialog .dialog-heading { grid-template-columns: minmax(0, 1fr) auto; }
+  #settings-dialog .dialog-heading > .settings-heading-actions { grid-column: 2; }
+  #settings-unmute { grid-column: 1 / -1; grid-row: 2; margin: 0; }
 }
 
 #practice-reset-dialog { width: min(90%, 410px); }

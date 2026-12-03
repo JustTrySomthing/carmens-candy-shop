@@ -283,6 +283,7 @@ function renderWordGrid(saved) {
     const name=document.createElement('span');
     name.className = 'word-name';
     name.textContent = word;
+    item.style.setProperty('--word-length',word.length);
     item.append(name);
     item.style.setProperty('--ink',trailColors[index]);
     return item;
@@ -441,8 +442,9 @@ function resetWords(saved) {
   wordClue = saved?.wordClue?.slice(0, 1) ?? [];
   misses = saved?.misses ?? 0;
   wordHints = saved?.wordHints ?? 0;
-  byId('rule-finish').textContent = practice ? 'Puzzle ' + formatLevel(practiceWordIndex + 1) : completionBoosters + ' boosters for finishing';
-  byId('rule-clean').textContent = practice ? '' : cleanSolveBoosters + ' with no hints and up to 2 misses';
+  byId('rule-finish').textContent = completionBoosters + ' boosters for finishing';
+  byId('rule-clean').textContent = cleanSolveBoosters + ' with no hints and up to 2 misses';
+  byId('practice-puzzle-number').textContent = practice ? 'Practice · Puzzle ' + formatLevel(practiceWordIndex + 1) : '';
   progress.replaceChildren(...words.map((_,index)=>{
     const pip = document.createElement('span');
     if (index<found.size) pip.className = 'filled';
@@ -757,7 +759,11 @@ function openMilestone({number,totalLevels,round,quiet = false,history = [],prac
     for (const id of ['reward-amount-line','reward-instruction','booster-choices','campaign-reward-footer']) byId(id).hidden = true;
     byId('round-skip').textContent = 'Exit practice';
     byId('practice-finish').hidden = false;
-    byId('round-reset-practice').hidden = false;
+    document.documentElement.setAttribute('data-practice','');
+    byId('campaign-rules').setAttribute('aria-hidden','true');
+    byId('practice-puzzle-number').hidden = false;
+    byId('reward-practice-gear').hidden = false;
+    byId('restart').setAttribute('aria-label','Practice options');
     play();
     return;
   }
@@ -773,29 +779,32 @@ function openMilestone({number,totalLevels,round,quiet = false,history = [],prac
 byId('start').addEventListener('click',()=>play());
 byId('skip').addEventListener('click',()=>host.complete(null));
 const practiceExit = byId('practice-exit-dialog');
+const practiceOptions = byId('practice-options-dialog');
 const practiceHost = window.parent.CarmenBonusPractice;
 byId('round-skip').addEventListener('click',()=>{
   if (practice) practiceExit.showModal();
   else host.complete(null);
 });
-for (const id of ['round-reset-practice','reward-reset-practice']) {
-  byId(id).addEventListener('click',()=>practiceHost.reset());
-}
+byId('reward-practice-gear').addEventListener('click',()=>practiceOptions.showModal());
+byId('practice-reset').addEventListener('click',()=>practiceHost.reset());
 byId('practice-next').addEventListener('click',()=>practiceHost.next());
-byId('practice-exit').addEventListener('click',()=>practiceHost.exit());
+byId('practice-exit').addEventListener('click',()=>{
+  practiceOptions.close();
+  practiceExit.showModal();
+});
 byId('practice-confirm-exit').addEventListener('click',()=>practiceHost.exit());
 window.bonusPracticeBack = () => {
-  if (practiceExit.open) practiceExit.close();
+  if (practiceOptions.open) practiceOptions.close();
+  else if (practiceExit.open) practiceExit.close();
   else if (!byId('round').hidden) practiceExit.showModal();
   else return false;
   return true;
 };
-function replayPuzzle() {
+byId('practice-replay').addEventListener('click',()=>{
+  practiceOptions.close();
   play({grid,words});
-}
-
-byId('practice-replay').addEventListener('click',replayPuzzle);
-byId('restart').addEventListener('click',()=>practice ? replayPuzzle() : play());
+});
+byId('restart').addEventListener('click',()=>practice ? practiceOptions.showModal() : play());
 byId('hint').addEventListener('click',hintWord);
 byId('bank').addEventListener('click',()=>{
   if (!results || results.claimed || selections.length!==results.earned) return;

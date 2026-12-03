@@ -433,7 +433,7 @@ function showPauseDialog(action){
   const restart=action==='restart';
   const skip=action==='skip';
   const exit=practice?'Exit practice':'Skip bonus round';
-  $('pause-title').textContent=restart?'Restart this recipe?':skip?(practice?'Exit Candy Catch?':'Skip this bonus round?'):(practice?'Practice paused':'Bonus round paused');
+  $('pause-title').textContent=restart?'Restart this recipe?':skip?(practice?'Exit Candy Catch?':'Skip this bonus round?'):(practice?'Practice options':'Bonus round paused');
   $('pause-copy').textContent=restart?'Your catches will reset. You’ll make the same recipe.'
     :skip?(practice?'You’ll return to Settings.':'You’ll lose your progress in this round and continue without a bonus reward.'):'';
   $('pause-copy').hidden=!action;
@@ -441,7 +441,7 @@ function showPauseDialog(action){
   $('confirm-option').hidden=!action;
   $('confirm-option').value=restart?'confirm-restart':'confirm-skip';
   $('confirm-option').textContent=restart?'Restart recipe':exit;
-  $('pause-resume').textContent=action?'Keep playing':'Resume';
+  $('pause-resume').textContent=action?'Keep playing':phase==='paused'?'Resume':'Back';
   if(pauseDialog.open) $('pause-resume').focus();
   else pauseDialog.showModal();
 }
@@ -597,14 +597,8 @@ window.candyCatchBack=()=>{
 };
 
 window.bonusPracticeBack=window.candyCatchBack;
-for(const id of ['welcome-reset-practice','pause-reset-practice','result-reset-practice']){
-  const button=$(id);
-  if(practice) button.hidden=false;
-  button.addEventListener('click',()=>practiceHost.reset());
-}
+$('pause-reset-practice').addEventListener('click',()=>practiceHost.reset());
 $('practice-next').addEventListener('click',()=>practiceHost.next());
-$('practice-retry').addEventListener('click',showRecipeBrief);
-$('practice-exit').addEventListener('click',leaveBonus);
 $('start').addEventListener('click',showRecipeBrief);
 $('brief-back').addEventListener('click',()=>recipeDialog.close());
 $('brief-start').addEventListener('click',()=>{
@@ -624,7 +618,15 @@ if(roundInfo.result!==undefined){
 }else{
   welcome();
   if(practice){
+    document.documentElement.setAttribute('data-practice','');
     $('reward-teaser').textContent='Practice';
+    $('pause').setAttribute('aria-label','Practice options');
+    $('pause-restart').textContent='Replay recipe';
+    $('pause-reset-practice').hidden=false;
+    for(const id of ['welcome-practice-gear','result-practice-gear']){
+      $(id).hidden=false;
+      $(id).addEventListener('click',()=>showPauseDialog());
+    }
     for(const id of ['skip','quit','pause-skip']) $(id).textContent='Exit practice';
     showRecipeBrief();
   }
