@@ -13,6 +13,7 @@ const feedback = (() => {
   let tunePromise;
   let musicGain;
   let output;
+  const outputVolume = .76;
   let recentPulse = -Infinity;
 
   function motion() {
@@ -52,7 +53,7 @@ const feedback = (() => {
       if (!context) {
         context = new Audio();
         output = context.createGain();
-        output.gain.value = .76;
+        output.gain.value = outputVolume;
         output.connect(context.destination);
       }
       if (context.state === 'suspended') context.resume().catch(() => {});
@@ -114,6 +115,7 @@ const feedback = (() => {
 
   function update(options) {
     settings = options;
+    if (output) output.gain.setValueAtTime(options.muted ? 0 : outputVolume, context.currentTime);
     document.documentElement.toggleAttribute('data-quiet-motion', options.quietMotion);
     syncMusic();
   }

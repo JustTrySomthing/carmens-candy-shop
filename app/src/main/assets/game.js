@@ -380,7 +380,7 @@ function finishCoach() {
 }
 
 function showSettings() {
-  $('setting-sound').checked = !save.muted;
+  renderSoundControls();
   $('setting-music').checked = save.music;
   $('setting-haptics').checked = save.haptics;
   $('setting-motion').checked = save.quietMotion;
@@ -404,7 +404,16 @@ function confirmReplay(index) {
   replayDialog.showModal();
 }
 
+function renderSoundControls() {
+  const button = $('sound-button');
+  button.setAttribute('aria-pressed', String(save.muted));
+  button.title = save.muted ? 'Unmute game audio' : 'Mute game audio';
+  button.querySelector('use').setAttribute('href', save.muted ? '#i-mute' : '#i-sound');
+  $('setting-sound').checked = !save.muted;
+}
+
 function applyOptions() {
+  renderSoundControls();
   feedback.update(save);
   feedback.unlock();
   writeSave();
@@ -1204,6 +1213,10 @@ for (const type of boosterTypes) {
 }
 
 $('settings-button').addEventListener('click', showSettings);
+$('sound-button').addEventListener('click', () => {
+  save.muted = !save.muted;
+  applyOptions();
+});
 $('restart-level').addEventListener('click', () => confirmReplay(levelIndex));
 $('play-level-one').addEventListener('click', () => confirmReplay(0));
 replayDialog.addEventListener('close', () => {
@@ -1325,6 +1338,7 @@ if (window.CarmenUpdates) {
   window.CarmenUpdates.refresh();
 }
 
+renderSoundControls();
 feedback.update(save);
 delete save.activeRound;
 delete save.rounds;
