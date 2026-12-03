@@ -221,7 +221,7 @@ function stopRound(){
   sparks=[];
   waves=[];
   layer.replaceChildren();
-  for(const flight of document.querySelectorAll('.ingredient-flight')) flight.remove();
+  for(const flight of document.querySelectorAll('.ingredient-flight,.miss-pip')) flight.remove();
   if(arena.width) context.clearRect(0,0,arena.width,arena.height);
 }
 
@@ -288,8 +288,19 @@ function missedIngredient(item){
   updateRecipe();
   const {shortLabel}=rules.ingredients[item.ingredient];
   setFeedback('Missed '+shortLabel+' · +1');
+  if(motion.matches) return;
   const {card}=goalCells.get(item.ingredient);
-  if(!motion.matches) card.animate([{filter:'brightness(1.35)'},{filter:'brightness(1)'}],{duration:330});
+  card.animate([{filter:'brightness(1.35)'},{filter:'brightness(1)'}],{duration:330});
+  const pip=make('span','miss-pip','+1');
+  pip.setAttribute('aria-hidden','true');
+  card.append(pip);
+  const float=pip.animate([
+    {opacity:0,transform:'translateY(3px) scale(.75)'},
+    {opacity:1,transform:'translateY(-3px) scale(1)',offset:.23},
+    {opacity:1,transform:'translateY(-7px) scale(1)',offset:.61},
+    {opacity:0,transform:'translateY(-13px) scale(.95)'}
+  ],{duration:620,easing:'cubic-bezier(.2,.65,.3,1)'});
+  float.finished.then(()=>pip.remove(),()=>pip.remove());
 }
 
 function impact(item,type){

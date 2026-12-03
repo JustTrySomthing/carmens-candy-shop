@@ -43,7 +43,7 @@ h1[tabindex]:focus{outline:none}
 .recipe-heading h1{font-size:clamp(20px,6.1vw,31px);color:#ffdfad;line-height:1.05;text-wrap:balance}
 .round-actions{display:flex;gap:5px}
 .ingredients{display:grid;grid-template-columns:repeat(var(--ingredient-count,3),minmax(0,1fr));gap:5px;list-style:none;padding:0}
-.ingredient{min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:center;justify-items:center;column-gap:2px;row-gap:1px;padding:4px 4px 5px;border:1px solid #e7bfdb68;border-radius:10px;background:linear-gradient(160deg,#815477,#4b2d54);box-shadow:inset 0 1px #ffe9e625;color:#fff4e5}
+.ingredient{position:relative;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:center;justify-items:center;column-gap:2px;row-gap:1px;padding:4px 4px 5px;border:1px solid #e7bfdb68;border-radius:10px;background:linear-gradient(160deg,#815477,#4b2d54);box-shadow:inset 0 1px #ffe9e625;color:#fff4e5}
 .ingredient img{width:min(100%,37px);height:34px;object-fit:contain;filter:drop-shadow(0 2px 2px #28182d)}
 .ingredient strong{font:800 clamp(16px,4.7vw,23px)/1 var(--display);font-variant-numeric:tabular-nums;min-width:1ch}
 .ingredient span{width:100%;grid-column:1/-1;text-align:center;font-weight:700;font-size:clamp(10px,2.9vw,12px);line-height:1.05}
@@ -52,6 +52,12 @@ h1[tabindex]:focus{outline:none}
 .ingredient.is-extra strong{color:#ffb4bd}
 .ingredient.is-over-target{color:#fff0ba;border-color:#ffd97c;background:linear-gradient(155deg,#8d633f,#5f3e42)}
 .ingredient.is-over-target strong{color:#ffe394}
+.ingredient .miss-pip{
+  position:absolute;z-index:1;inset-inline-end:2px;top:0;width:max-content;
+  padding:2px 5px;border:1px solid #ffe19e;border-radius:999px;pointer-events:none;
+  background:#ffe6a9;color:#593343;box-shadow:0 2px 6px #31203766;
+  font:800 12px/1 var(--display);
+}
 .round-meter{display:grid;grid-template-columns:1fr 1fr auto;align-items:center;gap:3px;margin:8px 0 4px;color:#f1d9e8;font:800 clamp(11px,3.2vw,14px)/1 var(--display);font-variant-numeric:tabular-nums}
 #fault-count{text-align:center}
 #fault-count.is-error,#time.is-low{color:var(--danger)}
