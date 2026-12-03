@@ -109,9 +109,9 @@ const feedback = (() => {
     window.CarmenTouch.pulse(kind);
   }
 
-  function animate(node, frames, duration, easing = 'ease-out') {
+  function animate(node, frames, duration, easing = 'ease-out', delay = 0) {
     if (!motion() || !node.animate) return Promise.resolve();
-    return node.animate(frames, { duration, easing }).finished.catch(() => {});
+    return node.animate(frames, { duration, easing, delay, fill: delay ? 'backwards' : 'none' }).finished.catch(() => {});
   }
 
   let effectCanvas;
@@ -306,7 +306,7 @@ const feedback = (() => {
   }
 
   function drawBurst(burst, elapsed) {
-    const { hits, paths, particles, beams, pitch, cx, cy, style, power, rocket, secondary } = burst;
+    const { hits, paths, particles, beams, pitch, cx, cy, style, power, rocket, secondary, spectacle } = burst;
     const hitTime = elapsed - (rocket ? launchWindup : power ? 145 : 0);
     if (elapsed < 1040) beams.forEach(beam => drawBeam(beam, elapsed, beams.length > 3 ? 4 : 8));
     drawSugarTrails(paths, elapsed);
@@ -321,6 +321,25 @@ const feedback = (() => {
       brush.globalAlpha = .8 * (1 - hit) ** 2;
       brush.fillStyle = glow;
       brush.fillRect(x - radius, y - radius, 2 * radius, 2 * radius);
+    }
+
+    if (spectacle && elapsed > 105 && elapsed < 850) {
+      const t = (elapsed - 105) / 745;
+      const rayLength = Math.hypot(width, height) * (.15 + t * .85);
+      brush.globalAlpha = .48 * (1 - t) ** 1.6;
+      brush.lineWidth = 1 + 2 * (1 - t);
+      for (let ray = 0; ray < 14; ray++) {
+        const angle = ray * Math.PI / 7 + t * .48;
+        const x = Math.cos(angle);
+        const y = Math.sin(angle);
+        const inner = rayLength * .42;
+        const outer = rayLength * (.73 + (ray % 3) * .135);
+        brush.strokeStyle = ray % 2 ? '#ffb8e5' : '#ffe7a7';
+        brush.beginPath();
+        brush.moveTo(cx + x * inner, cy + y * inner);
+        brush.lineTo(cx + x * outer, cy + y * outer);
+        brush.stroke();
+      }
     }
 
     if (power && hitTime >= 0 && hitTime < 510) {
@@ -408,9 +427,9 @@ const feedback = (() => {
 
   function clearEffects(cleared, pieces, cells, details) {
     if (!motion() || !cleared.size) return new Map();
-    const { power, effect, origin, creations, rocket } = details;
+    const { power, spectacle, effect, origin, creations, rocket } = details;
     const layer = document.getElementById('board-effects');
-    layer.querySelector('.combo-caption')?.remove();
+    layer.querySelector('.mega-banner')?.remove();
     const box = layer.getBoundingClientRect();
     if (!box.width || !box.height) return new Map();
     const first = cells[0].getBoundingClientRect();
@@ -468,8 +487,9 @@ const feedback = (() => {
       const bombTime = Math.min(...bombs.map(bomb =>
         172 + Math.hypot(point.x - bomb.x, point.y - bomb.y) / pitch * 68));
       const prismTime = 300 + Math.min(223, distance * 32);
+      const burstTime = 236 + Math.min(320, distance * 46);
       const timing = effect === 'hammer' ? 212 : effect === 'paint' ? 224
-        : Math.min(beamTime, bombTime, prism ? prismTime : Infinity);
+        : Math.min(beamTime, bombTime, prism ? prismTime : Infinity, spectacle ? burstTime : Infinity);
       impact.set(index, Math.round(Number.isFinite(timing)
         ? timing : (power ? 115 : 0) + Math.min(78, distance * 25)));
     }
@@ -485,16 +505,16 @@ const feedback = (() => {
         : power && !beams.length ? { tint: '#ffe4b8', reach: 1.65, rays: false } : null;
 
       // Cap the draw work while sampling across the whole board.
-      const visibleHits = Math.min(all.length, 22);
+      const visibleHits = Math.min(all.length, spectacle ? 29 : 22);
       for (let i = 0; i < visibleHits; i++) {
         const index = all[Math.floor(i * all.length / visibleHits)];
         const { x, y } = position(index);
         const tint = palette[details.color || pieces[index].color] || '#ffecc0';
         const delay = impact.get(index);
         hits.push({ x, y, tint, delay });
-        if (prism && i % (visibleHits > 12 ? 2 : 1) === 0 && delay >= 300) {
+        if ((prism || spectacle) && i % (visibleHits > 12 ? 2 : 1) === 0 && delay >= (spectacle ? 230 : 300)) {
           const spectrum = ['#ff92b5', '#ffd882', '#91edc3', '#9bddff', '#e2aaff'];
-          paths.push({ cx, cy, x, y, delay, tint: rainbow ? spectrum[i % spectrum.length] : '#ffd363',
+          paths.push({ cx, cy, x, y, delay, tint: rainbow || spectacle ? spectrum[i % spectrum.length] : '#ffd363',
             bend: i % 2 ? .25 : -.25 });
         }
         const sparkCount = all.length <= 2 && power ? 13 : power ? 4 : 3;
@@ -511,7 +531,7 @@ const feedback = (() => {
       }
       bursts = [...bursts.slice(-1), {
         start: performance.now(), hits, paths, particles, beams: beams.slice(0, 8),
-        pitch, cx, cy, style, power, rocket,
+        pitch, cx, cy, style, power, rocket, spectacle,
         secondary: bombs.filter(bomb => bomb.x !== cx || bomb.y !== cy).slice(0, 2)
       }];
       if (!effectFrame) effectFrame = requestAnimationFrame(paintEffects);
@@ -525,63 +545,130 @@ const feedback = (() => {
     return impact;
   }
 
-  function collectGoals(collections, targets) {
-    if (!motion() || !collections.size) return;
+  function collectGoals(collections, cells, targets, hits, onArrival) {
     const layer = document.getElementById('order-effects');
-    const tokens = [];
-    for (const [goal, tile] of collections) {
-      const target = targets.querySelector('[data-goal="' + goal + '"]')?.firstElementChild;
+    const flights = [];
+    for (const [goal, indices] of collections) {
+      const target = targets.querySelector('[data-goal="' + goal + '"]');
       if (!target) continue;
-      const from = tile.getBoundingClientRect();
-      const to = target.getBoundingClientRect();
+      if (!motion()) {
+        onArrival(target, goal, indices.length);
+        continue;
+      }
+      const icon = target.firstElementChild;
+      const destination = icon.getBoundingClientRect();
+      const steps = Math.min(4, indices.length);
+      const ordered = [...indices].sort((a, b) => (hits.get(a) || 0) - (hits.get(b) || 0));
+      for (let step = 0; step < steps; step++) {
+        const start = Math.floor(step * ordered.length / steps);
+        const end = Math.floor((step + 1) * ordered.length / steps);
+        const index = ordered[start];
+        const from = cells[index].getBoundingClientRect();
+        const x = from.left + from.width / 2;
+        const y = from.top + from.height / 2;
+        const dx = destination.left + destination.width / 2 - x;
+        const dy = destination.top + destination.height / 2 - y;
+        const token = document.createElement('span');
+        token.className = 'order-flight';
+        token.append(icon.cloneNode(true));
+        token.style.left = x + 'px';
+        token.style.top = y + 'px';
+        token.style.setProperty('--flight-angle', (Math.atan2(dy, dx) + Math.PI / 2) + 'rad');
+        flights.push({ target, goal, count: end - start, token, dx, dy, wait: (hits.get(index) || 0) + 62 + step * 27 });
+      }
+    }
+    layer.append(...flights.map(({ token }) => token));
+    return Promise.all(flights.map(({ target, goal, count, token, dx, dy, wait }) => animate(token, [
+      { translate: '-50% -50%', scale: .62, opacity: 0, offset: 0 },
+      { translate: 'calc(-50% + ' + (dx * .23 + 15) + 'px) calc(-50% + ' + (dy * .19 + 14) + 'px)', scale: 1.1, opacity: 1, offset: .24 },
+      { translate: 'calc(-50% + ' + (dx * .73 + 14) + 'px) calc(-50% + ' + (dy * .73 - 9) + 'px)', scale: .82, opacity: .96, offset: .68 },
+      { translate: 'calc(-50% + ' + dx + 'px) calc(-50% + ' + dy + 'px)', scale: .14, opacity: .12, offset: 1 }
+    ], 385, 'cubic-bezier(.42,.12,.66,.98)', wait).then(() => {
+      token.remove();
+      onArrival(target, goal, count);
+    })));
+  }
+
+  function dropDebris(debris, cells, hits, spectacle) {
+    if (!motion() || !debris.length) return;
+    const layer = document.getElementById('order-effects');
+    const fragments = [];
+    const tiles = Math.min(debris.length, spectacle ? 17 : 13);
+    for (let i = 0; i < tiles; i++) {
+      const { index, color } = debris[Math.floor(i * debris.length / tiles)];
+      const from = cells[index].getBoundingClientRect();
       const x = from.left + from.width / 2;
       const y = from.top + from.height / 2;
-      const dx = to.left + to.width / 2 - x;
-      const dy = to.top + to.height / 2 - y;
-      const token = document.createElement('span');
-      token.className = 'order-flight';
-      token.append(target.cloneNode(true));
-      token.style.left = x + 'px';
-      token.style.top = y + 'px';
-      tokens.push({ token, dx, dy });
+      for (let side = -1; side <= 1; side += 2) {
+        const chip = document.createElement('i');
+        chip.className = 'candy-fragment';
+        chip.style.left = x + 'px';
+        chip.style.top = y + 'px';
+        chip.style.setProperty('--shard', palette[color] || '#ffecc0');
+        chip.style.width = Math.max(4, from.width * (.13 + (i % 3) * .035)) + 'px';
+        const dx = side * from.width * (.55 + i % 4 * .21);
+        const dy = Math.max(35, innerHeight - y + 25);
+        fragments.push({ chip, dx, dy, wait: (hits.get(index) || 0) + 28, spin: side * (190 + i * 23) });
+      }
     }
-    layer.append(...tokens.map(({ token }) => token));
-    for (const { token, dx, dy } of tokens) {
-      animate(token, [
-        { transform: 'translate(-50%, -50%) scale(.67)', opacity: .92 },
-        { transform: 'translate(calc(-50% + ' + (dx * .32 + 13) + 'px), calc(-50% + ' + (dy * .31 - 12) + 'px)) scale(1.12)', offset: .36 },
-        { transform: 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px)) scale(.55)', opacity: .16 }
-      ], 345, 'cubic-bezier(.37,.36,.24,1)').then(() => token.remove());
+    // Don't accumulate presentation particles during fast clears.
+    const present = [...layer.querySelectorAll('.candy-fragment')];
+    for (const old of present.slice(0, Math.max(0, present.length + fragments.length - 44))) old.remove();
+    layer.append(...fragments.map(({ chip }) => chip));
+    for (const { chip, dx, dy, wait, spin } of fragments) {
+      animate(chip, [
+        { transform: 'translate(-50%, -50%) rotate(0deg) scale(.6)', opacity: 0 },
+        { transform: 'translate(' + dx + 'px,-21px) rotate(' + spin * .43 + 'deg) scale(1.1)', opacity: .98, offset: .27, easing: 'ease-in' },
+        { transform: 'translate(' + dx * 1.75 + 'px,' + dy + 'px) rotate(' + spin + 'deg) scale(.55)', opacity: .12 }
+      ], 510 + Math.min(300, dy * .6), 'linear', wait).then(() => chip.remove());
     }
   }
 
-  function announce(caption, points = 0) {
-    if (motion()) showCaption(document.getElementById('board-effects'), caption, points);
+  function scoreTick(points, meter) {
+    if (!motion()) return;
+    const layer = document.getElementById('order-effects');
+    layer.querySelector('.score-tick')?.remove();
+    const tag = document.createElement('span');
+    const box = meter.getBoundingClientRect();
+    tag.className = 'score-tick';
+    tag.textContent = '+' + points.toLocaleString('en-US');
+    tag.style.left = box.left + box.width / 2 + 'px';
+    tag.style.top = box.bottom + 2 + 'px';
+    layer.append(tag);
+    animate(tag, [
+      { translate: '-50% 3px', opacity: 0 },
+      { translate: '-50% 0', opacity: 1, offset: .22 },
+      { translate: '-50% -12px', opacity: 0 }
+    ], 550).then(() => tag.remove());
   }
 
-  function showCaption(layer, caption, points = 0) {
-    layer.querySelector('.combo-caption')?.remove();
+  function announce(caption, points) {
+    if (!motion()) return;
+    const layer = document.getElementById('board-effects');
+    layer.querySelector('.mega-banner')?.remove();
     const callout = document.createElement('span');
-    callout.className = 'combo-caption' + (caption ? '' : ' score-only');
-    if (caption) {
-      const title = document.createElement('span');
-      title.textContent = caption;
-      callout.append(title);
+    callout.className = 'mega-banner';
+    const title = document.createElement('span');
+    title.className = 'mega-title';
+    for (const [index, word] of caption.split(' ').entries()) {
+      if (index) title.append(' ');
+      const part = document.createElement('span');
+      part.style.setProperty('--word-wait', (index * 53) + 'ms');
+      part.textContent = word;
+      title.append(part);
     }
-    if (points) {
-      const score = document.createElement('strong');
-      score.className = 'score-float';
-      score.textContent = '+' + points.toLocaleString('en-US');
-      callout.append(score);
-    }
+    const score = document.createElement('strong');
+    score.className = 'score-float';
+    score.textContent = '+' + points.toLocaleString('en-US');
+    callout.append(title, score);
     layer.append(callout);
-    setTimeout(() => callout.remove(), 1480);
+    setTimeout(() => callout.remove(), 1440);
   }
 
   function shuffleEffects() {
     if (!motion()) return;
     const layer = document.getElementById('board-effects');
-    layer.querySelector('.combo-caption')?.remove();
+    layer.querySelector('.mega-banner')?.remove();
     const swirl = document.createElement('i');
     swirl.className = 'shuffle-swish';
     layer.append(swirl);
@@ -608,5 +695,5 @@ const feedback = (() => {
     syncMusic();
   });
 
-  return { update, motion, unlock, chime, clearSound, haptic, animate, resetEffects, announce, collectGoals, clearEffects, shuffleEffects, celebrate };
+  return { update, motion, unlock, chime, clearSound, haptic, animate, resetEffects, announce, scoreTick, collectGoals, dropDebris, clearEffects, shuffleEffects, celebrate };
 })();

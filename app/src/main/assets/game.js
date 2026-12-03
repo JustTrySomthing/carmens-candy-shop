@@ -159,7 +159,7 @@ function renderMoves() {
   moveText.parentElement.classList.toggle('low', state.moves <= 4);
 }
 
-function renderHUD() {
+function renderHUD(inFlight = new Map()) {
   renderMoves();
   const score = $('score');
   const points = state.score.toLocaleString('en-US');
@@ -181,22 +181,29 @@ function renderHUD() {
       target.append(icon, document.createElement('span'));
       targets.append(target);
     }
-    const previous = target.dataset.amount;
-    if (previous === String(remaining)) continue;
-    const summary = labels[color] + (remaining ? ': ' + remaining + ' left' : ': complete');
-    target.setAttribute('aria-label', summary);
-    target.title = summary;
-    target.dataset.amount = remaining;
-    target.classList.toggle('complete', remaining === 0);
-    target.style.setProperty('--filled', Math.min(1, 1 - remaining / level.goal[color]));
-    target.lastElementChild.textContent = remaining ? remaining.toLocaleString('en-US') : '✓';
-    if (previous !== undefined && remaining < Number(previous)) {
-      feedback.animate(target, [
-        { transform: 'scale(1)' }, { transform: 'scale(1.14)', offset: .42 }, { transform: 'scale(1)' }
-      ], 205);
-    }
+    if (!inFlight.has(color)) updateGoalCounter(target, color, remaining);
   }
   renderControls();
+}
+
+function updateGoalCounter(target, color, remaining) {
+  const previous = target.dataset.amount;
+  if (previous === String(remaining)) return;
+  const summary = labels[color] + (remaining ? ': ' + remaining + ' left' : ': complete');
+  target.setAttribute('aria-label', summary);
+  target.title = summary;
+  target.dataset.amount = remaining;
+  target.classList.toggle('complete', remaining === 0);
+  target.style.setProperty('--filled', Math.min(1, 1 - remaining / level.goal[color]));
+  target.lastElementChild.textContent = remaining ? remaining.toLocaleString('en-US') : '✓';
+  if (previous !== undefined && remaining < Number(previous)) {
+    feedback.animate(target, [
+      { transform: 'scale(1)' }, { transform: 'scale(1.16)', offset: .31 }, { transform: 'scale(1)' }
+    ], 220);
+    if (remaining === 0) feedback.animate($('order-host'), [
+      { transform: 'scale(1)' }, { transform: 'scale(1.12)', offset: .44 }, { transform: 'scale(1)' }
+    ], 370, 'ease-out');
+  }
 }
 
 function canUse(type) {
@@ -397,6 +404,26 @@ function surpriseCandy() {
   };
 }
 
+function planCollections(cleared, creations) {
+  const remaining = { ...state.goal };
+  const goals = new Map();
+  const debris = [];
+  const add = (goal, index) => {
+    remaining[goal]--;
+    if (!goals.has(goal)) goals.set(goal, []);
+    goals.get(goal).push(index);
+  };
+  for (const index of cleared) {
+    const piece = state.board[index];
+    const created = creations.has(index);
+    const ordered = !created && piece.special !== 'rainbow' && remaining[piece.color] > 0;
+    if (ordered) add(piece.color, index);
+    else if (!created) debris.push({ index, color: piece.color });
+    if (state.frost.includes(index)) add('frost', index);
+  }
+  return { remaining, goals, debris };
+}
+
 async function resolve(plan, bonus = null) {
   const cleared = engine.expand(state.board, plan);
   const special = [...cleared].find(i => !plan.creations.has(i) && state.board[i].special);
@@ -404,7 +431,9 @@ async function resolve(plan, bonus = null) {
   const activation = special === undefined ? '' : {
     row: 'Soda Rocket launch', column: 'Soda Rocket launch', burst: 'Bonbon Bomb blast', rainbow: 'Rainbow rush'
   }[state.board[special].special];
+  const spectacle = cleared.size >= 24 || (Boolean(plan.combo) && cleared.size >= 20);
   const power = Boolean(plan.combo || plan.effect || activation) || cleared.size >= 10;
+  const collection = planCollections(cleared, plan.creations);
   const caption = plan.combo || (plan.effect && { hammer: 'Hammer smash', star: 'Sugar Star' }[plan.effect])
     || activation || (creation ? specials[creation.special] + ' made!' : '');
   const points = cleared.size * 60 + plan.creations.size * 120 + (plan.combo ? 160 : 0);
@@ -416,46 +445,44 @@ async function resolve(plan, bonus = null) {
   const types = new Set([...cleared].filter(i => !plan.creations.has(i)).map(i => state.board[i].special));
   const rocket = types.has('row') || types.has('column') || Boolean(plan.beams?.length);
   const impacts = feedback.clearEffects(cleared, state.board, cells, {
-    power, effect: plan.effect, origin: plan.origin, creations: plan.creations, beams: plan.beams, rocket
+    power, spectacle, effect: plan.effect, origin: plan.origin, creations: plan.creations, beams: plan.beams, rocket
   });
+  const arrival = feedback.collectGoals(collection.goals, cells, $('targets'), impacts, (target, color, count) => {
+    updateGoalCounter(target, color, Math.max(collection.remaining[color], Number(target.dataset.amount) - count));
+  });
+  feedback.dropDebris(collection.debris, cells, impacts, spectacle);
   for (const i of cleared) {
     cells[i].style.setProperty('--hit-delay', (impacts.get(i) || 0) + 'ms');
     cells[i].classList.add('pop');
   }
   await delay(Math.max(0, ...impacts.values()) + 142);
-  if (!bonus) feedback.announce(caption, points);
+  if (spectacle) feedback.announce(caption || 'Sugar Storm', points);
+  else feedback.scoreTick(points, $('score'));
   if (caption) note(caption, true);
-  const collections = new Map();
   for (const i of cleared) {
-    const piece = state.board[i];
-    if (state.goal[piece.color] > 0 && piece.special !== 'rainbow' && !plan.creations.has(i)) {
-      state.goal[piece.color]--;
-      if (!collections.has(piece.color)) collections.set(piece.color, cells[i]);
-    }
     const frostIndex = state.frost.indexOf(i);
     if (frostIndex >= 0) {
       const extra = state.glaze.indexOf(i);
       if (extra >= 0) state.glaze.splice(extra, 1);
       else state.frost.splice(frostIndex, 1);
-      state.goal.frost--;
-      if (!collections.has('frost')) collections.set('frost', cells[i]);
     }
     state.board[i] = plan.creations.get(i) || null;
   }
-  if (collections.has('frost') && !save.tutorial.frost) {
+  state.goal = collection.remaining;
+  if (collection.goals.has('frost') && !save.tutorial.frost) {
     save.tutorial.frost = true;
     if (!caption) note();
   }
   state.score += points;
-  feedback.collectGoals(collections, $('targets'));
-  renderHUD();
+  renderHUD(collection.goals);
   const drops = engine.refill(state.board, level.colors, boardRandom(state), bonus);
-  await renderBoard(drops);
+  await Promise.all([renderBoard(drops), arrival]);
+  // The counter is authoritative even if a visual animation was skipped.
+  renderHUD();
   if (bonus) {
     const tile = cells[state.board.indexOf(bonus)];
     const message = 'Surprise ' + specials[bonus.special] + '!';
     note(message, true);
-    feedback.announce(message, points);
     feedback.animate(tile.firstElementChild, [
       { scale: 1 }, { scale: 1.27, offset: .36 }, { scale: 1 }
     ], 320, 'ease-out');
@@ -469,7 +496,7 @@ async function resolve(plan, bonus = null) {
   }
   writeSave();
   if (state.status !== 'active') {
-    await delay(power ? 690 : 300);
+    await delay(spectacle ? 690 : power ? 320 : 180);
     endTurn();
     showResult(true);
   } else endTurn();
@@ -532,7 +559,6 @@ async function useShuffle() {
   renderHUD();
   feedback.chime([392, 493.88, 587.33], .048);
   await reshuffle(true);
-  feedback.announce('Board shuffled');
   writeSave();
   endTurn();
 }
@@ -559,7 +585,6 @@ async function usePaint(index) {
   ], 385, 'ease-out');
   writeSave();
   await delay(180);
-  feedback.announce('Candy Paint');
   note('Candy painted. Tap its group!', true);
   endTurn();
 }
