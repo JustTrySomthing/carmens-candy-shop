@@ -156,9 +156,6 @@ h1, h2, p { margin: 0; }
   background: #fffafe;
 }
 .game-top { display: flex; min-height: 46px; align-items: center; justify-content: space-between; padding: 0 3px 9px 5px; }
-.score { display: flex; align-items: center; gap: 9px; }
-.score span { color: var(--muted); font-size: 10px; line-height: 1; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
-.score strong { font: 800 23px/.94 var(--heading); font-variant-numeric: tabular-nums; }
 .hint-button { min-height: 36px; padding: 0 10px; color: #74548a; }
 .hint-button .icon { width: 16px; height: 16px; }
 .hint-button:disabled { opacity: .55; }
@@ -391,8 +388,6 @@ dialog p { margin-top: 7px; color: var(--muted); font-size: 14px; line-height: 1
   .target .frost-glyph { width: 16px; height: 16px; line-height: 13px; }
   .game-card { padding: 7px; }
   .game-top { min-height: 39px; padding: 0 1px 5px 4px; }
-  .score { gap: 5px; }
-  .score strong { font-size: 19px; }
   .hint-button { min-height: 32px; }
   .board { gap: 2px; padding: 4px; border-radius: 11px; }
   .cell { border-radius: 7px; }
@@ -439,7 +434,6 @@ dialog p { margin-top: 7px; color: var(--muted); font-size: 14px; line-height: 1
 }
 .board-note.combo { color: #85409e; }
 .board.pop-mode .cell:not(.pop):hover .candy { filter: brightness(1.13); }
-.target .points-glyph { color: #8254ab; font-size: 16px; line-height: 1; }
 
 .event-card h3 { margin: 0; font: 800 18px/1.05 var(--heading); letter-spacing: -.032em; }
 
@@ -1119,13 +1113,6 @@ dialog::backdrop { background: #22152eb3; }
   text-shadow: 0 2px #9e3d5b, 0 3px 0 #4e1944, 0 0 13px #ffbd7f;
 }
 .mega-title span { display: inline-block; animation: mega-word .56s var(--word-wait) cubic-bezier(.17,.69,.23,1.19) both; }
-.mega-banner .score-float {
-  font: 800 clamp(13px, 4vw, 20px)/1 var(--heading);
-  color: #ffd88b;
-  font-variant-numeric: tabular-nums;
-  text-shadow: 0 2px 3px #321035;
-  animation: mega-word .46s .14s ease-out both;
-}
 @keyframes mega-word {
   from { opacity: 0; transform: translateY(10px) scale(.72) rotate(-6deg); }
   53% { opacity: 1; transform: translateY(-3px) scale(1.08) rotate(2deg); }
@@ -1270,6 +1257,10 @@ body {
 .carmen-lids { z-index: 1; }
 .carmen-arm-back { z-index: -1; }
 .carmen-arm-front { z-index: 2; }
+:root {
+  --level-plum: #624060;
+  --level-deep-plum: #3d2849;
+}
 .stage-counter {
   position: relative;
   z-index: 5;
@@ -1281,7 +1272,7 @@ body {
   border: 1px solid #dba987a8;
   border-radius: 14px;
   color: #fff2d9;
-  background: linear-gradient(142deg, #624060, #3d2849);
+  background: linear-gradient(142deg, var(--level-plum), var(--level-deep-plum));
   box-shadow: inset 0 1px #f9c99a40, 0 3px 7px #24132960;
   text-align: center;
 }
@@ -1365,7 +1356,6 @@ body {
 .target > span:last-child { min-inline-size: 2ch; text-align: center; }
 .target::after { height: 2px; background: #d3a5fa; }
 .target.complete { color: #cbffe2; background: #9aefc533; border-color: #c4ffe47a; }
-.target .points-glyph { color: #ffde9b; }
 .game-card {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
@@ -1376,35 +1366,51 @@ body {
 }
 .game-top {
   display: grid;
-  grid-template-columns: minmax(min-content, max-content) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 8px;
+  gap: clamp(7px, 3vw, 12px);
   min-height: 42px;
-  padding: 3px 5px 7px;
+  padding: 3px 6px 7px;
 }
-.score { display: grid; grid-column: 1; justify-items: start; gap: 3px; min-width: 0; }
-.score span { font-size: 10px; }
-.score strong { min-width: 0; font-size: clamp(18px, 5.2vw, 23px); line-height: 1.06; overflow-wrap: anywhere; }
-#streak-chip {
-  grid-column: 2;
-  justify-self: center;
-  max-width: 100%;
+.order-progress {
+  display: grid;
+  gap: 4px;
   min-width: 0;
-  text-align: center;
-  padding: 5px 7px;
-  border: 1px solid #e8bb7d65;
-  border-radius: 8px;
-  color: #4c2543;
-  background: #ffdfa7;
-  font-size: 10px;
-  font-weight: 800;
-  line-height: 1.12;
-  text-transform: uppercase;
-  text-wrap: balance;
-  overflow-wrap: anywhere;
+}
+.order-progress-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 5px;
+  color: #fff2d9;
+  font: 800 clamp(12px, 3.5vw, 15px)/1.12 var(--heading);
+}
+.order-progress-label strong {
+  color: #ffdcac;
+  font-variant-numeric: tabular-nums;
+}
+.order-progress-track {
+  height: 11px;
+  overflow: hidden;
+  border: 1px solid #e9bca852;
+  border-radius: 99px;
+  background: #23162d;
+  box-shadow: inset 0 2px 4px #140d1eba;
+}
+.order-progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(180deg, #d6a6c8, #99678f 36%, var(--level-plum) 76%, var(--level-deep-plum));
+  box-shadow: inset 0 1px #fbe0e1, inset 0 -1px #d6a6c87a;
+  transform: scaleX(var(--order-progress, 0));
+  transform-origin: left;
+  transition: transform 240ms cubic-bezier(.2,.75,.35,1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .order-progress-fill { transition: none; }
 }
 .game-card .hint-button {
-  grid-column: 3;
   justify-self: end;
   min-height: 32px;
   width: auto;
@@ -1713,14 +1719,6 @@ dialog {
   box-shadow: 0 0 4px currentColor;
 }
 .receipt-confetti .sugar-spark { width: 14px; height: 4px; inset: -2px auto auto -7px; }
-.score-tick {
-  position: absolute;
-  opacity: 0;
-  color: #fff0b9;
-  font: 800 12px/1 var(--heading);
-  text-shadow: 0 2px 5px #3b153c;
-  white-space: nowrap;
-}
 .order-flight .candy {
   width: 100%;
   height: 100%;
@@ -1907,13 +1905,11 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
 }
 .reward-stock { color: #f4d4a8; font-size: 11px; }
 .result-totals {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin: 0 0 clamp(10px, 2dvh, 15px);
+  width: min(100%, 160px);
+  margin: 0 auto clamp(10px, 2dvh, 15px);
 }
 .result-totals div {
-  padding: 7px 4px;
+  padding: 7px 12px;
   border: 1px solid #805578;
   border-radius: 11px;
   background: linear-gradient(155deg, #663653, #46233f);
@@ -2037,7 +2033,7 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
   color: #592e50;
   font-size: 12px;
 }
-#result-goals :is(.candy, .frost-glyph, .points-glyph) { flex: none; width: 19px; height: 19px; margin: 0; font-size: 16px; }
+#result-goals :is(.candy, .frost-glyph) { flex: none; width: 19px; height: 19px; margin: 0; font-size: 16px; }
 #result-goals strong { font-size: 15px; font-variant-numeric: tabular-nums; }
 #result-dialog #result-supply-balance { margin: 0 0 10px; color: #704166; font-size: 13px; font-weight: 750; }
 

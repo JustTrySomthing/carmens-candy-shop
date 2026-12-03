@@ -454,9 +454,8 @@ function saveRound() {
   host.saveRound?.({grid,words,found:[...found],wordClue,misses,wordHints,selections},wordHistory);
 }
 
-function gradeRound() {
-  return {clean:wordHints===0 && misses<=2,
-    score:Math.max(0,words.length*100-20*misses-75*wordHints)};
+function isCleanSolve() {
+  return wordHints === 0 && misses <= 2;
 }
 
 function submitWord(a,b) {
@@ -483,8 +482,7 @@ function submitWord(a,b) {
   paintWords();
   saveRound();
   if (found.size === words.length) {
-    const {clean,score} = gradeRound();
-    completeRound(clean,score);
+    completeRound(isCleanSolve());
   }
 }
 
@@ -607,7 +605,7 @@ function wireWordBoard() {
 
 wireWordBoard();
 
-function completeRound(clean,score) {
+function completeRound(clean) {
   byId('hint').disabled = true;
   byId('restart').disabled = true;
   byId('round-skip').disabled = true;
@@ -615,18 +613,18 @@ function completeRound(clean,score) {
   statusText.textContent = 'Every word found!';
   finishTimer = setTimeout(() => {
     finishTimer = undefined;
-    finish(clean,score);
+    finish(clean);
   }, quietMotion() ? 130 : 820);
 }
 
-function finish(clean,score) {
+function finish(clean) {
   const earned = clean ? cleanSolveBoosters : completionBoosters;
   results = { earned };
   byId('reward-amount').textContent = earned;
   byId('reward-title').textContent = clean ? 'Sweet sweep!' : 'Word search complete!';
   byId('reward-summary').textContent = clean
-    ? 'Clean solve! All eight words found · ' + score + ' points'
-    : 'All eight words found · ' + score + ' points';
+    ? 'Clean solve! All eight words found.'
+    : 'All eight words found.';
   byId('reward-instruction').textContent = 'Choose ' + earned + ' boosters' + (hasNextLevel() ? ' for Levels ' + nextRange() : '') + '.';
   byId('bank').textContent = 'Claim ' + earned + ' boosters';
   showPanel('reward');
@@ -753,8 +751,7 @@ function openMilestone({number,totalLevels,round,quiet = false,history = [],gree
   if (round) {
     play(round);
     if (found.size===words.length) {
-      const {clean,score} = gradeRound();
-      finish(clean,score);
+      finish(isCleanSolve());
     }
   }
 }

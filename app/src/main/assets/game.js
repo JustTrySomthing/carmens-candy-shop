@@ -16,7 +16,7 @@ const carmenMotion = createCarmenMotion($('stage-carmen'), () => canAct() && !to
 const moveText = $('moves');
 const labels = {
   berry: 'Berry candy', lemon: 'Lemon candy', mint: 'Mint candy',
-  violet: 'Grape candy', orange: 'Orange candy', blue: 'Blueberry candy', frost: 'Frosting layer', points: 'Points'
+  violet: 'Grape candy', orange: 'Orange candy', blue: 'Blueberry candy', frost: 'Frosting layer'
 };
 const specials = { row: 'Soda Rocket', column: 'Soda Rocket', burst: 'Bonbon Bomb', rainbow: 'Rainbow Drop' };
 const directions = { row: 'across the row', column: 'down the column' };
@@ -39,7 +39,7 @@ const newSave = () => ({
   current: 0, best: {}, attempts: {}, muted: false, streak: 0, supplies: 0,
   boosterStock: { hammer: 1, shuffle: 1, star: 1, paint: 1 }, boosterRewardProgress: 0, boosterPicks: 0, earlyStarChest: false,
   collected: {}, milestoneBoosters: {}, wordSearchHistory: [], winMessageHistory: {},
-  soundEffects: true, music: true, haptics: true, quietMotion: false, tutorial: { welcomePending: true }, bestScores: {}
+  soundEffects: true, music: true, haptics: true, quietMotion: false, tutorial: { welcomePending: true }
 });
 let save = newSave();
 try {
@@ -91,7 +91,7 @@ function candy(piece) {
 
 function storeSave(value) {
   try {
-    // Keep stars and scores without retaining finished boards.
+    // Keep earned stars without retaining finished boards.
     const current = String(value.current);
     for (const [index, attempt] of Object.entries(value.attempts)) {
       if (index !== current && attempt?.status === 'won' && value.best[index] &&
@@ -217,19 +217,16 @@ function renderMoves() {
 }
 
 function goalIcon(color) {
-  if (color !== 'frost' && color !== 'points') return candy({ color });
+  if (color !== 'frost') return candy({ color });
   const marker = document.createElement('span');
-  marker.className = color === 'frost' ? 'frost-glyph' : 'points-glyph';
-  marker.textContent = color === 'frost' ? '❄' : '✦';
+  marker.className = 'frost-glyph';
+  marker.textContent = '❄';
   marker.setAttribute('aria-hidden', 'true');
   return marker;
 }
 
 function renderHUD() {
   renderMoves();
-  const score = $('score');
-  const points = state.score.toLocaleString('en-US');
-  if (points !== score.textContent) score.textContent = points;
   const targets = $('targets');
   for (const [color, remaining] of Object.entries(state.goal)) {
     let target = targets.querySelector('[data-goal="' + color + '"]');
@@ -243,7 +240,26 @@ function renderHUD() {
     }
     if (!pendingGoals.has(color)) updateGoalCounter(target, color, remaining);
   }
+  renderOrderProgress();
   renderControls();
+}
+
+function renderOrderProgress() {
+  // Use the displayed counts so progress advances when the pieces land.
+  const goals = Object.entries(level.goal).filter(([, total]) => total > 0);
+  const targets = $('targets');
+  let completed = 0;
+  for (const [goal, total] of goals) {
+    const target = targets.querySelector('[data-goal="' + goal + '"]');
+    const remaining = Number(target?.dataset.amount ?? total);
+    completed += (total - Math.min(total, Math.max(0, remaining))) / total;
+  }
+  const percent = goals.length ? Math.floor(100 * completed / goals.length) : 100;
+  const meter = $('order-progress');
+  if (meter.getAttribute('aria-valuenow') === String(percent)) return;
+  meter.setAttribute('aria-valuenow', percent);
+  meter.style.setProperty('--order-progress', percent / 100);
+  $('order-progress-percent').textContent = percent + '%';
 }
 
 function updateGoalCounter(target, color, remaining) {
@@ -329,7 +345,6 @@ function makeAttempt(index, seed = Math.floor(Math.random() * 4294967296), strea
   const config = levels[index];
   const attempt = {
     seed,
-    score: 0,
     moves: config.moves,
     goal: { ...config.goal },
     frost: config.frost?.slice() || [],
@@ -376,8 +391,6 @@ function displayStage() {
   document.documentElement.dataset.district = $('stage').dataset.theme;
   $('level-value').textContent = formatNumber(levelIndex + 1);
   carmenMotion.reset();
-  $('streak-chip').hidden = save.streak === 0;
-  $('streak-chip').textContent = save.streak + ' win streak';
   note();
   feedback.resetEffects();
   pendingGoals.clear();
@@ -616,7 +629,6 @@ async function clearWave(plan, bonus, wave) {
   const caption = wave ? 'Sugar Cascade ×' + wave
     : plan.combo || (plan.effect && { hammer: 'Hammer smash', star: 'Sugar Star' }[plan.effect])
     || activation || (creation ? specials[creation.special] + ' made!' : '');
-  const points = cleared.size * (60 + 30 * wave) + plan.creations.size * 120 + (plan.combo ? 160 : 0);
   const sound = plan.combo || plan.effect ? 'combo' : special === undefined ? (creation ? 'made' : '')
     : { row: 'rocket', column: 'rocket', burst: 'bomb', rainbow: 'rainbow' }[state.board[special].special];
   if (wave) {
@@ -640,8 +652,7 @@ async function clearWave(plan, bonus, wave) {
   feedback.dropDebris(collection.debris, positions.origins, impacts, spectacle);
   await feedback.popTiles(cleared, cells, impacts);
   const cheer = Boolean(activation || plan.combo || cleared.size >= 10);
-  if (spectacle) feedback.announce(caption || 'Sugar Storm', points);
-  else feedback.scoreTick(points, $('score'));
+  if (spectacle) feedback.announce(caption || 'Sugar Storm');
   if (caption && !wave) note(caption, true);
   for (const i of cleared) {
     const frostIndex = state.frost.indexOf(i);
@@ -657,7 +668,6 @@ async function clearWave(plan, bonus, wave) {
     save.tutorial.frost = true;
     if (!caption) note();
   }
-  state.score += points;
   renderHUD();
   const before = state.board.slice();
   const drops = engine.refill(state.board, level.colors, boardRandom(state), bonus);
@@ -674,19 +684,17 @@ async function clearWave(plan, bonus, wave) {
   const complete = Object.values(state.goal).every(n => n === 0);
   const limits = engine.cascadeLimits(levelIndex);
   const next = !complete && wave < limits.waves ? engine.cascadePlan(before, state.board, drops, limits.tiles) : null;
-  return { next, complete, spectacle, power, points, cheer, tiles: cleared.size };
+  return { next, complete, spectacle, power, cheer, tiles: cleared.size };
 }
 
 async function resolve(plan, bonus = null) {
   let result = await clearWave(plan, bonus, 0);
   const initial = result;
   let wave = 0;
-  let cascadePoints = 0;
   let cascadeTiles = 0;
   let cheer = initial.cheer;
   while (result.next) {
     result = await clearWave(result.next, null, ++wave);
-    cascadePoints += result.points;
     cascadeTiles += result.tiles;
     cheer ||= result.cheer;
   }
@@ -699,11 +707,16 @@ async function resolve(plan, bonus = null) {
     await reshuffle(false);
   }
   writeSave();
-  if (celebrateCascade) feedback.announce('Sugar Cascade ×' + wave, cascadePoints);
+  if (celebrateCascade) feedback.announce('Sugar Cascade ×' + wave);
   if (state.status !== 'active') {
     await Promise.all(goalFlights);
     const reaction = (complete || cheer || bigMove) && carmenMotion.celebrate(bigMove);
-    if (complete) feedback.orderFilled($('level-number'));
+    if (complete) {
+      feedback.orderFilled($('level-number'));
+      feedback.animate($('order-progress'), [
+        { filter: 'brightness(1)' }, { filter: 'brightness(1.34)', offset: .38 }, { filter: 'brightness(1)' }
+      ], 420, 'ease-out');
+    }
     await delay(reaction === 'fist' || celebrateCascade || initial.spectacle ? 690 : complete ? 460 : wave || initial.power ? 320 : 180);
     endTurn();
     showResult(true);
@@ -723,6 +736,7 @@ function flyOrder(collections, positions, impacts) {
     if (pending) pendingGoals.set(color, pending);
     else pendingGoals.delete(color);
     updateGoalCounter(target, color, Math.max(0, Number(target.dataset.amount) - count));
+    renderOrderProgress();
   });
   goalFlights.add(flight);
   flight.then(() => goalFlights.delete(flight));
@@ -758,10 +772,7 @@ function finishAttempt(won) {
       + Number(state.stars === 3 && previousStars < 3);
     state.boosterRewardDue = progress >= boosterRewardTarget;
     save.boosterRewardProgress = progress % boosterRewardTarget;
-    save.bestScores[levelIndex] = Math.max(save.bestScores[levelIndex] || 0, state.score);
   }
-  $('streak-chip').hidden = save.streak === 0;
-  $('streak-chip').textContent = save.streak + ' win streak';
 }
 
 async function reshuffle(usedBooster) {
@@ -1018,7 +1029,6 @@ function showResult(celebrate = false) {
   resultDialog.classList.toggle('has-carmen', Boolean(showCarmen));
   resultDialog.dataset.stars = stars;
   $('receipt-mascot').hidden = !showCarmen;
-  $('result-score').textContent = formatNumber(state.score);
   $('result-moves').textContent = formatNumber(state.moves);
   const award = $('result-stars');
   award.replaceChildren(...(won

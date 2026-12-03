@@ -53,7 +53,8 @@ const progressBackup = (() => {
     const attempt = (key, entry) => {
       if (!levelKey(key) || !isObject(entry)) return false;
       const goal = levels[Number(key)].goal;
-      return ['active', 'won', 'lost'].includes(entry.status) && number(entry.moves) && number(entry.score) &&
+      return ['active', 'won', 'lost'].includes(entry.status) && number(entry.moves) &&
+        (entry.score === undefined || number(entry.score)) &&
         (entry.status !== 'won' || number(entry.stars, 3) && entry.stars > 0) &&
         (entry.seed === undefined || number(entry.seed, 4294967295)) &&
         (entry.groupsUntilSurprise === undefined || number(entry.groupsUntilSurprise, 30)) &&
@@ -68,7 +69,7 @@ const progressBackup = (() => {
     if (!position(value.current, levels.length) || !number(value.streak, 3) || !number(value.supplies) ||
         !number(value.boosterRewardProgress, 7) || !number(value.boosterPicks) || typeof value.earlyStarChest !== 'boolean' ||
         !record(value.best, (key, stars) => levelKey(key) && number(stars, 3)) ||
-        !record(value.bestScores, (key, score) => levelKey(key) && number(score)) ||
+        (value.bestScores !== undefined && !record(value.bestScores, (key, score) => levelKey(key) && number(score))) ||
         (value.winMessageHistory !== undefined && !record(value.winMessageHistory, (key, messages) =>
           /^[123]$/.test(key) && Array.isArray(messages) && messages.length <= 9 &&
             messages.every(message => typeof message === 'string' && message.length <= 24))) ||

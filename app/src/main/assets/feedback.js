@@ -778,25 +778,7 @@ const feedback = (() => {
     }
   }
 
-  function scoreTick(points, meter) {
-    if (!motion()) return;
-    const layer = document.getElementById('order-effects');
-    layer.querySelector('.score-tick')?.remove();
-    const tag = document.createElement('span');
-    const box = meter.getBoundingClientRect();
-    tag.className = 'score-tick';
-    tag.textContent = '+' + points.toLocaleString('en-US');
-    tag.style.left = box.left + box.width / 2 + 'px';
-    tag.style.top = box.bottom + 2 + 'px';
-    layer.append(tag);
-    animate(tag, [
-      { translate: '-50% 3px', opacity: 0 },
-      { translate: '-50% 0', opacity: 1, offset: .22 },
-      { translate: '-50% -12px', opacity: 0 }
-    ], 550).then(() => tag.remove());
-  }
-
-  function announce(caption, points) {
+  function announce(caption) {
     if (!motion()) return;
     const layer = document.getElementById('board-effects');
     layer.querySelector('.mega-banner')?.remove();
@@ -811,10 +793,7 @@ const feedback = (() => {
       part.textContent = word;
       title.append(part);
     }
-    const score = document.createElement('strong');
-    score.className = 'score-float';
-    score.textContent = '+' + points.toLocaleString('en-US');
-    callout.append(title, score);
+    callout.append(title);
     layer.append(callout);
     setTimeout(() => callout.remove(), 1440);
   }
@@ -923,5 +902,5 @@ const feedback = (() => {
     syncMusic();
   });
 
-  return { update, motion, unlock, chime, cascadeSound, clearSound, haptic, animate, resetEffects, clearBoardEffects, announce, scoreTick, collectionPositions, collectGoals, dropDebris, clearEffects, popTiles, shuffleEffects, goalFilled, orderFilled, districtFireworks, celebrate };
+  return { update, motion, unlock, chime, cascadeSound, clearSound, haptic, animate, resetEffects, clearBoardEffects, announce, collectionPositions, collectGoals, dropDebris, clearEffects, popTiles, shuffleEffects, goalFilled, orderFilled, districtFireworks, celebrate };
 })();
