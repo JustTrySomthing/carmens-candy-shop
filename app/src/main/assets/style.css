@@ -1404,6 +1404,7 @@ body {
 .stage-copy {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   align-items: end;
   align-self: stretch;
@@ -2175,8 +2176,15 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
   #result-dialog .result-content { padding-inline: 13px; }
 }
 
+@container (max-width: 290px) {
+  .stage-copy .level-number {
+    padding-inline: 5px;
+    font-size: clamp(13px, calc((100cqi - 130px) / 6.5), 18px);
+  }
+}
+
 @container (max-width: 276px) {
-  .play-hud .stage { --stage-rail: clamp(44px, 23cqi, 56px); }
+  .play-hud .stage { --stage-rail: clamp(44px, 21cqi, 56px); }
   .play-hud .order { padding-inline: 7px; }
   .play-hud .move-box { padding-inline: 5px; }
   .play-hud .move-box strong { font-size: 23px; }

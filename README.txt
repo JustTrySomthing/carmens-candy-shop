@@ -1,6 +1,6 @@
 Carmen’s Candy Shop
 
-An Android puzzle game with 500 levels across 63 districts.
+An Android puzzle game with 1,000 levels across 126 districts.
 Tap groups of two or more matching candies to fill orders. Groups of 5, 7,
 and 10 or more make a Soda Rocket, Bonbon Bomb, and Rainbow Drop.
 Adjacent specials combine, and surprise specials can drop during play.

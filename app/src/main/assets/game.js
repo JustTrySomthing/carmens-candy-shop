@@ -20,7 +20,8 @@ const boosterNames = { hammer: 'Hammer', shuffle: 'Shuffle', star: 'Sugar Star',
 const boosterTypes = Object.keys(boosterNames);
 const boosterRewardTarget = 8;
 const firstStarChestTarget = 18;
-const campaignStarChests = Array.from({ length: 25 }, (_, i) => 125 + i * 55);
+const campaignStarChests = [];
+for (let stars = 125; stars <= levels.length * 3; stars += 55) campaignStarChests.push(stars);
 const totalStars = best => Object.values(best).reduce((total, stars) => total + stars, 0);
 const boosterNotes = { hammer: 'Tap a tile to smash it.', star: 'Tap a color to preview the clear.', paint: 'Tap a tile to preview its new color.' };
 const saveKey = 'bonbon-alley-save-v1';
@@ -844,11 +845,20 @@ function renderMap() {
   $('map-route-progress').max = levels.length;
   $('map-route-progress').value = next;
   if (!picker.options.length) {
-    chapters.forEach((district, index) => {
-      const option = element('option', '', (district.start + 1) + '–' + district.end + ' · ' + district.name);
-      option.value = String(index);
-      picker.append(option);
-    });
+    const districtsPerGroup = 12;
+    for (let first = 0; first < chapters.length; first += districtsPerGroup) {
+      const end = Math.min(first + districtsPerGroup, chapters.length);
+      const group = element('optgroup', '');
+      group.label = 'Levels ' + formatNumber(chapters[first].start + 1) + '–' + formatNumber(chapters[end - 1].end);
+      for (let index = first; index < end; index++) {
+        const district = chapters[index];
+        const range = formatNumber(district.start + 1) + '–' + formatNumber(district.end);
+        const option = element('option', '', range + ' · ' + district.name);
+        option.value = String(index);
+        group.append(option);
+      }
+      picker.append(group);
+    }
   }
   picker.value = String(selectedChapter);
   $('chapter-prev').disabled = selectedChapter === 0;
