@@ -67,8 +67,14 @@ function createCarmenMotion(stage, canIdle) {
   let animationFrame;
   let thumbTimer;
   let idleTimer;
-  let blinkAt;
-  let thinkAt;
+  const idleCycle = [
+    { at: 4000, kind: 'blink' },
+    { at: 9000, kind: 'blink' },
+    { at: 14000, kind: 'think' }
+  ];
+  const activePointers = new Set();
+  let idleSince;
+  let idleIndex = 0;
   let lastFistAt = -Infinity;
 
   function addPose(markup) {
@@ -157,6 +163,7 @@ function createCarmenMotion(stage, canIdle) {
 
   function finishPose() {
     stop();
+    if (idleIndex === idleCycle.length) restartIdle();
     scheduleIdle();
   }
 
@@ -182,25 +189,25 @@ function createCarmenMotion(stage, canIdle) {
     animationFrame = requestAnimationFrame(step);
   }
 
-  function nextBlink(now) { return now + 8000 + Math.random() * 5000; }
+  function restartIdle(now = performance.now()) {
+    idleSince = now;
+    idleIndex = 0;
+  }
+
+  function canPlayIdle() {
+    return !reaction && !activePointers.size && headerVisible() && feedback.motion() && canIdle();
+  }
 
   function scheduleIdle() {
     clearTimeout(idleTimer);
-    if (reaction || !headerVisible() || !feedback.motion() || !canIdle()) return;
-    const deadline = Math.min(blinkAt, thinkAt);
+    if (!canPlayIdle()) return;
+    const next = idleCycle[idleIndex];
     idleTimer = setTimeout(() => {
-      if (!headerVisible() || !feedback.motion() || !canIdle()) return;
-      const now = performance.now();
-      if (now >= thinkAt) {
-        thinkAt = Infinity;
-        blinkAt = nextBlink(now);
-        if (spritesReady.think) return play('think');
-      } else if (now >= blinkAt) {
-        blinkAt = nextBlink(now);
-        return play('blink');
-      }
-      scheduleIdle();
-    }, Math.max(1, deadline - performance.now()));
+      if (!canPlayIdle()) return;
+      idleIndex++;
+      if (next.kind === 'think' && !spritesReady.think) finishPose();
+      else play(next.kind);
+    }, Math.max(1, idleSince + next.at - performance.now()));
   }
 
   function activity() {
@@ -208,8 +215,7 @@ function createCarmenMotion(stage, canIdle) {
     if ((reaction?.kind === 'blink' || reaction?.kind === 'think') && !reaction.release) {
       reaction.release = { at: now, elapsed: now - reaction.started };
     }
-    blinkAt = nextBlink(now);
-    thinkAt = now + 24000;
+    restartIdle(now);
     scheduleIdle();
   }
 
@@ -235,11 +241,26 @@ function createCarmenMotion(stage, canIdle) {
   }
 
   const hearts = createCarmenHearts(stage, () => headerVisible() && canIdle());
-  for (const event of ['pointerdown', 'pointerup', 'pointercancel', 'keydown']) {
-    document.addEventListener(event, activity);
+  document.addEventListener('pointerdown', event => {
+    activePointers.add(event.pointerId);
+    activity();
+  });
+  for (const event of ['pointerup', 'pointercancel']) {
+    document.addEventListener(event, pointer => {
+      activePointers.delete(pointer.pointerId);
+      activity();
+    });
   }
+  document.addEventListener('keydown', activity);
   document.addEventListener('shop-ready', reset);
-  document.addEventListener('visibilitychange', reset);
+  document.addEventListener('visibilitychange', () => {
+    activePointers.clear();
+    reset();
+  });
+  window.addEventListener('blur', () => {
+    activePointers.clear();
+    reset();
+  });
   if (motionPreference.addEventListener) motionPreference.addEventListener('change', reset);
   else motionPreference.addListener(reset);
   const observer = new MutationObserver(reset);
@@ -247,5 +268,5 @@ function createCarmenMotion(stage, canIdle) {
   for (const dialog of document.querySelectorAll('dialog')) {
     observer.observe(dialog, { attributeFilter: ['open'] });
   }
-  return { reset, activity, celebrate };
+  return { reset, activity, resumeIdle: scheduleIdle, celebrate };
 }

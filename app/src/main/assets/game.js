@@ -534,7 +534,7 @@ function beginTurn() {
 function endTurn() {
   locked = false;
   renderControls();
-  carmenMotion.activity();
+  carmenMotion.resumeIdle();
 }
 
 function tryPop(at) {

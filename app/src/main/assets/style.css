@@ -1944,20 +1944,20 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
 }
 .result-totals div {
   padding: 7px 12px;
-  border: 1px solid #805578;
+  border: 1px solid #79486e;
   border-radius: 11px;
-  background: linear-gradient(155deg, #663653, #46233f);
-  box-shadow: inset 0 1px #f9d8e638, 0 2px 4px #56203c2b;
+  background: linear-gradient(155deg, #9c5c88, #985882);
+  box-shadow: inset 0 1px #ffedf24d, 0 2px 5px #56203c26;
 }
 .result-totals dt {
   margin-bottom: 3px;
-  color: #ffdda9;
+  color: #fff9f1;
   font-size: 11px;
   font-weight: 800;
 }
 .result-totals dd {
   margin: 0;
-  color: #fff8ee;
+  color: #fffdf9;
   overflow-wrap: anywhere;
   font: 800 20px/1 var(--heading);
   font-variant-numeric: tabular-nums;
