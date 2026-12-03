@@ -35,7 +35,8 @@ public final class MainActivity extends Activity {
     private WebView game;
     private AppUpdates updates;
     private boolean active;
-    private boolean updateBusy;
+    private enum UpdatePhase { IDLE, CHECKING, DOWNLOADING, VERIFYING }
+    private UpdatePhase updatePhase = UpdatePhase.IDLE;
     private String updateWarning;
     private final Runnable dailyCheck = new Runnable() {
         @Override public void run() {
@@ -124,51 +125,69 @@ public final class MainActivity extends Activity {
         if (isDestroyed()) return;
         boolean available = updates.available();
         boolean ready = updates.ready();
-        String status = updateBusy ? "Checking or preparing the update…"
+        String status = updatePhase == UpdatePhase.CHECKING ? "Checking for updates…"
+                : updatePhase == UpdatePhase.DOWNLOADING ? "Downloading the update…"
+                : updatePhase == UpdatePhase.VERIFYING ? "Preparing the Android installer…"
                 : updateWarning != null ? updateWarning
                 : ready ? "Version " + updates.releaseName() + " is ready to install."
                 : available ? "Version " + updates.releaseName() + " is available."
                 : "Installed version " + updates.installedName() + ".";
         game.evaluateJavascript("window.carmenUpdateStatus && window.carmenUpdateStatus(" +
-                updates.automatic() + "," + available + "," + ready + "," + updateBusy + "," +
-                JSONObject.quote(status) + ")", null);
+                updates.automatic() + "," + available + "," + ready + "," +
+                JSONObject.quote(updatePhase.name()) + "," + JSONObject.quote(status) + ")", null);
     }
 
     private void checkUpdates(boolean manual) {
-        if (updateBusy) return;
-        updateWarning = null;
-        updateBusy = manual;
-        if (manual) pushUpdateStatus();
-        updates.check(manual, new AppUpdates.Finished() {
-            @Override public void done(final String error) {
-                runOnUiThread(new Runnable() { @Override public void run() {
-            if (isDestroyed()) return;
-            // A passive check must not clear the busy state of a manual request.
-            if (manual) updateBusy = false;
-            if (manual || !updateBusy) {
-                updateWarning = error;
-                if (manual && error == null && !updates.available()) updateWarning = "You’re up to date.";
-                pushUpdateStatus();
+        if (updatePhase != UpdatePhase.IDLE) return;
+        if (manual) {
+            updateWarning = null;
+            updatePhase = UpdatePhase.CHECKING;
+            pushUpdateStatus();
+        }
+        Runnable onDownload = manual ? new Runnable() {
+            @Override public void run() {
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        if (isDestroyed() || updatePhase != UpdatePhase.CHECKING) return;
+                        updatePhase = UpdatePhase.DOWNLOADING;
+                        pushUpdateStatus();
+                    }
+                });
             }
-                }});
+        } : null;
+        updates.check(manual, onDownload, new AppUpdates.Finished() {
+            @Override public void done(final String error) {
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        if (isDestroyed()) return;
+                        // A passive check must not clear the phase of a manual request.
+                        if (!manual && updatePhase != UpdatePhase.IDLE) return;
+                        if (manual) updatePhase = UpdatePhase.IDLE;
+                        updateWarning = error;
+                        if (manual && error == null && !updates.available()) updateWarning = "You’re up to date.";
+                        pushUpdateStatus();
+                    }
+                });
             }
         });
     }
 
     private void prepareUpdate() {
-        if (updateBusy || !updates.available()) return;
-        updateBusy = true;
+        if (updatePhase != UpdatePhase.IDLE || !updates.available()) return;
+        updatePhase = updates.ready() ? UpdatePhase.VERIFYING : UpdatePhase.DOWNLOADING;
         updateWarning = null;
         pushUpdateStatus();
         updates.prepareInstall(new AppUpdates.Finished() {
             @Override public void done(final String error) {
-                runOnUiThread(new Runnable() { @Override public void run() {
-            if (isDestroyed()) return;
-            updateBusy = false;
-            updateWarning = error;
-            if (error == null && active) launchInstaller();
-            pushUpdateStatus();
-                }});
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        if (isDestroyed()) return;
+                        updatePhase = UpdatePhase.IDLE;
+                        updateWarning = error;
+                        if (error == null && active) launchInstaller();
+                        pushUpdateStatus();
+                    }
+                });
             }
         });
     }

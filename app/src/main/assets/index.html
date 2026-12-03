@@ -120,14 +120,6 @@
   </main>
   <div id="order-effects" aria-hidden="true"></div>
 
-  <dialog id="rewards-dialog" aria-labelledby="rewards-title">
-    <div class="dialog-heading">
-      <div><h2 id="rewards-title">Star rewards</h2><p>Earn stars in levels to unlock supplies.</p></div>
-      <button type="button" class="close-button" aria-label="Close rewards" data-close><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
-    </div>
-    <div id="reward-content" class="event-content"></div>
-  </dialog>
-
   <dialog id="help-dialog" aria-labelledby="help-title">
     <div class="dialog-heading">
       <div><h2 id="help-title">How to play</h2><p>Fill your order before you run out of moves.</p></div>
@@ -167,7 +159,7 @@
         <li>With Sugar Star or Candy Paint selected, tap a candy to preview and tap it again to use the booster. Tap the booster again to cancel.</li>
         <li>Candy Paint recolors a plain candy to join its largest neighboring group without spending a move.</li>
         <li>You start with one of each booster. Your first clear and first three-star finish each earn a point. At eight points, choose a booster to save.</li>
-        <li>Finish with at least four moves left for two stars, or eight moves left for three stars.</li>
+        <li>Finish with at least four moves left for two stars, or eight moves left for three stars. Star milestones award supplies automatically.</li>
         <li>Clear a milestone every 20 levels to play a Word Search for bonus boosters.</li>
       </ul>
     </section>
@@ -187,7 +179,6 @@
     </div>
     <div class="replay-actions">
       <button type="button" class="secondary-button" id="help-button">How to play</button>
-      <button type="button" class="secondary-button" id="star-rewards-button">Star rewards</button>
     </div>
     <section class="update-settings" id="update-settings" hidden aria-labelledby="update-heading">
       <h3 id="update-heading">App updates</h3>
@@ -214,7 +205,7 @@
     </div>
     <form method="dialog" class="replay-actions">
       <button type="submit" class="secondary-button" value="cancel" autofocus>Cancel</button>
-      <button type="submit" class="primary-button" id="replay-confirm" value="replay">Start fresh</button>
+      <button type="submit" class="primary-button" id="replay-confirm" value="replay">Restart level</button>
     </form>
   </dialog>
 
@@ -228,6 +219,12 @@
       <div class="result-stars" id="result-stars" aria-hidden="true"></div>
       <h2 id="result-title"></h2>
       <p id="result-summary"></p>
+      <p id="result-star-supplies" role="status" hidden></p>
+      <section class="result-order-left" id="result-order-left" aria-labelledby="result-order-heading" hidden>
+        <h3 id="result-order-heading">Left in your order</h3>
+        <ul id="result-goals"></ul>
+      </section>
+      <p id="result-supply-balance" hidden></p>
       <section id="result-booster-reward" aria-label="Choose one booster to keep" hidden>
         <p class="booster-reward-instruction">Choose one to save for another level.</p>
         <div id="booster-reward-options" class="booster-reward-options"></div>

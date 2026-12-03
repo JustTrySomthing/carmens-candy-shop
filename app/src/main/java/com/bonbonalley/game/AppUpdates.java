@@ -86,7 +86,7 @@ final class AppUpdates {
 
     interface Finished { void done(String error); }
 
-    void check(boolean manual, Finished finished) {
+    void check(boolean manual, Runnable onDownload, Finished finished) {
         WORK.execute(new Runnable() {
             @Override public void run() {
             String error = null;
@@ -95,7 +95,10 @@ final class AppUpdates {
                 if (manual || (automatic() && (elapsed < 0 || elapsed >= DAY))) {
                     fetchRelease();
                     prefs.edit().putLong("checked_at", System.currentTimeMillis()).apply();
-                    if (automatic() && available() && !ready()) download();
+                    if (automatic() && available() && !ready()) {
+                        if (onDownload != null) onDownload.run();
+                        download();
+                    }
                 }
             } catch (Exception e) {
                 error = available() ? "Update available. Tap Download & install to try again."

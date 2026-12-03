@@ -8,7 +8,7 @@ public final class UpdateCheckJob extends JobService {
     public boolean onStartJob(JobParameters params) {
         AppUpdates updates = new AppUpdates(this);
         if (!updates.automatic()) return false;
-        updates.check(true, new AppUpdates.Finished() {
+        updates.check(true, null, new AppUpdates.Finished() {
             @Override public void done(String error) { jobFinished(params, false); }
         });
         return true;

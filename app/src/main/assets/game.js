@@ -8,7 +8,6 @@ const resultDialog = $('result-dialog');
 const bonusDialog = $('bonus-dialog');
 const bonusFrame = $('bonus-frame');
 const helpDialog = $('help-dialog');
-const rewardsDialog = $('rewards-dialog');
 const replayDialog = $('replay-dialog');
 const moveText = $('moves');
 const labels = {
@@ -195,6 +194,15 @@ function renderMoves() {
   moveText.parentElement.classList.toggle('low', state.moves <= 4);
 }
 
+function goalIcon(color) {
+  if (color !== 'frost' && color !== 'points') return candy({ color });
+  const marker = document.createElement('span');
+  marker.className = color === 'frost' ? 'frost-glyph' : 'points-glyph';
+  marker.textContent = color === 'frost' ? '❄' : '✦';
+  marker.setAttribute('aria-hidden', 'true');
+  return marker;
+}
+
 function renderHUD() {
   renderMoves();
   const score = $('score');
@@ -208,13 +216,7 @@ function renderHUD() {
       target.className = 'target';
       target.dataset.goal = color;
       target.setAttribute('role', 'img');
-      const isMarker = color === 'frost' || color === 'points';
-      const icon = isMarker ? document.createElement('span') : candy({ color });
-      if (isMarker) {
-        icon.className = color === 'frost' ? 'frost-glyph' : 'points-glyph';
-        icon.textContent = color === 'frost' ? '❄' : '✦';
-      }
-      target.append(icon, document.createElement('span'));
+      target.append(goalIcon(color), document.createElement('span'));
       targets.append(target);
     }
     if (!pendingGoals.has(color)) updateGoalCounter(target, color, remaining);
@@ -411,7 +413,9 @@ function showSettings() {
 function confirmReplay(index) {
   replayIndex = index;
   const startingOver = index === 0 && levelIndex !== 0;
-  $('replay-title').textContent = startingOver ? 'Start at Level 1?' : 'Restart this level?';
+  const name = 'Level ' + formatNumber(index + 1);
+  $('replay-title').textContent = startingOver ? 'Start at Level 1?' : 'Restart ' + name + '?';
+  $('replay-confirm').textContent = (startingOver ? 'Play ' : 'Restart ') + name;
   const board = startingOver ? 'Level 1 starts with a fresh board.' : 'This level starts with a fresh board and its original moves.';
   $('replay-description').textContent = board + ' Your stars, unlocks, and other saved levels stay.';
   replayDialog.returnValue = '';
@@ -673,6 +677,7 @@ function finishAttempt(won) {
   if (won) {
     if (!previousStars && (levelIndex+1)%bonusInterval===0) state.wordSearchBonus = {};
     save.best[levelIndex] = Math.max(previousStars, state.stars);
+    state.starSupplies = state.stars > previousStars ? awardStarSupplies() : 0;
     const progress = save.boosterRewardProgress + Number(previousStars === 0)
       + Number(state.stars === 3 && previousStars < 3);
     state.boosterRewardDue = progress >= boosterRewardTarget;
@@ -851,71 +856,26 @@ function action(value, className, onClick) {
 
 const formatNumber = number => number.toLocaleString('en-US');
 
-function earnedRewards() {
-  const value = totalStars(save.best);
+function supplyAmount(amount) {
+  return formatNumber(amount) + (amount === 1 ? ' supply' : ' supplies');
+}
+
+function awardStarSupplies() {
+  save.collected ??= {};
+  const stars = totalStars(save.best);
   const firstTarget = save.earlyStarChest ? 9 : firstStarChestTarget;
-  return [firstTarget, 24, 45, 65, ...campaignStarChests].map((target, index) => ({
-    key: 'stars:' + (index === 0 ? 9 : target), title: 'Star chest ' + (index + 1), target, value,
-    unit: 'stars', supplies: index < 2 ? 1 : 2
-  }));
-}
-
-function renderPrizes() {
-  const content = $('reward-content');
-  content.replaceChildren();
-  const wallet = element('div', 'reward-wallet');
-  const info = element('div', '');
-  info.append(element('strong', '', save.supplies + (save.supplies === 1 ? ' supply' : ' supplies')),
-    element('p', '', 'Use one for a bonus campaign booster, or two for three extra moves.'));
-  wallet.append(element('i', 'reward-emblem'), info);
-  content.append(wallet);
-  for (const prize of earnedRewards()) {
-    const row = element('article', 'prize-row');
-    const details = element('div', '');
-    const collected = save.collected[prize.key];
-    const progress = element('progress', '');
-    progress.max = prize.target;
-    progress.value = Math.min(prize.value, prize.target);
-    progress.setAttribute('aria-label', prize.title + ' progress');
-    details.append(element('h3', '', prize.title), element('p', '', formatNumber(progress.value) + ' / ' + formatNumber(prize.target) + ' ' + prize.unit), progress);
-    const amount = '+' + prize.supplies + (prize.supplies === 1 ? ' supply' : ' supplies');
-    const button = action(collected ? 'Claimed' : amount, 'small-action', () => {
-      if (save.collected[prize.key] || prize.value < prize.target) return;
-      save.collected[prize.key] = true;
-      save.supplies += prize.supplies;
-      writeSave();
-      renderControls();
-      renderPrizes();
-      const largeChest = prize.target >= 45;
-      const toast = element('div', 'prize-toast', amount + ' added');
-      if (largeChest) {
-        const carmen = element('img', 'prize-mascot');
-        carmen.src = 'carmen-celebration.webp';
-        carmen.alt = '';
-        carmen.width = 64;
-        carmen.height = 64;
-        toast.classList.add('prize-celebration');
-        toast.prepend(carmen);
-      }
-      toast.setAttribute('role', 'status');
-      rewardsDialog.querySelector('.prize-toast')?.remove();
-      $('reward-content').before(toast);
-      setTimeout(() => toast.remove(), largeChest ? 3600 : 2200);
-      feedback.haptic('win');
-      feedback.unlock();
-      feedback.chime([523.25, 659.25, 783.99, 1046.5], .082, .082);
-    });
-    button.disabled = collected || prize.value < prize.target;
-    button.setAttribute('aria-label', button.textContent + ' for ' + prize.title);
-    row.classList.toggle('claimable', !collected && prize.value >= prize.target);
-    row.append(element('i', 'prize-medal' + (collected ? ' collected' : '')), details, button);
-    content.append(row);
+  const targets = [firstTarget, 24, 45, 65, ...campaignStarChests];
+  let awarded = 0;
+  for (const [index, target] of targets.entries()) {
+    if (stars < target) break;
+    // Preserve the original claim keys so older saves can never receive a chest twice.
+    const key = 'stars:' + (index === 0 ? 9 : target);
+    if (save.collected[key]) continue;
+    save.collected[key] = true;
+    awarded += index < 2 ? 1 : 2;
   }
-}
-
-function showRewards() {
-  renderPrizes();
-  rewardsDialog.showModal();
+  save.supplies += awarded;
+  return awarded;
 }
 
 function boosterRewardDue() {
@@ -948,6 +908,26 @@ function renderResultActions() {
   $('result-main').textContent = state.wordSearchBonus ? 'Word Search bonus' :
     !won ? 'Try again' : last ? 'Play level again' : 'Next level';
   if (choosing) renderBoosterReward();
+}
+
+function renderResultDetails(won) {
+  const credit = $('result-star-supplies');
+  credit.hidden = !won || !state.starSupplies;
+  credit.textContent = credit.hidden ? '' : '+' + supplyAmount(state.starSupplies) + ' earned';
+
+  const remaining = won ? [] : Object.entries(state.goal).filter(([, amount]) => amount > 0);
+  $('result-order-left').hidden = remaining.length === 0;
+  $('result-goals').replaceChildren(...remaining.map(([color, amount]) => {
+    const item = element('li', '');
+    item.append(goalIcon(color), element('span', '', labels[color]), element('strong', '', formatNumber(amount)));
+    return item;
+  }));
+
+  const balance = $('result-supply-balance');
+  balance.hidden = won;
+  balance.textContent = supplyAmount(save.supplies) + ' available' +
+    (!state.continued && save.supplies < 2 ? ' · 2 needed for extra moves' : '');
+  $('result-continue').hidden = won || state.continued || save.supplies < 2;
 }
 
 function showResult(celebrate = false) {
@@ -985,7 +965,7 @@ function showResult(celebrate = false) {
     $('result-summary').textContent += ' · ' + chapters[chapterIndexAt(levelIndex + 1)].name + ' unlocked';
   }
   renderResultActions();
-  $('result-continue').hidden = won || state.continued || save.supplies < 2;
+  renderResultDetails(won);
   resultDialog.showModal();
   if (state.wordSearchBonus && !boosterRewardDue() && (celebrate || state.wordSearchBonus.round)) openWordBonus();
 }
@@ -1236,10 +1216,6 @@ $('coach-skip').addEventListener('click', () => {
   finishCoach();
   writeSave();
 });
-$('star-rewards-button').addEventListener('click', () => {
-  $('settings-dialog').close();
-  showRewards();
-});
 $('help-button').addEventListener('click', () => {
   $('settings-dialog').close();
   helpDialog.showModal();
@@ -1298,29 +1274,44 @@ window.Bonbon = {
 
 if (window.CarmenUpdates) {
   $('update-settings').hidden = false;
-  window.carmenUpdateStatus = (automatic, available, ready, busy, message) => {
-    $('auto-update').checked = automatic;
-    const check = $('check-update');
+  const check = $('check-update');
+  const install = $('install-update');
+  const status = $('update-status');
+  let readyToInstall = false;
+
+  function renderUpdatePhase(phase, message) {
+    const checking = phase === 'CHECKING';
+    const downloading = phase === 'DOWNLOADING';
+    const verifying = phase === 'VERIFYING';
+    const busy = checking || downloading || verifying;
     check.disabled = busy;
-    check.setAttribute('aria-busy', busy);
-    check.textContent = busy ? 'Checking…' : 'Check for update';
-    $('install-update').hidden = !available;
-    $('install-update').disabled = busy;
-    $('install-update').textContent = ready ? 'Install update' : 'Download & install';
-    $('update-status').textContent = message;
+    check.setAttribute('aria-busy', String(checking));
+    check.textContent = checking ? 'Checking…' : 'Check for update';
+    install.disabled = busy;
+    install.setAttribute('aria-busy', String(downloading || verifying));
+    install.textContent = downloading ? 'Downloading…' : verifying ? 'Preparing install…'
+      : readyToInstall ? 'Install update' : 'Download & install';
+    status.textContent = message;
+  }
+
+  window.carmenUpdateStatus = (automatic, available, ready, phase, message) => {
+    $('auto-update').checked = automatic;
+    readyToInstall = ready;
+    install.hidden = !available;
+    renderUpdatePhase(phase, message);
     $('update-dot').hidden = !available;
     $('settings-button').setAttribute('aria-label', available ? 'Settings, update available' : 'Settings');
   };
   $('auto-update').addEventListener('change', event => window.CarmenUpdates.setAutomatic(event.target.checked));
-  $('check-update').addEventListener('click', () => {
-    const button = $('check-update');
-    button.disabled = true;
-    button.setAttribute('aria-busy', 'true');
-    button.textContent = 'Checking…';
-    $('update-status').textContent = 'Checking for updates…';
+  check.addEventListener('click', () => {
+    renderUpdatePhase('CHECKING', 'Checking for updates…');
     window.CarmenUpdates.check();
   });
-  $('install-update').addEventListener('click', () => window.CarmenUpdates.install());
+  install.addEventListener('click', () => {
+    if (readyToInstall) renderUpdatePhase('VERIFYING', 'Preparing the Android installer…');
+    else renderUpdatePhase('DOWNLOADING', 'Downloading the update…');
+    window.CarmenUpdates.install();
+  });
   window.CarmenUpdates.refresh();
 }
 
@@ -1330,4 +1321,8 @@ delete save.activeRound;
 delete save.rounds;
 delete save.records;
 delete save.ribbons;
+const recoveredSupplies = awardStarSupplies();
 openLevel(levelIndex);
+if (recoveredSupplies && state.status === 'active') {
+  note('+' + supplyAmount(recoveredSupplies) + ' added from your stars.', true);
+}
