@@ -96,7 +96,7 @@
   </section>
 
 </main>
-<dialog id="recipe-dialog" class="panel recipe-brief" aria-labelledby="brief-title" aria-describedby="brief-instructions brief-mistakes">
+<dialog id="recipe-dialog" class="panel recipe-brief" aria-labelledby="brief-title" aria-describedby="brief-instructions brief-miss brief-mistakes">
   <header class="brief-header">
     <img id="brief-candy" src="assets/art-lemon.webp" alt="">
     <h2 id="brief-title"></h2>
@@ -104,7 +104,10 @@
   <div class="brief-body">
     <p id="brief-instructions">Slide the pot to catch these ingredients.</p>
     <ul id="brief-ingredients" class="ingredients" aria-label="Ingredients to catch"></ul>
-    <p id="brief-mistakes">Wrong ingredients and extras count as mistakes.</p>
+    <div class="brief-rules">
+      <p id="brief-miss"><strong aria-hidden="true">+1</strong><span>Miss a needed ingredient and you’ll need one more.</span></p>
+      <p id="brief-mistakes">Wrong or extra catches count as mistakes.</p>
+    </div>
     <div class="brief-actions">
       <button id="brief-back" type="button" class="secondary">Back</button>
       <button id="brief-start" type="button" class="primary" autofocus>Start</button>

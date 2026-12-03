@@ -139,9 +139,11 @@ function updateRecipe(){
     number.textContent=amount===0?'✓':amount<0?'−'+Math.abs(amount):amount;
     card.classList.toggle('is-filled',amount===0);
     card.classList.toggle('is-extra',amount<0);
+    card.classList.toggle('is-over-target',amount>recipe.order[id]);
     card.setAttribute('aria-label',rules.ingredients[id].label+(amount===0?' complete':amount<0?' '+Math.abs(amount)+' extra':' '+amount+' needed'));
   }
-  $('picked-count').textContent=(batch.initial-rules.amount(batch.remaining))+' / '+batch.initial+' collected';
+  const target=batch.initial+batch.missed;
+  $('picked-count').textContent=(target-rules.amount(batch.remaining))+' / '+target+' collected';
   $('fault-count').textContent=batch.mistakes+(batch.mistakes===1?' mistake':' mistakes');
   $('fault-count').classList.toggle('is-error',batch.mistakes>0);
 }
@@ -159,7 +161,7 @@ function measure(){
   const height=field.clientHeight;
   if(!width||!height) return;
   const previous=arena.width||width;
-  const oldHeight=arena.height||height;
+  const previousRim=arena.rim-arena.size*.15;
   const potWidth=pot.offsetWidth;
   const potHeight=potWidth*108/184;
   const potTop=height-potHeight-10;
@@ -168,10 +170,12 @@ function measure(){
     size:clamp(width*.122,37,54),
     x:arena.initial?clamp(arena.x/previous*width,edge,width-edge):width/2,
     target:arena.initial?clamp(arena.target/previous*width,edge,width-edge):width/2,initial:true};
+  const fallScale=previousRim>0?(arena.rim-arena.size*.15)/previousRim:1;
   for(const item of falling){
+    item.laneX*=width/previous;
     item.x*=width/previous;
-    item.y*=height/oldHeight;
-    item.speed*=height/oldHeight;
+    item.y*=fallScale;
+    item.speed*=fallScale;
     item.view.style.width=item.view.style.height=arena.size+'px';
   }
   const density=Math.min(devicePixelRatio||1,2);
@@ -269,13 +273,23 @@ function spawn(){
   layer.append(view);
   const early=batch.dropCount<=3;
   const travelSeconds=early?2.6:clamp(2.38-activeTime*.010,1.78,2.38)+Math.random()*.24;
-  falling.push({ingredient,view,x:lanes[lane]*arena.width,y:-arena.size*.55,
-    direction:Math.random()>.5?1:-1,age:0,speed:arena.rim/travelSeconds});
+  const laneX=lanes[lane]*arena.width;
+  falling.push({ingredient,view,laneX,x:laneX,y:-arena.size*.55,
+    direction:Math.random()>.5?1:-1,age:0,travelSeconds,speed:arena.rim/travelSeconds});
 }
 
 function setFeedback(message){
   $('round-status').textContent=message;
   statusUntil=activeTime+2.2;
+}
+
+function missedIngredient(item){
+  if(!rules.missIngredient(batch,item.ingredient)) return;
+  updateRecipe();
+  const {shortLabel}=rules.ingredients[item.ingredient];
+  setFeedback('Missed '+shortLabel+' · +1');
+  const {card}=goalCells.get(item.ingredient);
+  if(!motion.matches) card.animate([{filter:'brightness(1.35)'},{filter:'brightness(1)'}],{duration:330});
 }
 
 function impact(item,type){
@@ -383,7 +397,7 @@ function advanceRound(dt,timestamp){
     }
     if(activeTime>=nextDrop&&activeTime<recipe.time-2.25){
       spawn();
-      nextDrop+=rules.dropInterval();
+      nextDrop+=rules.dropInterval(Math.random,batch.missed);
     }
     if(statusUntil&&activeTime>statusUntil){
       $('round-status').textContent='Follow the recipe.';
@@ -391,17 +405,25 @@ function advanceRound(dt,timestamp){
     }
     let complete=false;
     for(const item of falling){
-      const previous=item.y;
       item.y+=item.speed*dt;
       item.age+=dt;
       const rim=arena.rim-arena.size*.15;
-      if(previous<rim&&item.y>=rim&&Math.abs(item.x-arena.x)<arena.potWidth*.29+arena.size*.14){
-        const type=rules.catchIngredient(batch,item.ingredient);
-        impact(item,type);
-        item.view.remove();
-        item.done=true;
-        if(type==='done'){complete=true;break;}
-      }else if(item.y>arena.height+arena.size*.6){
+      const drift=motion.matches?0:item.direction*Math.min(13,arena.width*.026)*
+        Math.sin(item.age/item.travelSeconds*Math.PI*1.32);
+      item.x=item.laneX+drift;
+      if(!item.passedRim&&item.y>=rim){
+        item.passedRim=true;
+        if(Math.abs(item.x-arena.x)<arena.potWidth*.29+arena.size*.14){
+          const type=rules.catchIngredient(batch,item.ingredient);
+          impact(item,type);
+          item.view.remove();
+          item.done=true;
+          if(type==='done'){complete=true;break;}
+          continue;
+        }
+        missedIngredient(item);
+      }
+      if(item.y>arena.height+arena.size*.6){
         item.view.remove();
         item.done=true;
       }else {

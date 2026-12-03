@@ -2315,3 +2315,12 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
 #practice-reset-dialog p { margin: 8px 0 14px; }
 .practice-reset-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .practice-reset-actions button { margin: 0; }
+
+.guide-miss{color:#ffe394;white-space:nowrap}
+.guide-word-art{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;
+  padding:2px;border:1px solid #d9ae875e;border-radius:6px;background:#2e1b37;
+  color:#fff0cf;text-align:center;font:800 9px/10px var(--heading);
+}
+.guide-word-art span{border-radius:2px;background:#67445f}
+.guide-word-art span:nth-child(-n+3){background:#93654e}

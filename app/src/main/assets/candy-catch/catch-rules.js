@@ -13,10 +13,10 @@
   const limits = {movesPerRound:2,movesInBank:6,movesPerLevel:2};
   const isMilestone = level => Number.isSafeInteger(level) && level >= 10 && level <= 5000 && level % 20 === 10;
   const recipeAt = level => isMilestone(level) ? recipes[(level-10)/20] : undefined;
-  const dropInterval = (random=Math.random) => 1.55 + random() * .19;
+  const dropInterval = (random=Math.random, missed=0) => 1.55 - Math.min(missed * .07, .48) + random() * .19;
   const amount = order => Object.values(order).reduce((sum,n)=>sum+Math.max(0,n),0);
   const create = recipe => ({
-    remaining:{...recipe.order}, initial:amount(recipe.order), mistakes:0,
+    remaining:{...recipe.order}, initial:amount(recipe.order), missed:0, mistakes:0,
     dropCount:0, lastJunk:-4, lastExtra:-6, lastSeen:{}
   });
   function nextIngredient(batch,random=Math.random){
@@ -50,6 +50,12 @@
     }
     return amount(batch.remaining)===0?'done':'needed';
   }
+  function missIngredient(batch,key){
+    if (!(batch.remaining[key]>0)) return false;
+    batch.remaining[key]++;
+    batch.missed++;
+    return true;
+  }
   const picksFor = mistakes => mistakes===0?3:mistakes<=2?2:1;
   const count = (picks,key) => picks.filter(pick=>pick===key).length;
   function canPick(picks,key,total,bankedMoves){
@@ -72,7 +78,7 @@
     bank.moves--;
     return true;
   }
-  const rules={ingredients,prizes,limits,isMilestone,recipeAt,dropInterval,amount,create,nextIngredient,catchIngredient,picksFor,count,canPick,bankPicks,spendMove};
+  const rules={ingredients,prizes,limits,isMilestone,recipeAt,dropInterval,amount,create,nextIngredient,catchIngredient,missIngredient,picksFor,count,canPick,bankPicks,spendMove};
   if(typeof module!=='undefined'&&module.exports) module.exports=rules;
   else root.CandyCatch=rules;
 })(globalThis);
