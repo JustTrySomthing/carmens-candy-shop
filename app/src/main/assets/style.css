@@ -1298,7 +1298,7 @@ body {
   width: min(100%, max(63px, calc(100% - 17px)));
   align-self: center;
   justify-self: center;
-  padding: 5px clamp(5px, 2cqi, 8px) 2px;
+  padding: 5px clamp(4px, 1.2cqi, 6px) 2px;
   border: 1px solid #dba987a8;
   border-radius: 14px;
   color: #fff2d9;
