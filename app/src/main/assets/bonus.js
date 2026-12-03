@@ -29,6 +29,7 @@ const boosters = [
 ];
 const wordBoard = byId('word-board');
 const wordList = byId('word-list');
+const svgNamespace = 'http://www.w3.org/2000/svg';
 const metric = byId('metric');
 const trailColors = ['#ffc183','#a9e7ff','#ffafd8','#a2f4d0','#d1b5ff','#ffd98a','#ffa7a7','#b6e8a5'];
 const trailLayer = document.createElement('div');
@@ -284,35 +285,32 @@ function renderWordGrid(saved) {
     const check=document.createElement('span');
     check.className='word-check';
     check.setAttribute('aria-hidden','true');
-    const name=document.createElement('span');
-    name.className='word-name';
-    name.textContent=word;
-    item.append(check,name);
+    item.append(check,wordLabel(word));
     item.style.setProperty('--ink',trailColors[index]);
     return item;
   });
   wordList.replaceChildren(...wordChips);
-  fitWordLabels();
 }
 
-function fitWordLabels() {
-  if (!wordList.clientWidth) return;
-  const labels=wordChips.map(chip=>chip.querySelector('.word-name'));
-  for (const label of labels) label.style.fontSize='';
-  const sizes=labels.map((label,index)=>{
-    const chip=wordChips[index];
-    const style=getComputedStyle(chip);
-    const available=chip.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight)-1;
-    const width=label.scrollWidth;
-    return width>available ? parseFloat(style.fontSize)*available/width : null;
-  });
-  labels.forEach((label,index)=>{
-    if (sizes[index]!==null) label.style.fontSize=sizes[index]+'px';
-  });
+function wordLabel(word) {
+  // Size the glyphs inside a fixed viewport so WebView text scaling cannot widen the chip.
+  const label=document.createElementNS(svgNamespace,'svg');
+  label.classList.add('word-name');
+  label.setAttribute('viewBox','0 0 100 24');
+  label.setAttribute('preserveAspectRatio','none');
+  label.setAttribute('role','img');
+  label.setAttribute('aria-label',word);
+  const text=document.createElementNS(svgNamespace,'text');
+  text.setAttribute('x','50');
+  text.setAttribute('y','18');
+  text.setAttribute('text-anchor','middle');
+  text.setAttribute('font-size','18');
+  text.setAttribute('textLength',Math.min(92,word.length*10.2));
+  text.setAttribute('lengthAdjust','spacingAndGlyphs');
+  text.textContent=word;
+  label.append(text);
+  return label;
 }
-
-new ResizeObserver(fitWordLabels).observe(wordList);
-document.fonts.ready.then(fitWordLabels);
 
 let found = new Map();
 let wordStart = null;
@@ -417,19 +415,17 @@ function flyFoundWord(index,path) {
   const chip = wordChips[index];
   if (quietMotion() || !chip.animate) return;
   const layerBox = wordFlightLayer.getBoundingClientRect();
-  const target = chip.querySelector('.word-name');
-  const glyphs = target.firstChild;
-  const range = document.createRange();
+  const glyphs = chip.querySelector('.word-name text');
+  const glyphTransform = glyphs.getScreenCTM();
   const motions = [];
   for (const [position,slot] of path.entries()) {
     const source = letterButtons[slot].firstElementChild.getBoundingClientRect();
-    range.setStart(glyphs,position);
-    range.setEnd(glyphs,position+1);
-    const destination = range.getBoundingClientRect();
+    const letter = glyphs.getExtentOfChar(position);
+    const destination = new DOMPoint(letter.x+letter.width/2,letter.y+letter.height/2).matrixTransform(glyphTransform);
     const x = source.left+source.width/2;
     const y = source.top+source.height/2;
-    const dx = destination.left+destination.width/2-x;
-    const dy = destination.top+destination.height/2-y;
+    const dx = destination.x-x;
+    const dy = destination.y-y;
     const arc = Math.max(13,Math.min(37,Math.abs(dy)*.16));
     const side = Math.sign(dx) || (position%2===0 ? 1 : -1);
     const copy = document.createElement('i');
