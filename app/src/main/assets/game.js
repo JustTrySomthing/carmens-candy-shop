@@ -616,7 +616,7 @@ async function clearWave(plan, bonus, wave) {
   if (wave) {
     note(caption, true);
     for (const i of cleared) cells[i].classList.add('cascade-ready');
-    await delay(95);
+    await delay(60);
     feedback.cascadeSound(wave);
     feedback.haptic(wave > 1 ? 'combo' : 'match');
   } else {
@@ -626,17 +626,13 @@ async function clearWave(plan, bonus, wave) {
   }
   const types = new Set([...cleared].filter(i => !plan.creations.has(i)).map(i => state.board[i].special));
   const rocket = types.has('row') || types.has('column') || Boolean(plan.beams?.length);
+  const positions = feedback.collectionPositions(collection, cells, $('targets'));
   const impacts = feedback.clearEffects(cleared, state.board, cells, {
     power, spectacle, effect: plan.effect, origin: plan.origin, creations: plan.creations, beams: plan.beams, rocket, wave
   });
-  flyOrder(collection.goals, impacts);
-  feedback.dropDebris(collection.debris, cells, impacts, spectacle);
-  for (const i of cleared) {
-    cells[i].classList.remove('cascade-ready');
-    cells[i].style.setProperty('--hit-delay', (impacts.get(i) || 0) + 'ms');
-    cells[i].classList.add('pop');
-  }
-  await delay(Math.max(0, ...impacts.values()) + 142);
+  flyOrder(collection.goals, positions, impacts);
+  feedback.dropDebris(collection.debris, positions.origins, impacts, spectacle);
+  await feedback.popTiles(cleared, cells, impacts);
   const cheer = Boolean(activation || plan.combo || cleared.size >= 10);
   if (spectacle) feedback.announce(caption || 'Sugar Storm', points);
   else feedback.scoreTick(points, $('score'));
@@ -711,11 +707,11 @@ async function resolve(plan, bonus = null) {
   }
 }
 
-function flyOrder(collections, impacts) {
+function flyOrder(collections, positions, impacts) {
   for (const [color, indices] of collections) {
     pendingGoals.set(color, (pendingGoals.get(color) || 0) + indices.length);
   }
-  const flight = feedback.collectGoals(collections, cells, $('targets'), impacts, (target, color, count) => {
+  const flight = feedback.collectGoals(collections, positions, impacts, (target, color, count) => {
     if (!target.isConnected) return;
     const pending = pendingGoals.get(color) - count;
     if (pending) pendingGoals.set(color, pending);

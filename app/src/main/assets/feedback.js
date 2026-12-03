@@ -148,6 +148,12 @@ const feedback = (() => {
   let bursts = [];
   let smokeTexture;
   let boardShake;
+  const hitTextures = new Map();
+  const sparkCorners = Array.from({ length: 8 }, (_, index) => {
+    const angle = index * Math.PI / 4;
+    const radius = index % 2 ? .23 : 1;
+    return [Math.cos(angle) * radius, Math.sin(angle) * radius];
+  });
 
   function shakeBoard(board, strength, delay) {
     if (!board.animate) return;
@@ -202,12 +208,9 @@ const feedback = (() => {
     brush.globalAlpha = opacity;
     brush.fillStyle = color;
     brush.beginPath();
-    for (let i = 0; i < 8; i++) {
-      const angle = i * Math.PI / 4;
-      const radius = size * (i % 2 ? .23 : 1);
-      const dx = Math.cos(angle) * radius;
-      const dy = Math.sin(angle) * radius * (glint ? 1 : .6);
-      brush.lineTo(x + c * dx - s * dy, y + s * dx + c * dy);
+    const stretch = glint ? 1 : .6;
+    for (const [dx, dy] of sparkCorners) {
+      brush.lineTo(x + size * (c * dx - s * dy * stretch), y + size * (s * dx + c * dy * stretch));
     }
     brush.fill();
     if (glint) {
@@ -233,6 +236,22 @@ const feedback = (() => {
     brush.drawImage(smokeTexture, x - radius, y - radius, radius * 2, radius * 2);
   }
 
+  function hitTexture(tint) {
+    if (!hitTextures.has(tint)) {
+      const sprite = document.createElement('canvas');
+      sprite.width = sprite.height = 64;
+      const ctx = sprite.getContext('2d');
+      const glow = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+      glow.addColorStop(0, '#fff4db');
+      glow.addColorStop(.29, tint);
+      glow.addColorStop(1, 'transparent');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, 64, 64);
+      hitTextures.set(tint, sprite);
+    }
+    return hitTextures.get(tint);
+  }
+
   function drawCap(x, y, size, angle, opacity) {
     brush.save();
     brush.translate(x, y);
@@ -255,7 +274,7 @@ const feedback = (() => {
   const launchWindup = 126;
   const launchTravel = 460;
   const bombIgnition = 150;
-  const prismIgnition = 270;
+  const prismIgnition = 185;
 
   function beamImpact(beam, point) {
     const row = beam.axis === 'row';
@@ -270,7 +289,8 @@ const feedback = (() => {
 
   function drawSugarTrails(paths, elapsed) {
     for (const { cx, cy, x, y, delay, tint, bend } of paths) {
-      const progress = (elapsed - (delay - 230)) / 230;
+      const start = Math.max(12, delay - 230);
+      const progress = (elapsed - start) / (delay - start);
       if (progress <= 0 || progress > 1.22) continue;
       const tip = Math.min(1, progress);
       const tail = Math.max(0, tip - .42);
@@ -282,9 +302,12 @@ const feedback = (() => {
       };
       const [tx, ty] = point(tip);
       const [sx, sy] = point(tail);
+      const span = tip - tail;
+      const controlX = sx + span * ((1 - tail) * (mx - cx) + tail * (x - mx));
+      const controlY = sy + span * ((1 - tail) * (my - cy) + tail * (y - my));
       brush.beginPath();
       brush.moveTo(sx, sy);
-      for (let i = 1; i <= 5; i++) brush.lineTo(...point(tail + (tip - tail) * i / 5));
+      brush.quadraticCurveTo(controlX, controlY, tx, ty);
       const fade = Math.min(1, progress * 4) * Math.max(0, 1 - Math.max(0, progress - 1) / .22);
       brush.globalAlpha = fade * .53;
       brush.lineWidth = 6;
@@ -358,17 +381,12 @@ const feedback = (() => {
     const hitTime = elapsed - (rocket ? launchWindup : power ? 145 : 0);
     if (elapsed < 1040) beams.forEach(beam => drawBeam(beam, elapsed, beams.length > 3 ? 4 : 8));
     drawSugarTrails(paths, elapsed);
-    for (const { x, y, tint, delay } of hits) {
+    for (const { x, y, texture, delay } of hits) {
       const hit = (elapsed - delay) / 280;
       if (hit < 0 || hit >= 1) continue;
       const radius = pitch * (.22 + hit * .58);
-      const glow = brush.createRadialGradient(x, y, 0, x, y, radius);
-      glow.addColorStop(0, '#fff4db');
-      glow.addColorStop(.29, tint);
-      glow.addColorStop(1, 'transparent');
       brush.globalAlpha = .8 * (1 - hit) ** 2;
-      brush.fillStyle = glow;
-      brush.fillRect(x - radius, y - radius, 2 * radius, 2 * radius);
+      brush.drawImage(texture, x - radius, y - radius, 2 * radius, 2 * radius);
     }
 
     if (spectacle && elapsed > 105 && elapsed < 850) {
@@ -467,8 +485,9 @@ const feedback = (() => {
       bursts = [];
       return;
     }
+    for (const burst of bursts) burst.start ??= now;
     bursts = bursts.filter(burst => now - burst.start < (burst.power ? 1250 : 690));
-    for (const burst of bursts) drawBurst(burst, Math.max(0, now - burst.start));
+    for (const burst of bursts) drawBurst(burst, now - burst.start);
     brush.globalAlpha = 1;
     if (bursts.length) effectFrame = requestAnimationFrame(paintEffects);
   }
@@ -519,8 +538,8 @@ const feedback = (() => {
       addBeam(special, index);
       animate(cells[index].firstElementChild, [
         { translate: '0', scale: 1 }, { translate: '-2px', scale: .95 },
-        { translate: '2px', scale: 1.16 }, { translate: '0', scale: 1 }
-      ], 180);
+        { translate: '2px', scale: 1.12 }, { translate: '0', scale: 1 }
+      ], launchWindup);
     }
     for (const [axis, index] of details.beams || []) addBeam(axis, index);
     const beams = [...beamMap.values()];
@@ -531,9 +550,9 @@ const feedback = (() => {
       const special = pieces[index].special;
       if (special !== 'burst' && special !== 'rainbow') continue;
       const frames = special === 'burst' ? [
-        { scale: .98 }, { scale: .8, offset: .6 }, { scale: 1.18 }
+        { scale: 1 }, { scale: .85, offset: .4 }, { scale: 1.13, offset: .76 }, { scale: 1 }
       ] : [
-        { scale: .98, rotate: '-3deg' }, { scale: 1.1, rotate: '12deg', offset: .58 }, { scale: 1.04, rotate: '0deg' }
+        { scale: 1, rotate: '0deg' }, { scale: 1.14, rotate: '12deg', offset: .5 }, { scale: 1, rotate: '0deg' }
       ];
       animate(cells[index].firstElementChild, frames, special === 'burst' ? bombIgnition : prismIgnition, 'ease-out');
     }
@@ -577,7 +596,7 @@ const feedback = (() => {
         const { x, y } = position(index);
         const tint = palette[details.color || pieces[index].color] || '#ffecc0';
         const delay = impact.get(index);
-        hits.push({ x, y, tint, delay });
+        hits.push({ x, y, texture: hitTexture(tint), delay });
         if ((prism || spectacle) && i % (visibleHits > 16 ? 2 : 1) === 0 && delay >= (spectacle ? 230 : prismIgnition)) {
           const spectrum = ['#ff92b5', '#ffd882', '#91edc3', '#9bddff', '#e2aaff'];
           paths.push({ cx, cy, x, y, delay, tint: rainbow || spectacle ? spectrum[i % spectrum.length] : '#ffd363',
@@ -596,7 +615,7 @@ const feedback = (() => {
         }
       }
       bursts = [...bursts.slice(-1), {
-        start: performance.now(), hits, paths, particles, beams: beams.slice(0, 8),
+        hits, paths, particles, beams: beams.slice(0, 8),
         pitch, cx, cy, style, power, rocket, spectacle,
         secondary: bombs.filter(bomb => bomb.x !== cx || bomb.y !== cy).slice(0, 2)
       }];
@@ -611,6 +630,25 @@ const feedback = (() => {
     return impact;
   }
 
+  function popTiles(cleared, cells, hits) {
+    let last;
+    let lastHit = -1;
+    for (const index of cleared) {
+      const tile = cells[index];
+      const hit = hits.get(index) || 0;
+      tile.classList.remove('cascade-ready');
+      tile.style.setProperty('--hit-delay', hit + 'ms');
+      tile.classList.add('pop');
+      if (hit > lastHit) {
+        lastHit = hit;
+        last = tile.firstElementChild;
+      }
+    }
+    if (!motion() || !last) return Promise.resolve();
+    const pop = last.getAnimations?.().find(animation => animation.animationName === 'pop');
+    return pop ? pop.finished.catch(() => {}) : new Promise(resolve => setTimeout(resolve, lastHit + 142));
+  }
+
   function flightFrames(dx, dy, size, direction) {
     const sweep = direction * Math.min(85, Math.max(size * 1.25, Math.abs(dx) * .37));
     const dip = Math.min(68, size * 1.4);
@@ -622,30 +660,52 @@ const feedback = (() => {
       const landing = Math.max(0, (t - .77) / .23);
       return {
         transform: `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%) rotate(${direction * 20 * Math.sin(Math.PI * t)}deg) scale(${1 + .08 * Math.sin(Math.PI * t) - .48 * landing ** 2})`,
-        opacity: Math.min(1, t * 14) * (1 - .2 * landing ** 3)
+        opacity: Math.min(1, t * 20) * (1 - .2 * landing ** 3)
       };
     });
   }
 
-  function collectGoals(collections, cells, targets, hits, onArrival) {
+  // Read all the landing and launch positions before adding effects to the DOM.
+  function collectionPositions(collection, cells, targets) {
+    const origins = new Map();
+    const orders = new Map();
+    const moving = motion();
+    for (const [goal, indices] of collection.goals) {
+      const target = targets.querySelector('[data-goal="' + goal + '"]');
+      if (!target) continue;
+      orders.set(goal, { target, destination: moving ? target.firstElementChild.getBoundingClientRect() : null });
+      if (!moving) continue;
+      for (const index of indices) {
+        if (!origins.has(index)) origins.set(index, cells[index].getBoundingClientRect());
+      }
+    }
+    if (moving) {
+      for (const { index } of collection.debris) {
+        if (!origins.has(index)) origins.set(index, cells[index].getBoundingClientRect());
+      }
+    }
+    return { origins, orders };
+  }
+
+  function collectGoals(collections, { origins, orders }, hits, onArrival) {
     const layer = document.getElementById('order-effects');
     const flights = [];
     for (const [goal, indices] of collections) {
-      const target = targets.querySelector('[data-goal="' + goal + '"]');
-      if (!target) continue;
-      if (!motion()) {
+      const order = orders.get(goal);
+      if (!order) continue;
+      const { target, destination } = order;
+      if (!destination) {
         onArrival(target, goal, indices.length);
         continue;
       }
       const icon = target.firstElementChild;
-      const destination = icon.getBoundingClientRect();
       const steps = Math.min(4, indices.length);
       const ordered = [...indices].sort((a, b) => (hits.get(a) || 0) - (hits.get(b) || 0));
       for (let step = 0; step < steps; step++) {
         const start = Math.floor(step * ordered.length / steps);
         const end = Math.floor((step + 1) * ordered.length / steps);
         const index = ordered[start];
-        const from = cells[index].getBoundingClientRect();
+        const from = origins.get(index);
         const x = from.left + from.width / 2;
         const y = from.top + from.height / 2;
         const dx = destination.left + destination.width / 2 - x;
@@ -660,25 +720,27 @@ const feedback = (() => {
         token.style.setProperty('--flight-size', size + 'px');
         const frames = flightFrames(dx, dy, size, direction);
         const duration = 415 + Math.min(125, Math.hypot(dx, dy) * .22);
-        flights.push({ target, goal, count: end - start, token, frames, duration, wait: (hits.get(index) || 0) + 33 + step * 24 });
+        flights.push({ target, goal, count: end - start, token, frames, duration, wait: (hits.get(index) || 0) + 16 + step * 7 });
       }
     }
     layer.append(...flights.map(({ token }) => token));
     return Promise.all(flights.map(({ target, goal, count, token, frames, duration, wait }) =>
-      animate(token, frames, duration, 'cubic-bezier(.32,.1,.46,1)', wait).then(() => {
+      animate(token, frames, duration, 'cubic-bezier(.24,.25,.5,1)', wait).then(() => {
         token.remove();
         onArrival(target, goal, count);
       })));
   }
 
-  function dropDebris(debris, cells, hits, spectacle) {
+  function dropDebris(debris, origins, hits, spectacle) {
     if (!motion() || !debris.length) return;
     const layer = document.getElementById('order-effects');
     const fragments = [];
-    const tiles = Math.min(debris.length, spectacle ? 17 : 13);
+    // The canvas already supplies the sparks on large blasts. Limit the
+    // overlapping DOM animations while the board refills.
+    const tiles = Math.min(debris.length, spectacle ? 9 : 12);
     for (let i = 0; i < tiles; i++) {
       const { index, color } = debris[Math.floor(i * debris.length / tiles)];
-      const from = cells[index].getBoundingClientRect();
+      const from = origins.get(index);
       const x = from.left + from.width / 2;
       const y = from.top + from.height / 2;
       for (let side = -1; side <= 1; side += 2) {
@@ -709,7 +771,7 @@ const feedback = (() => {
     }
     // Don't accumulate presentation particles during fast clears.
     const present = [...layer.querySelectorAll('.candy-fragment')];
-    for (const old of present.slice(0, Math.max(0, present.length + fragments.length - 44))) old.remove();
+    for (const old of present.slice(0, Math.max(0, present.length + fragments.length - 32))) old.remove();
     layer.append(...fragments.map(({ chip }) => chip));
     for (const { chip, frames, duration, wait } of fragments) {
       animate(chip, frames, duration, 'linear', wait).then(() => chip.remove());
@@ -861,5 +923,5 @@ const feedback = (() => {
     syncMusic();
   });
 
-  return { update, motion, unlock, chime, cascadeSound, clearSound, haptic, animate, resetEffects, clearBoardEffects, announce, scoreTick, collectGoals, dropDebris, clearEffects, shuffleEffects, goalFilled, orderFilled, districtFireworks, celebrate };
+  return { update, motion, unlock, chime, cascadeSound, clearSound, haptic, animate, resetEffects, clearBoardEffects, announce, scoreTick, collectionPositions, collectGoals, dropDebris, clearEffects, popTiles, shuffleEffects, goalFilled, orderFilled, districtFireworks, celebrate };
 })();

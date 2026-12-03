@@ -277,7 +277,7 @@ h1, h2, p { margin: 0; }
 :is(.cell, .practice-tile).pop .candy { animation: pop .14s var(--hit-delay, 0ms) ease-out forwards; }
 @keyframes pop {
   0% { opacity: 1; transform: rotate(var(--tilt, 0deg)) scale(.96); }
-  29% { opacity: 1; transform: rotate(var(--tilt, 0deg)) scale(1.15); filter: brightness(1.27); }
+  29% { opacity: 1; transform: rotate(var(--tilt, 0deg)) scale(1.15); }
   100% { opacity: 0; transform: rotate(var(--tilt, 0deg)) scale(.64); }
 }
 

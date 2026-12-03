@@ -127,15 +127,12 @@
       layer: effects, origin: index, creations: plan.creations,
       power: Boolean(lesson.special), rocket: sound === 'rocket'
     });
-    for (const [position, tile] of tiles.entries()) {
+    for (const tile of tiles) {
       tile.disabled = true;
       tile.classList.remove('practice-target');
       delete tile.dataset.creates;
-      if (!cleared.has(position)) continue;
-      tile.classList.add('pop');
-      tile.style.setProperty('--hit-delay', (hits.get(position) || 0) + 'ms');
     }
-    if (feedback.motion()) await new Promise(resolve => setTimeout(resolve, Math.max(0, ...hits.values()) + 142));
+    await feedback.popTiles(cleared, tiles, hits);
     if (!dialog.open || !board.contains(tiles[index])) return;
     for (const position of cleared) {
       const tile = tiles[position];
