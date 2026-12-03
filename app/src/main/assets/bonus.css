@@ -161,12 +161,20 @@ h1[tabindex]:focus{outline:none}
 [data-practice] #campaign-rules{visibility:hidden}
 #restart{position:relative}
 #restart .practice-gear-icon{display:none}
+[data-practice] #restart{
+  --gear-size:36px;isolation:isolate;width:40px;padding:0;border:0;background:transparent
+}
+[data-practice] #restart::before{
+  content:'';position:absolute;inset:0;margin:auto;z-index:-1;
+  width:var(--gear-size);height:var(--gear-size);
+  border:1px solid #e7bccc6b;border-radius:9px;background:#ffffff12
+}
 [data-practice] #restart span{visibility:hidden}
 [data-practice] #restart .practice-gear-icon{
-  display:block;position:absolute;inset:0;margin:auto;width:21px;height:21px
+  display:block;position:absolute;inset:0;margin:auto;width:19px;height:19px
 }
-.practice-gear{position:absolute;top:8px;inset-inline-end:8px;display:grid;place-items:center;min-width:44px;min-height:44px}
-.practice-gear svg{width:21px;height:21px}
+.practice-gear{position:absolute;top:8px;inset-inline-end:8px;display:grid;place-items:center;width:38px;height:38px;min-height:38px;padding:0}
+.practice-gear svg{width:19px;height:19px}
 
 .word-list li{container-type:inline-size;block-size:28px}
 .word-name{white-space:nowrap;font-size:min(1em,calc(122cqi / var(--word-length,9)))}
@@ -239,6 +247,7 @@ h1[tabindex]:focus{outline:none}
 @media (max-height:540px) and (orientation:portrait){
   .game:not([hidden]){gap:4px;padding:6px}
   .game-head #restart,#round-skip,#hint{min-height:34px}
+  [data-practice] #restart{--gear-size:34px}
   .game .meters{padding:4px 6px}
   .word-bank .word-list-title{margin-bottom:3px;font-size:12px}
   .word-bank .word-list li{min-height:21px;block-size:21px}

@@ -190,7 +190,7 @@ function startRound(){
   updateRecipe();
   updateClock(recipe.time);
   $('recipe-name').textContent=recipe.name;
-  $('round-status').textContent='Catch only what your recipe needs.';
+  $('round-status').textContent='Follow the recipe.';
   $('field-coach').hidden=false;
   show('round');
   arena.initial=false;
@@ -308,10 +308,10 @@ function impact(item,type){
     goalCells.get(item.ingredient).card.animate([{filter:'brightness(1.4)'},{filter:'brightness(1)'}],{duration:430});
   }
   if(bad){
-    setFeedback(type==='wrong'?entry.label+' isn’t in this recipe.':'Extra '+entry.label.toLowerCase()+' · 1 mistake');
+    setFeedback(type==='wrong'?entry.shortLabel+' isn’t needed.':'Extra '+entry.shortLabel.toLowerCase()+'!');
     chime('wrong');
   }else{
-    setFeedback(type==='done'?'Recipe complete!':entry.label+' caught!');
+    setFeedback(type==='done'?'Recipe complete!':entry.shortLabel+' caught!');
     chime(type==='done'?'finished':'needed');
   }
   updateRecipe();
@@ -386,7 +386,7 @@ function advanceRound(dt,timestamp){
       nextDrop+=rules.dropInterval();
     }
     if(statusUntil&&activeTime>statusUntil){
-      $('round-status').textContent='Catch only what your recipe needs.';
+      $('round-status').textContent='Follow the recipe.';
       statusUntil=0;
     }
     let complete=false;
@@ -584,7 +584,7 @@ $('claim').addEventListener('click',()=>{
 function leaveBonus(){
   if(practice){practiceHost.exit();return;}
   if(!host.complete(null)){
-    $('round-status').textContent='Couldn’t save progress. Try again.';
+    $('round-status').textContent='Couldn’t save. Try again.';
     resumeRound();
   }
 }

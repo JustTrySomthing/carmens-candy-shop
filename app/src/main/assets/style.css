@@ -2292,7 +2292,8 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
-.settings-heading-actions { display: flex; align-items: center; gap: 6px; }
+.settings-heading-actions { display: flex; align-items: center; gap: clamp(8px, 2.45vw, 12px); }
+#settings-practice { gap: clamp(7px, 2vw, 10px); }
 #settings-dialog #settings-practice button {
   min-width: 34px;
   min-height: 34px;
