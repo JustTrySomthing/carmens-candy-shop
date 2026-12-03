@@ -289,7 +289,7 @@ h1, h2, p { margin: 0; }
 }
 .target .candy { flex: none; width: 18px; height: 18px; box-shadow: inset 0 1px 1px #ffffff70, inset 0 -1px 1px #45213440, 0 1px 2px #562b5750; }
 .target .candy.violet { width: 14px; height: 14px; margin: 2px; }
-.cell.pop .candy { animation: pop .14s var(--hit-delay, 0ms) ease-out forwards; }
+:is(.cell, .practice-tile).pop .candy { animation: pop .14s var(--hit-delay, 0ms) ease-out forwards; }
 @keyframes pop {
   0% { opacity: 1; transform: rotate(var(--tilt, 0deg)) scale(.96); }
   29% { opacity: 1; transform: rotate(var(--tilt, 0deg)) scale(1.15); filter: brightness(1.27); }
@@ -993,17 +993,17 @@ dialog::backdrop { background: #22152eb3; }
 .board .candy { width: 91%; height: 91%; max-width: 69px; max-height: 69px; }
 .target .candy, .target .candy.violet { width: 18px; height: 18px; margin: 0; filter: drop-shadow(0 1px 1px #522a5c75); }
 .board .candy::before, .board .candy::after, .target .candy::before, .target .candy::after, .result-order-left .candy::before, .result-order-left .candy::after { content: none; }
-.board .candy:is(.special-row, .special-column) {
+:is(.board, #tutorial-board) .candy:is(.special-row, .special-column) {
   --candy-art: var(--soda-rocket-art);
 }
-.board .candy.special-row { rotate: 90deg; }
-.board .candy.special-burst { --candy-art: var(--bonbon-bomb-art); }
-.board .candy:is(.special-row, .special-column, .special-burst, .special-rainbow) {
+:is(.board, #tutorial-board) .candy.special-row { rotate: 90deg; }
+:is(.board, #tutorial-board) .candy.special-burst { --candy-art: var(--bonbon-bomb-art); }
+:is(.board, #tutorial-board) .candy:is(.special-row, .special-column, .special-burst, .special-rainbow) {
   width: 99%;
   height: 99%;
   filter: drop-shadow(0 2px 2px #211530) drop-shadow(0 0 4px #fdd2a26e);
 }
-.board .candy:is(.special-row, .special-column, .special-burst) {
+:is(.board, #tutorial-board) .candy:is(.special-row, .special-column, .special-burst) {
   width: 114%;
   height: 114%;
   max-width: 76px;
@@ -1016,7 +1016,7 @@ dialog::backdrop { background: #22152eb3; }
 .candy.violet { --rainbow-color: #ac56ec; }
 .candy.orange { --rainbow-color: #ff8c29; }
 .candy.blue { --rainbow-color: #4295ed; }
-.board .candy.special-rainbow::after {
+:is(.board, #tutorial-board) .candy.special-rainbow::after {
   position: absolute;
   inset: auto 4% 3% auto;
   width: 25%;
@@ -1564,27 +1564,21 @@ dialog {
   box-shadow: inset 0 -1px #f3d5ff1a;
 }
 
-#board .cell[data-creates]:not(.rejected, .pop)::after {
+:is(#board .cell, .practice-tile, .guide-outline-tile)[data-creates]:not(.rejected, .pop)::after {
   position: absolute;
   inset: 0;
   width: 76%;
   height: 76%;
   margin: auto;
   background: var(--reward-art) center / contain no-repeat;
-  opacity: .92;
-  filter: url('#special-candy-outline') drop-shadow(0 1px .55px #291725e0);
+  filter: url('#special-candy-outline') drop-shadow(0 .7px .55px #211421c7);
   pointer-events: none;
   content: '';
 }
-#board .cell:is([data-creates="row"], [data-creates="column"]) {
-  --reward-art: var(--soda-rocket-art);
-}
-#board .cell:is([data-creates="row"], [data-creates="column"]):not(.rejected, .pop)::after {
-  filter: url('#special-candy-outline') drop-shadow(0 0 .55px #392130) drop-shadow(0 0 1px #392130);
-}
-#board .cell[data-creates="row"]::after { rotate: 90deg; }
-#board .cell[data-creates="burst"] { --reward-art: var(--bonbon-bomb-art); }
-#board .cell[data-creates="rainbow"] { --reward-art: var(--rainbow-drop-art); }
+[data-creates="row"], [data-creates="column"] { --reward-art: var(--soda-rocket-art); }
+[data-creates="row"]::after { rotate: 90deg; }
+[data-creates="burst"] { --reward-art: var(--bonbon-bomb-art); }
+[data-creates="rainbow"] { --reward-art: var(--rainbow-drop-art); }
 #board.is-previewing-group .cell:not(.press-group, .rejected)::after,
 #board:is(.is-targeting, .tiles-moving, .is-previewing-blast) .cell:not(.rejected)::after { content: none; }
 #board .cell.press-group {
@@ -2205,10 +2199,8 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
 .tutorial-lesson h3 { margin: 3px 0 0; color: #ffdeb0; font: 800 18px/1.17 var(--heading); }
 #tutorial-progress { color: #f4bf9a; font-size: 12px; font-weight: 800; }
 #tutorial-instruction { margin-top: 4px; }
-#tutorial-board {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 4px;
+#tutorial-board-shell {
+  position: relative;
   width: min(100%, 244px, max(145px, 39dvh));
   margin: 9px auto 0;
   padding: 5px;
@@ -2216,28 +2208,28 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
   border-radius: 13px;
   background: #24172e;
 }
+#tutorial-board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
 .practice-tile {
+  position: relative;
   display: grid; place-items: center; aspect-ratio: 1; min-width: 0; padding: 2px;
   border: 1px solid #bf91ba65; border-radius: 8px;
   background: linear-gradient(150deg, #6a4766, #402746);
 }
 .practice-tile.practice-target { border-color: #ffe0a0; box-shadow: inset 0 0 6px #ffd394a0; }
-.practice-tile .candy {
+.practice-tile .candy, .guide-outline-tile .candy {
   display: block; width: 87%; height: 87%; margin: 0; box-shadow: none; transform: none; border: 0; border-radius: 0;
   background: var(--candy-art) center / contain no-repeat;
 }
-.practice-tile .candy::before, .practice-tile .candy::after { content: none; }
-.practice-tile .candy.special-row { --candy-art: var(--soda-rocket-art); rotate: 90deg; }
-.practice-tile .candy.special-burst { --candy-art: var(--bonbon-bomb-art); }
-.practice-tile .candy.special-rainbow::after {
-  content: '';
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 23%;
+.practice-tile .candy::before, .practice-tile .candy:not(.special-rainbow)::after,
+.guide-outline-tile .candy::before, .guide-outline-tile .candy::after { content: none; }
+.guide-special-art { display: grid; gap: 4px; }
+.guide-outline-tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
   aspect-ratio: 1;
-  border: 1px solid #fff4cf;
-  border-radius: 50%;
-  background: #ec527e;
+  border-radius: 7px;
+  background: #4b355a;
 }
 #tutorial-dialog #tutorial-feedback { min-height: 20px; margin: 7px 0 0; color: #ffe4a7; font-weight: 750; }

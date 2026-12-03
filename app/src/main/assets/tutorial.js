@@ -1,49 +1,66 @@
 'use strict';
 
 (() => {
-  const dialog = byTutorialId('tutorial-dialog');
-  const board = byTutorialId('tutorial-board');
-  const next = byTutorialId('tutorial-next');
-  const feedbackLine = byTutorialId('tutorial-feedback');
-  const boosters = byTutorialId('tutorial-boosters');
-  const references = byTutorialId('booster-guide').cloneNode(true);
+  const dialog = $('tutorial-dialog');
+  const shell = $('tutorial-board-shell');
+  const board = $('tutorial-board');
+  const effects = $('tutorial-effects');
+  const next = $('tutorial-next');
+  const feedbackLine = $('tutorial-feedback');
+  const boosters = $('tutorial-boosters');
+  const references = $('booster-guide').cloneNode(true);
   references.removeAttribute('id');
   boosters.append(references);
-  const names = { berry: 'Berry candy', lemon: 'Lemon candy', mint: 'Mint candy', violet: 'Grape candy' };
+  const gridSize = 4;
+  const colors = { B: 'berry', L: 'lemon', M: 'mint', V: 'violet' };
   const lessons = [
     {
       title: 'Tap matching candies',
       instruction: 'Tap one of the glowing mint candies. Matching candies that share an edge clear as a group.',
       rows: ['BLVB', 'LMMV', 'VLMV', 'BLBV'],
-      targets: [5, 6, 10], cleared: [5, 6, 10],
+      target: 5,
       success: 'You cleared three mint candies with one tap.'
     },
     {
       title: 'Make a Soda Rocket',
-      instruction: 'Tap one of the five glowing berry candies. A group of five or six makes a Soda Rocket.',
+      instruction: 'Tap a berry candy with a bottle outline. A group of five or six makes a Soda Rocket.',
       rows: ['MLVL', 'BBBV', 'LBBM', 'VMVL'],
-      targets: [4, 5, 6, 9, 10], cleared: [4, 5, 6, 9, 10],
+      target: 4,
       success: 'Soda Rocket made!'
     },
     {
-      title: 'Launch a special',
+      title: 'Launch a Soda Rocket',
       instruction: 'Tap the Soda Rocket to clear every candy in its row.',
       rows: ['MLVL', 'LBVM', 'VMLB', 'BLMV'],
-      special: { index: 6, name: 'Soda Rocket', type: 'row' }, targets: [6], cleared: [4, 5, 6, 7],
+      target: 6, special: 'row',
       success: 'You cleared a whole row. A vertical rocket clears a column.'
     },
     {
+      title: 'Make a Bonbon Bomb',
+      instruction: 'Tap a berry candy with a bomb outline. A group of seven to nine makes a Bonbon Bomb.',
+      rows: ['MLVL', 'BBBV', 'LBBM', 'BBVL'],
+      target: 5,
+      success: 'Bonbon Bomb made!'
+    },
+    {
       title: 'Burst a Bonbon Bomb',
-      instruction: 'A group of seven to nine makes a Bonbon Bomb. Tap the bomb to clear the 3 × 3 area around it.',
+      instruction: 'Tap the bomb to clear the 3 × 3 area around it.',
       rows: ['MLVL', 'LBVM', 'VMLB', 'BLMV'],
-      special: { index: 5, name: 'Bonbon Bomb', type: 'burst' }, targets: [5], cleared: [0, 1, 2, 4, 5, 6, 8, 9, 10],
+      target: 5, special: 'burst',
       success: 'You cleared the bomb and the eight tiles around it.'
     },
     {
+      title: 'Make a Rainbow Drop',
+      instruction: 'Tap a berry candy with a round outline. A group of ten or more makes a Rainbow Drop.',
+      rows: ['BBBL', 'BBBV', 'BBBM', 'LBBL'],
+      target: 5,
+      success: 'Rainbow Drop made!'
+    },
+    {
       title: 'Use a Rainbow Drop',
-      instruction: 'A group of ten or more makes a Rainbow Drop. Tap this one to clear every berry candy shown by its pink badge.',
+      instruction: 'Tap the Rainbow Drop to clear every berry candy. The pink badge shows which color it will clear.',
       rows: ['BLVB', 'LMBV', 'VLMB', 'BLBV'],
-      special: { index: 6, name: 'Rainbow Drop', type: 'rainbow' }, targets: [6], cleared: [0, 3, 6, 11, 12, 14],
+      target: 6, special: 'rainbow',
       success: 'You cleared every berry candy on the board.'
     },
     {
@@ -51,19 +68,18 @@
       instruction: 'Use these tools to fill tricky orders without spending a move.'
     }
   ];
-  const colors = { B: 'berry', L: 'lemon', M: 'mint', V: 'violet' };
+  const sounds = { row: 'rocket', column: 'rocket', burst: 'bomb', rainbow: 'rainbow' };
   let step = 0;
 
-  function byTutorialId(id) { return document.getElementById(id); }
-
   function renderLesson() {
+    feedback.clearBoardEffects(effects);
     const lesson = lessons[step];
-    byTutorialId('tutorial-progress').textContent = 'Lesson ' + (step + 1) + ' of ' + lessons.length;
-    byTutorialId('tutorial-lesson-title').textContent = lesson.title;
-    byTutorialId('tutorial-instruction').textContent = lesson.instruction;
+    $('tutorial-progress').textContent = 'Lesson ' + (step + 1) + ' of ' + lessons.length;
+    $('tutorial-lesson-title').textContent = lesson.title;
+    $('tutorial-instruction').textContent = lesson.instruction;
     feedbackLine.textContent = '';
     const isReference = !lesson.rows;
-    board.hidden = isReference;
+    shell.hidden = isReference;
     boosters.hidden = !isReference;
     feedbackLine.hidden = isReference;
     next.hidden = !isReference;
@@ -72,48 +88,65 @@
       board.replaceChildren();
       return;
     }
-    board.replaceChildren(...Array.from(lesson.rows.join(''), (code, index) => {
+    const pieces = Array.from(lesson.rows.join(''), (code, index) => ({
+      color: colors[code], special: index === lesson.target ? lesson.special : undefined
+    }));
+    const preview = !lesson.special && engine.groupPlan(pieces, lesson.target, gridSize);
+    const targets = preview ? preview.cells : new Set([lesson.target]);
+    const reward = preview ? preview.creations.get(lesson.target)?.special : null;
+    const tiles = pieces.map((piece, index) => {
       const tile = document.createElement('button');
       tile.type = 'button';
       tile.className = 'practice-tile';
-      const piece = document.createElement('span');
-      const special = lesson.special?.index === index ? lesson.special : null;
-      piece.className = 'candy ' + colors[code] + (special ? ' special-' + special.type : '');
-      piece.setAttribute('aria-hidden', 'true');
-      tile.setAttribute('aria-label', (special?.name ?? names[colors[code]]) +
-        ', row ' + (Math.floor(index / 4) + 1) + ', column ' + (index % 4 + 1));
-      tile.classList.toggle('practice-target', lesson.targets.includes(index));
-      if (lesson.targets.includes(index)) tile.setAttribute('aria-label', tile.getAttribute('aria-label') + ', highlighted');
-      tile.append(piece);
+      const marked = targets.has(index);
+      const name = specials[piece.special] || labels[piece.color];
+      const position = ', row ' + (Math.floor(index / gridSize) + 1) + ', column ' + (index % gridSize + 1);
+      tile.setAttribute('aria-label', name + position + (marked ? ', highlighted' : ''));
+      tile.classList.toggle('practice-target', marked);
+      if (marked && reward) tile.dataset.creates = reward;
+      tile.append(candy(piece));
       tile.addEventListener('click', () => {
-        if (!lesson.targets.includes(index)) {
-          feedbackLine.textContent = 'Try one of the glowing tiles.';
-          return;
-        }
-        for (const [position, cell] of Array.from(board.children).entries()) {
-          cell.disabled = true;
-          cell.classList.remove('practice-target');
-          if (!lesson.cleared.includes(position) || (step === 1 && position === index)) continue;
-          cell.classList.add('practice-cleared');
-          cell.setAttribute('aria-label', 'Cleared tile');
-          const candy = cell.firstElementChild;
-          if (!feedback.motion()) candy.remove();
-          else feedback.animate(candy, [
-            { scale: 1, opacity: 1 },
-            { scale: 1.18, opacity: 1, offset: .35 },
-            { scale: .25, opacity: 0 }
-          ], 230).then(() => candy.remove());
-        }
-        if (step === 1) {
-          piece.classList.add('special-row');
-          tile.setAttribute('aria-label', 'Soda Rocket made');
-        }
-        feedbackLine.textContent = lesson.success;
-        next.hidden = false;
-        next.focus({ preventScroll: true });
+        if (marked) playLesson(lesson, pieces, tiles, index);
+        else feedbackLine.textContent = 'Try one of the glowing tiles.';
       });
       return tile;
-    }));
+    });
+    board.replaceChildren(...tiles);
+  }
+
+  async function playLesson(lesson, pieces, tiles, index) {
+    const plan = lesson.special
+      ? { cells: new Set([index]), creations: new Map(), origin: index }
+      : engine.groupPlan(pieces, index, gridSize);
+    const cleared = engine.expand(pieces, plan, gridSize);
+    const sound = sounds[lesson.special] || (plan.creations.size ? 'made' : '');
+    feedback.unlock();
+    feedback.clearSound(sound);
+    feedback.haptic(sound || 'match');
+    const hits = feedback.clearEffects(cleared, pieces, tiles, {
+      layer: effects, origin: index, creations: plan.creations,
+      power: Boolean(lesson.special), rocket: sound === 'rocket'
+    });
+    for (const [position, tile] of tiles.entries()) {
+      tile.disabled = true;
+      tile.classList.remove('practice-target');
+      delete tile.dataset.creates;
+      if (!cleared.has(position)) continue;
+      tile.classList.add('pop');
+      tile.style.setProperty('--hit-delay', (hits.get(position) || 0) + 'ms');
+    }
+    if (feedback.motion()) await new Promise(resolve => setTimeout(resolve, Math.max(0, ...hits.values()) + 142));
+    if (!dialog.open || !board.contains(tiles[index])) return;
+    for (const position of cleared) {
+      const tile = tiles[position];
+      const made = plan.creations.get(position);
+      tile.replaceChildren(...(made ? [candy(made)] : []));
+      tile.classList.remove('pop');
+      tile.setAttribute('aria-label', made ? specials[made.special] + ' made' : 'Cleared tile');
+    }
+    feedbackLine.textContent = lesson.success;
+    next.hidden = false;
+    next.focus({ preventScroll: true });
   }
 
   function openTutorial() {
@@ -122,11 +155,14 @@
     dialog.showModal();
   }
 
-  byTutorialId('play-tutorial').addEventListener('click', () => {
-    byTutorialId('settings-dialog').close();
+  $('play-tutorial').addEventListener('click', () => {
+    $('settings-dialog').close();
     openTutorial();
   });
-  byTutorialId('welcome-tutorial').addEventListener('click', openTutorial);
+  $('welcome-tutorial').addEventListener('click', openTutorial);
+  dialog.addEventListener('close', () => {
+    if (!dialog.open) feedback.clearBoardEffects(effects);
+  });
   next.addEventListener('click', () => {
     if (step === lessons.length - 1) dialog.close();
     else {

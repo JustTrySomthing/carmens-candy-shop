@@ -121,9 +121,9 @@
     return randomPiece(palette, random);
   }
 
-  function adjacent(a, b) {
-    return a >= 0 && b >= 0 && a < count && b < count &&
-      Math.abs(Math.floor(a / size) - Math.floor(b / size)) + Math.abs(a % size - b % size) === 1;
+  function adjacent(a, b, gridSize = size) {
+    return a >= 0 && b >= 0 && a < gridSize ** 2 && b < gridSize ** 2 &&
+      Math.abs(Math.floor(a / gridSize) - Math.floor(b / gridSize)) + Math.abs(a % gridSize - b % gridSize) === 1;
   }
 
   function swap(board, a, b) {
@@ -161,12 +161,12 @@
     return a.special === 'rainbow' || b.special === 'rainbow' || Boolean(a.special && b.special);
   }
 
-  function groupAt(board, at) {
+  function groupAt(board, at, gridSize = size) {
     const piece = board[at];
     const group = new Set([at]);
     for (const i of group) {
-      for (const next of [i - size, i - 1, i + 1, i + size]) {
-        if (adjacent(i, next) && board[next] && !board[next].special && board[next].color === piece.color) {
+      for (const next of [i - gridSize, i - 1, i + 1, i + gridSize]) {
+        if (adjacent(i, next, gridSize) && board[next] && !board[next].special && board[next].color === piece.color) {
           group.add(next);
         }
       }
@@ -213,18 +213,22 @@
       const plan = other === undefined ? { cells: new Set([at]), creations: new Map() } : swapPlan(board, at, other);
       return { ...plan, origin: at };
     }
-    const cells = groupAt(board, at);
+    return groupPlan(board, at);
+  }
+
+  function groupPlan(board, at, gridSize = size) {
+    const cells = groupAt(board, at, gridSize);
     if (cells.size < 2) return null;
     const creations = new Map();
     let special = null;
     if (cells.size >= 10) special = 'rainbow';
     else if (cells.size >= 7) special = 'burst';
     else if (cells.size >= 5) {
-      const width = new Set([...cells].map(i => i % size)).size;
-      const height = new Set([...cells].map(i => Math.floor(i / size))).size;
+      const width = new Set([...cells].map(i => i % gridSize)).size;
+      const height = new Set([...cells].map(i => Math.floor(i / gridSize))).size;
       special = width >= height ? 'row' : 'column';
     }
-    if (special) creations.set(at, { color: piece.color, special });
+    if (special) creations.set(at, { color: board[at].color, special });
     return { cells, creations, origin: at };
   }
 
@@ -399,19 +403,19 @@
     return matches.length ? matchPlan(board, matches, [b, a]) : null;
   }
 
-  function addBlast(cells, i, special, radius = 1) {
-    const row = Math.floor(i / size);
-    const col = i % size;
+  function addBlast(cells, i, special, radius = 1, gridSize = size) {
+    const row = Math.floor(i / gridSize);
+    const col = i % gridSize;
     if (special === 'row' || special === 'column') {
-      for (let n = 0; n < size; n++) cells.add(special === 'row' ? row * size + n : n * size + col);
+      for (let n = 0; n < gridSize; n++) cells.add(special === 'row' ? row * gridSize + n : n * gridSize + col);
     } else if (special === 'burst') {
-      for (let y = Math.max(0, row - radius); y <= Math.min(size - 1, row + radius); y++) {
-        for (let x = Math.max(0, col - radius); x <= Math.min(size - 1, col + radius); x++) cells.add(y * size + x);
+      for (let y = Math.max(0, row - radius); y <= Math.min(gridSize - 1, row + radius); y++) {
+        for (let x = Math.max(0, col - radius); x <= Math.min(gridSize - 1, col + radius); x++) cells.add(y * gridSize + x);
       }
     }
   }
 
-  function expand(board, { cells, creations, rainbowColors }) {
+  function expand(board, { cells, creations, rainbowColors }, gridSize = size) {
     const all = new Set(cells);
     for (const i of all) {
       const tile = board[i];
@@ -420,7 +424,7 @@
         const color = rainbowColors?.get(i) || tile.color;
         board.forEach((piece, n) => { if (piece && piece.color === color) all.add(n); });
       } else if (tile.special) {
-        addBlast(all, i, tile.special);
+        addBlast(all, i, tile.special, 1, gridSize);
       }
     }
     return all;
@@ -451,7 +455,7 @@
     return drops;
   }
 
-  const engine = { size, count, colors, levels, chapters, chapterIndexAt, adjacent, swap, runs, hint, createBoard, shuffledBoard, matchPlan, swapPlan, popPlan, paintColor, expand, refill, cascadeLimits, cascadePlan };
+  const engine = { size, count, colors, levels, chapters, chapterIndexAt, adjacent, swap, runs, hint, createBoard, shuffledBoard, matchPlan, swapPlan, popPlan, groupPlan, paintColor, expand, refill, cascadeLimits, cascadePlan };
   if (typeof module !== 'undefined' && module.exports) module.exports = engine;
   else root.BonbonEngine = engine;
 })(globalThis);

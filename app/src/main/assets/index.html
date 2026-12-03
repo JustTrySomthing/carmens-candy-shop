@@ -31,12 +31,23 @@
   </div>
   <noscript><style>#splash { display: none }</style></noscript>
   <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-    <filter id="special-candy-outline" x="-20%" y="-20%" width="140%" height="140%">
-      <feMorphology in="SourceAlpha" operator="dilate" radius=".85" result="rim"></feMorphology>
-      <feMorphology in="SourceAlpha" operator="erode" radius=".45" result="middle"></feMorphology>
-      <feComposite in="rim" in2="middle" operator="out" result="edge"></feComposite>
-      <feFlood flood-color="#fff1ce" result="sugar"></feFlood>
-      <feComposite in="sugar" in2="edge" operator="in"></feComposite>
+    <filter id="special-candy-outline" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+      <feMorphology in="SourceAlpha" operator="dilate" radius=".7" result="outer"/>
+      <feMorphology in="SourceAlpha" operator="erode" radius=".22" result="inner"/>
+      <feComposite in="outer" in2="inner" operator="out" result="rim"/>
+      <feFlood flood-color="#fff1ce" flood-opacity=".67" result="rimInk"/>
+      <feComposite in="rimInk" in2="rim" operator="in" result="line"/>
+      <feFlood flood-color="#24172e" flood-opacity=".19" result="fillInk"/>
+      <feComposite in="fillInk" in2="SourceAlpha" operator="in" result="center"/>
+      <feOffset in="SourceAlpha" dy="1.45" dx=".55" result="shadowOffset"/>
+      <feComposite in="SourceAlpha" in2="shadowOffset" operator="out" result="shadowMask"/>
+      <feFlood flood-color="#231427" flood-opacity=".53" result="shadowInk"/>
+      <feComposite in="shadowInk" in2="shadowMask" operator="in" result="bevelShadow"/>
+      <feOffset in="SourceAlpha" dy="-1.05" dx="-.4" result="lightOffset"/>
+      <feComposite in="SourceAlpha" in2="lightOffset" operator="out" result="lightMask"/>
+      <feFlood flood-color="#ffe9cd" flood-opacity=".38" result="lightInk"/>
+      <feComposite in="lightInk" in2="lightMask" operator="in" result="bevelLight"/>
+      <feMerge><feMergeNode in="center"/><feMergeNode in="bevelShadow"/><feMergeNode in="bevelLight"/><feMergeNode in="line"/></feMerge>
     </filter>
     <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9zM16 9a4 4 0 0 1 0 6m2-9a8 8 0 0 1 0 12"/></symbol>
     <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 3l18 18M6.4 9H3v6h4l5 4v-4.4M9.5 7 12 5v4.4"/></symbol>
@@ -138,18 +149,27 @@
     </section>
     <section class="guide-section" aria-labelledby="guide-specials">
       <h3 id="guide-specials">Make special candies</h3>
-      <p>The outline on a group shows which special it will make.</p>
+      <p>Each example shows the group outline above the special candy it makes.</p>
       <ul class="guide-items">
         <li class="guide-item">
-          <img src="art-soda-rocket.webp" alt="" width="40" height="40">
+          <div class="guide-special-art" aria-hidden="true">
+            <span class="guide-outline-tile" data-creates="column"><span class="candy orange"></span></span>
+            <img src="art-soda-rocket.webp" alt="" width="40" height="40">
+          </div>
           <div><h4>Soda Rocket</h4><p><b>5–6 candies.</b> Clears one row or column.</p></div>
         </li>
         <li class="guide-item">
-          <img src="art-bonbon-bomb.webp" alt="" width="40" height="40">
+          <div class="guide-special-art" aria-hidden="true">
+            <span class="guide-outline-tile" data-creates="burst"><span class="candy lemon"></span></span>
+            <img src="art-bonbon-bomb.webp" alt="" width="40" height="40">
+          </div>
           <div><h4>Bonbon Bomb</h4><p><b>7–9 candies.</b> Clears a 3 × 3 area.</p></div>
         </li>
         <li class="guide-item">
-          <img src="art-rainbow.webp" alt="" width="40" height="40">
+          <div class="guide-special-art" aria-hidden="true">
+            <span class="guide-outline-tile" data-creates="rainbow"><span class="candy mint"></span></span>
+            <img src="art-rainbow.webp" alt="" width="40" height="40">
+          </div>
           <div><h4>Rainbow Drop</h4><p><b>10 or more candies.</b> Clears the color shown on its badge.</p></div>
         </li>
       </ul>
@@ -282,7 +302,10 @@
       <p id="tutorial-instruction"></p>
     </section>
     <div id="tutorial-boosters" hidden></div>
-    <div id="tutorial-board" role="group" aria-label="Practice candy board"></div>
+    <div id="tutorial-board-shell">
+      <div id="tutorial-board" role="group" aria-label="Practice candy board"></div>
+      <div class="board-effects" id="tutorial-effects" aria-hidden="true"></div>
+    </div>
     <p id="tutorial-feedback" role="status"></p>
     <div class="replay-actions">
       <button type="button" class="secondary-button" id="tutorial-exit" data-close>Back to game</button>

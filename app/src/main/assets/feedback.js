@@ -149,8 +149,7 @@ const feedback = (() => {
   let smokeTexture;
   let boardShake;
 
-  function shakeBoard(strength, delay) {
-    const board = document.getElementById('board-shell');
+  function shakeBoard(board, strength, delay) {
     if (!board.animate) return;
     boardShake?.cancel();
     const jolts = [[0,0,0],[.14,-1,.42],[.29,.78,-.38],[.46,-.49,.26],[.65,.3,-.15],[.82,-.11,.08],[1,0,0]];
@@ -159,14 +158,19 @@ const feedback = (() => {
     })), {delay,duration:strength>5 ? 400 : 275,easing:'ease-out'});
   }
 
-  function resetEffects() {
+  function clearBoardEffects(layer) {
+    if (layer && effectCanvas?.parentElement !== layer) return;
     boardShake?.cancel();
     boardShake = undefined;
     cancelAnimationFrame(effectFrame);
     effectFrame = 0;
     bursts = [];
-    document.getElementById('order-effects').replaceChildren();
     brush?.clearRect(0, 0, width, height);
+  }
+
+  function resetEffects() {
+    clearBoardEffects();
+    document.getElementById('order-effects').replaceChildren();
     document.getElementById('board-effects').replaceChildren(...(effectCanvas ? [effectCanvas] : []));
   }
 
@@ -174,6 +178,9 @@ const feedback = (() => {
     if (!effectCanvas) {
       effectCanvas = document.createElement('canvas');
       brush = effectCanvas.getContext('2d');
+    }
+    if (effectCanvas.parentElement !== layer) {
+      clearBoardEffects();
       layer.prepend(effectCanvas);
     }
     const scale = Math.min(devicePixelRatio || 1, 1.5, 820 / Math.max(box.width, box.height));
@@ -468,8 +475,8 @@ const feedback = (() => {
 
   function clearEffects(cleared, pieces, cells, details) {
     if (!motion() || !cleared.size) return new Map();
-    const { power, spectacle, effect, origin, creations, rocket, wave = 0 } = details;
-    const layer = document.getElementById('board-effects');
+    const { power, spectacle, effect, origin, creations, rocket, wave = 0,
+      layer = document.getElementById('board-effects') } = details;
     layer.querySelector('.mega-banner')?.remove();
     const box = layer.getBoundingClientRect();
     if (!box.width || !box.height) return new Map();
@@ -549,7 +556,7 @@ const feedback = (() => {
     if (!wave && (bombs.length || boardClear || spectacle)) {
       const punch = boardClear ? 7 : spectacle ? 5 : 3.5;
       const strike = bombs.length ? bombIgnition : Math.min(...impact.values());
-      shakeBoard(punch,strike);
+      shakeBoard(layer.parentElement, punch, strike);
     }
 
     if (brush) {
@@ -854,5 +861,5 @@ const feedback = (() => {
     syncMusic();
   });
 
-  return { update, motion, unlock, chime, cascadeSound, clearSound, haptic, animate, resetEffects, announce, scoreTick, collectGoals, dropDebris, clearEffects, shuffleEffects, goalFilled, orderFilled, districtFireworks, celebrate };
+  return { update, motion, unlock, chime, cascadeSound, clearSound, haptic, animate, resetEffects, clearBoardEffects, announce, scoreTick, collectGoals, dropDebris, clearEffects, shuffleEffects, goalFilled, orderFilled, districtFireworks, celebrate };
 })();
