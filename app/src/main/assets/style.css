@@ -2208,3 +2208,20 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
   .play-hud .target :is(.candy, .frost-glyph) { width: 17px; height: 17px; }
   .play-hud .targets { gap: 3px; }
 }
+
+#bonus-dialog {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+  background: #291a34;
+}
+#bonus-dialog::backdrop { backdrop-filter: none; background: #291a34; }
+#bonus-frame { display: block; width: 100%; height: 100%; border: 0; }

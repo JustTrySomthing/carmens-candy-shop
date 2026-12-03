@@ -29,6 +29,7 @@ import java.util.Collections;
 public final class MainActivity extends Activity {
     private static final String APP_ASSET_HOST = "appassets.androidplatform.net";
     private static final String START_PAGE = "https://" + APP_ASSET_HOST + "/index.html";
+    private static final String BONUS_PAGE = "https://" + APP_ASSET_HOST + "/bonus.html";
     private static final int BACKGROUND = Color.rgb(48, 32, 54);
     private static final int ALLOW_INSTALL = 108;
     private WebView game;
@@ -243,7 +244,8 @@ public final class MainActivity extends Activity {
     private final class AssetClient extends WebViewClient {
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-            return !START_PAGE.equals(request.getUrl().toString());
+            String target = request.getUrl().toString();
+            return !START_PAGE.equals(target) && (request.isForMainFrame() || !BONUS_PAGE.equals(target));
         }
 
         @Override
@@ -255,12 +257,15 @@ public final class MainActivity extends Activity {
             String mime;
             String charset = null;
             switch (path) {
-                case "/index.html": mime = "text/html"; charset = "UTF-8"; break;
-                case "/style.css": mime = "text/css"; charset = "UTF-8"; break;
+                case "/index.html":
+                case "/bonus.html": mime = "text/html"; charset = "UTF-8"; break;
+                case "/style.css":
+                case "/bonus.css": mime = "text/css"; charset = "UTF-8"; break;
                 case "/startup.js":
                 case "/campaign.js":
                 case "/engine.js":
                 case "/feedback.js":
+                case "/bonus.js":
                 case "/game.js": mime = "text/javascript"; charset = "UTF-8"; break;
                 case "/bricolage.woff2":
                 case "/dm-sans.woff2": mime = "font/woff2"; break;

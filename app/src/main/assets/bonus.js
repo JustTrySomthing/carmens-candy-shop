@@ -1,0 +1,587 @@
+'use strict';
+
+const byId = id => document.getElementById(id);
+const artUrl = image => image;
+const host = window.CarmenBonusPreview ?? window.parent.CarmenBonus;
+const milestoneStep = 20;
+const completionBoosters = 3;
+const cleanSolveBoosters = 4;
+const campaignEnd = 1000;
+let level = milestoneStep;
+
+function hasNextLevel() {
+  return level < campaignEnd;
+}
+
+function nextRange() {
+  return (level+1) + '–' + (level+milestoneStep);
+}
+
+const boosters = [
+  ['Hammer','art-hammer.webp'],
+  ['Shuffle','art-shuffle.webp'],
+  ['Sugar Star','art-sugar.webp'],
+  ['Candy Paint','art-candy-paint.webp']
+];
+const wordBoard = byId('word-board');
+const metric = byId('metric');
+const trailColors = ['#ffc183','#a9e7ff','#ffafd8','#a2f4d0','#d1b5ff','#ffd98a','#ffa7a7','#b6e8a5'];
+const trailLayer = document.createElement('div');
+trailLayer.className = 'trail-layer';
+trailLayer.setAttribute('aria-hidden','true');
+const liveTrail = document.createElement('span');
+liveTrail.className = 'trail live-trail';
+liveTrail.hidden = true;
+const progress = byId('progress');
+const statusText = byId('status');
+let results;
+let selections = [];
+let finishTimer;
+
+function button(label, className, index) {
+  const element = document.createElement('button');
+  element.type = 'button';
+  element.className = className;
+  if (label) element.textContent = label;
+  if (index !== undefined) element.dataset.slot = index;
+  return element;
+}
+
+function showPanel(name) {
+  for (const id of ['milestone','round','reward']) byId(id).hidden = id !== name;
+  window.scrollTo(0,0);
+}
+
+function milestone(selected, focus = false) {
+  clearTimeout(finishTimer);
+  finishTimer = undefined;
+  level = selected;
+  byId('milestone-title').textContent = 'Level ' + level + ' complete';
+  byId('milestone-description').textContent = hasNextLevel()
+    ? 'Play a Word Search bonus round to earn boosters for Levels ' + nextRange() + '.'
+    : 'Celebrate with one last Word Search bonus round.';
+  byId('skip').textContent = hasNextLevel() ? 'Skip to Level ' + (level+1) : 'Skip bonus';
+  showPanel('milestone');
+  fireworks();
+  if (focus) byId('milestone-title').focus({ preventScroll: true });
+}
+
+function play(saved) {
+  clearTimeout(finishTimer);
+  finishTimer = undefined;
+  byId('hint').disabled = false;
+  byId('restart').disabled = false;
+  byId('round-skip').disabled = false;
+  wordBoard.classList.remove('completed');
+  byId('round-title').textContent = 'Word Search';
+  byId('round-help').textContent = 'Drag across a word in any direction, or tap its first and last letters.';
+  statusText.textContent = '';
+  statusText.classList.remove('found-word');
+  showPanel('round');
+  resetWords(saved);
+  saveRound();
+  byId('round-title').focus({ preventScroll: true });
+}
+
+// Word search
+const letters = 9;
+const wordCount = 8;
+const banks = [
+  'CANDY MINT LEMON COCOA SUGAR TAFFY TOFFEE WAFER BONBON CARAMEL TRUFFLE FUDGE LICORICE SPRINKLE NOUGAT GUMDROP JELLY PRALINE MARZIPAN LOLLIPOP',
+  'FLOUR YEAST BUTTER VANILLA CINNAMON COOKIE MUFFIN BATTER DOUGH WHISK APRON OVEN BROWNIE PASTRY FROSTING ICING CRUMBLE SCONES BISCUIT CRUST',
+  'SUNDAE PUDDING CUSTARD SHERBET PEACH BERRY SORBET POPCORN HONEY GINGER ALMOND PISTACHIO CHERRY ORANGE CREPE WAFFLE PANCAKE PARFAIT MACARON PIE'
+].map(bank => bank.split(' '));
+const bearings = [[0,1],[1,0],[1,1],[0,-1],[-1,0],[-1,-1],[1,-1],[-1,1]];
+const alphabet = 'AABCDEEFGHIIJKLMNOPQRSTUVWXYZ';
+let bankIndex = Math.floor(Math.random()*banks.length);
+let grid = [];
+let words = [];
+let letterButtons = [];
+let wordChips = [];
+
+function shuffle(items) {
+  for (let i=items.length-1;i>0;i--) {
+    const j=Math.floor(Math.random()*(i+1));
+    [items[i],items[j]]=[items[j],items[i]];
+  }
+  return items;
+}
+
+function freshWordSearch() {
+  const chosen = shuffle(banks[bankIndex].slice()).slice(0,wordCount).sort((a,b)=>b.length-a.length);
+  bankIndex = (bankIndex+1)%banks.length;
+  for(let tryCount=0;tryCount<16;tryCount++){
+    const cells=Array(letters*letters).fill('');
+    const entries=[];
+    const preferred=shuffle(bearings.slice());
+    for(const [index,word] of chosen.entries()){
+      const direction=preferred[index];
+      const route=[];
+      for(const [dy,dx] of [direction,...bearings.filter(axis=>axis!==direction)]){
+        for(let y=0;y<letters;y++){
+          for(let x=0;x<letters;x++){
+            const endY=y+(word.length-1)*dy,endX=x+(word.length-1)*dx;
+            if(endY<0||endX<0||endY>=letters||endX>=letters)continue;
+            const slots=Array.from(word,(_,i)=>(y+i*dy)*letters+x+i*dx);
+            if(slots.every((slot,i)=>cells[slot]===''||cells[slot]===word[i]))route.push(slots);
+          }
+        }
+        if(route.length)break;
+      }
+      if(!route.length)break;
+      const slots=route[Math.floor(Math.random()*route.length)];
+      slots.forEach((slot,i)=>{cells[slot]=word[i];});
+      entries.push({word,slots});
+    }
+    if(entries.length===wordCount)return {entries,cells};
+  }
+  const cells=Array(letters*letters).fill('');
+  const entries=chosen.map((word,row)=>{
+    const slots=Array.from(word,(_,i)=>row*letters+(row%2?letters-1-i:i));
+    slots.forEach((slot,i)=>{cells[slot]=word[i];});
+    return {word,slots};
+  });
+  return {entries,cells};
+}
+
+function renderWordGrid(saved) {
+  if (saved) {
+    ({words,grid}=saved);
+  } else {
+    const {entries,cells}=freshWordSearch();
+    words=shuffle(entries);
+    grid=cells.map(letter=>letter||alphabet[Math.floor(Math.random()*alphabet.length)]);
+  }
+  letterButtons=grid.map((letter,index)=>{
+    const control=button('','letter',index);
+    const glyph=document.createElement('span');
+    glyph.textContent=letter;
+    control.append(glyph);
+    control.setAttribute('aria-label',letter+', row '+(Math.floor(index/letters)+1)+', column '+(index%letters+1));
+    return control;
+  });
+  wordBoard.replaceChildren(...letterButtons,trailLayer);
+  wordChips=words.map(({word},index)=>{
+    const item=document.createElement('li');
+    item.textContent=word;
+    item.style.setProperty('--ink',trailColors[index]);
+    return item;
+  });
+  byId('word-list').replaceChildren(...wordChips);
+}
+
+let found = new Map();
+let wordStart = null;
+let wordClue = [];
+let misses = 0;
+let wordHints = 0;
+
+function trace(a, b) {
+  const dr = Math.floor(b/letters) - Math.floor(a/letters);
+  const dc = b%letters - a%letters;
+  if (dr && dc && Math.abs(dr) !== Math.abs(dc)) return [];
+  const step = Math.sign(dr)*letters + Math.sign(dc);
+  return Array.from({ length: Math.max(Math.abs(dr),Math.abs(dc)) + 1 }, (_,i) => a+i*step);
+}
+
+let selectionPath = [];
+function paintSelection(path = wordStart === null ? [] : [wordStart]) {
+  for (const index of selectionPath) letterButtons[index].classList.remove('trace');
+  for (const index of path) letterButtons[index].classList.add('trace');
+  selectionPath = path;
+  liveTrail.hidden = path.length < 2;
+  if (!liveTrail.hidden) positionTrail(liveTrail,path);
+}
+
+function paintWords() {
+  const marked = new Set([...found.values()].flat());
+  letterButtons.forEach((node,index) => {
+    node.classList.toggle('found', marked.has(index));
+    node.classList.toggle('hinted', wordClue.includes(index) && !marked.has(index));
+  });
+  wordChips.forEach((node,index) => node.classList.toggle('found', found.has(index)));
+  metric.textContent = found.size + ' / ' + words.length;
+  paintSelection();
+}
+
+function tileCenter(index) {
+  const tile = letterButtons[index];
+  return [tile.offsetLeft + tile.offsetWidth / 2, tile.offsetTop + tile.offsetHeight / 2];
+}
+
+function positionTrail(trail,path) {
+  const [x,y] = tileCenter(path[0]);
+  const [endX,endY] = tileCenter(path.at(-1));
+  trail.style.left = x + 'px';
+  trail.style.top = y + 'px';
+  trail.style.width = Math.hypot(endX-x,endY-y) + 'px';
+  trail.style.setProperty('--angle',Math.atan2(endY-y,endX-x) + 'rad');
+  trail.style.setProperty('--trail-size',Math.round(letterButtons[0].offsetWidth*.82) + 'px');
+}
+
+function drawTrails(newIndex) {
+  if (!letterButtons.length || !wordBoard.clientWidth) return;
+  const sparks = newIndex === undefined ? [] : [...trailLayer.querySelectorAll('.find-spark')];
+  const trails = [...found].map(([index,path])=>{
+    const trail = document.createElement('span');
+    trail.className = 'trail' + (index === newIndex ? ' fresh' : '');
+    positionTrail(trail,path);
+    trail.style.setProperty('--ink',trailColors[index]);
+    return trail;
+  });
+  trailLayer.replaceChildren(...trails,liveTrail,...sparks);
+  if (newIndex === undefined || quietMotion()) return;
+  const [x,y] = tileCenter(found.get(newIndex).at(-1));
+  for (let i=0;i<6;i++) {
+    const spark = document.createElement('span');
+    spark.className = 'find-spark';
+    spark.style.left = x + 'px';
+    spark.style.top = y + 'px';
+    spark.style.setProperty('--ink',trailColors[newIndex]);
+    spark.style.setProperty('--dx',Math.cos(i*Math.PI/3)*24 + 'px');
+    spark.style.setProperty('--dy',Math.sin(i*Math.PI/3)*24 + 'px');
+    spark.addEventListener('animationend',()=>spark.remove(),{once:true});
+    trailLayer.append(spark);
+  }
+}
+
+new ResizeObserver(()=>{
+  drawTrails();
+  if (selectionPath.length>=2 && wordBoard.clientWidth) positionTrail(liveTrail,selectionPath);
+}).observe(wordBoard);
+
+function resetWords(saved) {
+  renderWordGrid(saved);
+  found = new Map(saved?.found);
+  wordStart = null;
+  wordClue = saved?.wordClue ?? [];
+  misses = saved?.misses ?? 0;
+  wordHints = saved?.wordHints ?? 0;
+  byId('rule-finish').textContent = completionBoosters + ' boosters for finishing';
+  byId('rule-clean').textContent = cleanSolveBoosters + ' with no hints and up to 2 misses';
+  progress.replaceChildren(...words.map((_,index)=>{
+    const pip = document.createElement('span');
+    if (index<found.size) pip.className = 'filled';
+    return pip;
+  }));
+  trailLayer.replaceChildren(liveTrail);
+  paintWords();
+  drawTrails();
+}
+
+function saveRound() {
+  host.saveRound?.({grid,words,found:[...found],wordClue,misses,wordHints,selections});
+}
+
+function gradeRound() {
+  return {clean:wordHints===0 && misses<=2,
+    score:Math.max(0,words.length*100-20*misses-75*wordHints)};
+}
+
+function submitWord(a,b) {
+  const path = trace(a,b);
+  const attempt = path.map(index => grid[index]).join('');
+  const reversed = Array.from(attempt).reverse().join('');
+  const foundIndex = words.findIndex(({word})=>word===attempt || word===reversed);
+  wordStart = null;
+  statusText.classList.toggle('found-word', foundIndex>=0 && !found.has(foundIndex));
+  if (foundIndex === -1) {
+    misses++;
+    statusText.textContent = 'No word there. Try another line.';
+  } else if (found.has(foundIndex)) {
+    statusText.textContent = words[foundIndex].word + ' is already found.';
+  } else {
+    found.set(foundIndex,path);
+    drawTrails(foundIndex);
+    wordChips[foundIndex].classList.add('just-found');
+    progress.children[found.size-1].className = 'filled just-found';
+    wordClue = [];
+    statusText.textContent = words[foundIndex].word + ' found!';
+  }
+  paintWords();
+  saveRound();
+  if (found.size === words.length) {
+    const {clean,score} = gradeRound();
+    completeRound(clean,score);
+  }
+}
+
+function tapWord(index) {
+  if (wordStart === null) {
+    wordStart = index;
+    paintWords();
+  } else if (wordStart === index) {
+    wordStart = null;
+    paintWords();
+  } else submitWord(wordStart,index);
+}
+
+function hintWord() {
+  const next = words.find((_,index)=>!found.has(index));
+  if (!next) return;
+  wordHints++;
+  wordStart = null;
+  wordClue = next.slots.slice(0,2);
+  statusText.classList.remove('found-word');
+  statusText.textContent = 'The first two letters of ' + next.word + ' are marked.';
+  paintWords();
+  saveRound();
+}
+
+// Project the gesture onto the eight playable directions in cell units.
+function snapWordEnd(start,row,column,previous) {
+  const originRow = Math.floor(start/letters);
+  const originColumn = start%letters;
+  const dy = row-originRow;
+  const dx = column-originColumn;
+  let best = null;
+  let previousDirection = null;
+  for (const [dr,dc] of bearings) {
+    const maxRowSteps = dr<0 ? originRow : dr>0 ? letters-1-originRow : Infinity;
+    const maxColumnSteps = dc<0 ? originColumn : dc>0 ? letters-1-originColumn : Infinity;
+    const steps = Math.min(maxRowSteps,maxColumnSteps,Math.round((dy*dr+dx*dc)/(dr*dr+dc*dc)));
+    if (steps<1) continue;
+    const distance = Math.hypot(dy-steps*dr,dx-steps*dc);
+    const candidate = {end:start+steps*(dr*letters+dc),dr,dc,distance};
+    if (!best || distance<best.distance) best = candidate;
+    if (previous?.dr===dr && previous?.dc===dc) {
+      const previousSteps = (previous.end-start)/(dr*letters+dc);
+      const previousDistance = Math.hypot(dy-previousSteps*dr,dx-previousSteps*dc);
+      previousDirection = previousDistance<=distance+.14
+        ? {...previous,distance:previousDistance} : candidate;
+    }
+  }
+  // A small directional preference prevents flickering across neighboring lines.
+  if (best && previousDirection && previousDirection.distance<=best.distance+.17) best = previousDirection;
+  return best && best.distance<=.92 ? best : null;
+}
+
+function wireWordBoard() {
+  let gesture = null;
+  const slot = node => {
+    const tile = node?.closest('[data-slot]');
+    return tile && wordBoard.contains(tile) ? Number(tile.dataset.slot) : null;
+  };
+
+  function aim(event) {
+    const {geometry,start} = gesture;
+    const row = (event.clientY-geometry.y)/geometry.stepY;
+    const column = (event.clientX-geometry.x)/geometry.stepX;
+    return snapWordEnd(start,row,column,gesture.aim);
+  }
+
+  wordBoard.addEventListener('pointerdown',event=>{
+    const start = slot(event.target);
+    if (start===null || gesture || finishTimer!==undefined || !event.isPrimary || event.button!==0) return;
+    const first = letterButtons[0].getBoundingClientRect();
+    const last = letterButtons.at(-1).getBoundingClientRect();
+    const geometry = {
+      x:first.x+first.width/2,y:first.y+first.height/2,
+      stepX:(last.x-first.x+(last.width-first.width)/2)/(letters-1),
+      stepY:(last.y-first.y+(last.height-first.height)/2)/(letters-1)
+    };
+    gesture = {id:event.pointerId,start,geometry,x:event.clientX,y:event.clientY,dragging:false,aim:null};
+    wordBoard.setPointerCapture(event.pointerId);
+    paintSelection([start]);
+  });
+
+  function updateAim(event) {
+    const {geometry} = gesture;
+    const slop = Math.min(geometry.stepX,geometry.stepY)*.28;
+    gesture.dragging ||= Math.hypot(event.clientX-gesture.x,event.clientY-gesture.y)>slop;
+    if (gesture.dragging) gesture.aim = aim(event);
+  }
+
+  wordBoard.addEventListener('pointermove',event=>{
+    if (gesture?.id!==event.pointerId) return;
+    const previousEnd = gesture.aim?.end;
+    updateAim(event);
+    const {start,aim:current} = gesture;
+    if (previousEnd!==current?.end) paintSelection(current ? trace(start,current.end) : [start]);
+  });
+
+  wordBoard.addEventListener('pointerup',event=>{
+    if (gesture?.id!==event.pointerId) return;
+    updateAim(event);
+    const {start,dragging,aim:current} = gesture;
+    gesture = null;
+    if (!dragging) tapWord(start);
+    else if (current) submitWord(start,current.end);
+    else paintWords();
+  });
+
+  function cancel(event) {
+    if (gesture?.id!==event.pointerId) return;
+    gesture = null;
+    paintWords();
+  }
+  wordBoard.addEventListener('pointercancel',cancel);
+  wordBoard.addEventListener('lostpointercapture',cancel);
+  wordBoard.addEventListener('click',event=>{
+    const index = slot(event.target);
+    if (event.detail===0 && index!==null && finishTimer===undefined) tapWord(index);
+  });
+}
+
+wireWordBoard();
+
+function completeRound(clean,score) {
+  byId('hint').disabled = true;
+  byId('restart').disabled = true;
+  byId('round-skip').disabled = true;
+  wordBoard.classList.add('completed');
+  statusText.textContent = 'Every word found!';
+  finishTimer = setTimeout(() => {
+    finishTimer = undefined;
+    finish(clean,score);
+  }, quietMotion() ? 130 : 820);
+}
+
+function finish(clean,score) {
+  const earned = clean ? cleanSolveBoosters : completionBoosters;
+  results = { earned };
+  byId('reward-amount').textContent = earned;
+  byId('reward-title').textContent = clean ? 'Sweet sweep!' : 'Word search complete!';
+  byId('reward-summary').textContent = clean
+    ? 'Clean solve! All eight words found · ' + score + ' points'
+    : 'All eight words found · ' + score + ' points';
+  byId('reward-instruction').textContent = 'Choose ' + earned + ' boosters' + (hasNextLevel() ? ' for Levels ' + nextRange() : '') + '.';
+  byId('bank').textContent = 'Claim ' + earned + ' boosters';
+  showPanel('reward');
+  fireworks('reward-fireworks','reward');
+  renderReward();
+  byId('reward-title').focus({ preventScroll: true });
+}
+
+function renderReward() {
+  const choices = byId('booster-choices');
+  const full = selections.length>=results.earned;
+  boosters.forEach(([name],index)=>{
+    const control = choices.children[index];
+    const picked = selections.filter(item=>item===index).length;
+    control.setAttribute('aria-pressed',String(picked>0));
+    control.setAttribute('aria-label',name+(picked?', '+picked+' selected':''));
+    control.querySelector('.picked-count').hidden = !picked;
+    control.querySelector('.picked-count').textContent = picked;
+    control.disabled = Boolean(results.claimed || (full&&!picked));
+  });
+  byId('bank').disabled = !full || Boolean(results.claimed);
+  byId('reward-selection').textContent = results.claimed
+    ? selections.map(index=>boosters[index][0]).join(' + ') + ' earned.'
+    : selections.length + ' of ' + results.earned + ' selected';
+}
+
+for (const [index,[name,image]] of boosters.entries()) {
+  const control = button('','reward-booster');
+  const art = document.createElement('img');
+  art.src = artUrl(image);
+  art.alt = '';
+  const count = document.createElement('span');
+  count.className = 'picked-count';
+  control.append(art,name,count);
+  function choose() {
+    if (!results || results.claimed || control.disabled) return;
+    if (selections.length<results.earned) selections.push(index);
+    else selections.splice(selections.indexOf(index),1);
+    renderReward();
+    saveRound();
+  }
+  let touchStart;
+  control.addEventListener('pointerdown',event=>{
+    if (event.pointerType==='touch') touchStart={id:event.pointerId,x:event.clientX,y:event.clientY};
+  });
+  control.addEventListener('pointerup',event=>{
+    if (event.pointerType!=='touch' || touchStart?.id!==event.pointerId) return;
+    const moved = Math.hypot(event.clientX-touchStart.x,event.clientY-touchStart.y);
+    touchStart = null;
+    if (moved<9) choose();
+  });
+  control.addEventListener('pointercancel',()=>{ touchStart=null; });
+  control.addEventListener('click',event=>{
+    if (event.pointerType!=='touch' && !event.sourceCapabilities?.firesTouchEvents) choose();
+  });
+  byId('booster-choices').append(control);
+}
+
+function quietMotion() {
+  return document.documentElement.hasAttribute('data-quiet-motion') ||
+    matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+let fireFrame;
+function fireworks(canvasId = 'fireworks',panelId = 'milestone') {
+  cancelAnimationFrame(fireFrame);
+  const canvas = byId(canvasId);
+  const scene = canvas.getBoundingClientRect();
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const scale = Math.min(devicePixelRatio,2);
+  canvas.width = scene.width*scale;
+  canvas.height = scene.height*scale;
+  ctx.scale(scale,scale);
+  const reduced = quietMotion();
+  const colors = ['#ffd788','#ff78aa','#b69cff','#7ff0d1','#a0e1ff'];
+  const bursts = [
+    [.18,.34,0,0],[.81,.27,.24,2],[.37,.22,.55,1],
+    [.72,.53,.79,3],[.20,.66,1.03,4],[.86,.58,1.23,0]
+  ];
+  const sparks = bursts.flatMap(([x,y,wait,color],index)=>
+    Array.from({length:26},(_,i)=>({
+      x:x*scene.width,y:y*scene.height,wait,angle:i/26*Math.PI*2+index*.21,
+      travel:(31+((i*17)%54))*Math.min(scene.width/350,1.35),
+      color:i%5===0 ? '#fff5d7' : colors[color],
+      life:1+(i%4)*.1
+    }))
+  );
+  const started = performance.now();
+  function draw(now) {
+    ctx.clearRect(0,0,scene.width,scene.height);
+    const elapsed=(now-started)/1000;
+    for(const spark of sparks) {
+      const t=reduced ? .57 : (elapsed-spark.wait)/spark.life;
+      if(t<0||t>1)continue;
+      const radius=(1-(1-t)**2)*spark.travel;
+      const dx=Math.cos(spark.angle),dy=Math.sin(spark.angle);
+      const x=spark.x+dx*radius,y=spark.y+dy*radius+20*t*t;
+      ctx.globalAlpha=(1-t)**1.3*(.65+(spark.travel%8)*.06);
+      ctx.strokeStyle=spark.color;
+      ctx.lineWidth=1.6+spark.travel%2;
+      ctx.beginPath();
+      ctx.moveTo(x-dx*(4+8*t),y-dy*(4+8*t));
+      ctx.lineTo(x,y);
+      ctx.stroke();
+      ctx.globalAlpha=Math.min(1,ctx.globalAlpha*1.7);
+      ctx.fillStyle='#fff2cc';
+      ctx.fillRect(x-1,y-1,2,2);
+    }
+    ctx.globalAlpha=1;
+    if(!reduced && elapsed<2.58 && !byId(panelId).hidden) fireFrame=requestAnimationFrame(draw);
+  }
+  fireFrame=requestAnimationFrame(draw);
+}
+
+function openMilestone({number,round,quiet = false}) {
+  document.documentElement.toggleAttribute('data-quiet-motion',quiet);
+  selections = round?.selections ?? [];
+  results = undefined;
+  milestone(number,true);
+  if (round) {
+    play(round);
+    if (found.size===words.length) {
+      const {clean,score} = gradeRound();
+      finish(clean,score);
+    }
+  }
+}
+
+byId('start').addEventListener('click',()=>play());
+byId('skip').addEventListener('click',()=>host.complete(null));
+byId('round-skip').addEventListener('click',()=>host.complete(null));
+byId('restart').addEventListener('click',()=>play());
+byId('hint').addEventListener('click',hintWord);
+byId('bank').addEventListener('click',()=>{
+  if (!results || results.claimed || selections.length!==results.earned) return;
+  results.claimed = true;
+  host.complete(selections.slice());
+});
+if (host) openMilestone(host.getRound());

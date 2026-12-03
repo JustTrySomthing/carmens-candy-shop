@@ -6,6 +6,8 @@ const $ = id => document.getElementById(id);
 const boardElement = $('board');
 const mapDialog = $('map-dialog');
 const resultDialog = $('result-dialog');
+const bonusDialog = $('bonus-dialog');
+const bonusFrame = $('bonus-frame');
 const helpDialog = $('help-dialog');
 const rewardsDialog = $('rewards-dialog');
 const replayDialog = $('replay-dialog');
@@ -19,6 +21,7 @@ const directions = { row: 'across the row', column: 'down the column' };
 const boosterNames = { hammer: 'Hammer', shuffle: 'Shuffle', star: 'Sugar Star', paint: 'Candy Paint' };
 const boosterTypes = Object.keys(boosterNames);
 const boosterRewardTarget = 8;
+const bonusInterval = 20;
 const firstStarChestTarget = 18;
 const campaignStarChests = [];
 for (let stars = 125; stars <= levels.length * 3; stars += 55) campaignStarChests.push(stars);
@@ -28,7 +31,7 @@ const saveKey = 'bonbon-alley-save-v1';
 let save = {
   current: 0, best: {}, attempts: {}, muted: false, streak: 0, supplies: 0,
   boosterStock: { hammer: 1, shuffle: 1, star: 1, paint: 1 }, boosterRewardProgress: 0, boosterPicks: 0, earlyStarChest: false,
-  collected: {},
+  collected: {}, milestoneBoosters: {},
   music: true, haptics: true, quietMotion: false, tutorial: {}, bestScores: {}
 };
 try {
@@ -240,19 +243,29 @@ function updateGoalCounter(target, color, remaining) {
   }
 }
 
+function activeBonusBoosters() {
+  return save.milestoneBoosters[levelIndex - levelIndex % bonusInterval];
+}
+
+function boosterCount(type) {
+  return save.boosterStock[type] + (activeBonusBoosters()?.[type] ?? 0);
+}
+
 function canUse(type) {
-  return save.boosterStock[type] > 0 || save.supplies > 0;
+  return boosterCount(type) > 0 || save.supplies > 0;
 }
 
 function spend(type) {
-  if (save.boosterStock[type] > 0) save.boosterStock[type]--;
+  const bonus = activeBonusBoosters();
+  if (bonus?.[type] > 0) bonus[type]--;
+  else if (save.boosterStock[type] > 0) save.boosterStock[type]--;
   else save.supplies--;
 }
 
 function renderControls() {
   for (const type of boosterTypes) {
     const button = $(type);
-    const stock = save.boosterStock[type];
+    const stock = boosterCount(type);
     const available = canUse(type);
     button.disabled = locked || state.status !== 'active' || !available;
     const charge = button.querySelector('.charge');
@@ -656,6 +669,7 @@ function finishAttempt(won) {
   }
   if (!save.best[levelIndex]) save.streak = won ? Math.min(3, save.streak + 1) : 0;
   if (won) {
+    if (!previousStars && (levelIndex+1)%bonusInterval===0) state.wordSearchBonus = {};
     save.best[levelIndex] = Math.max(previousStars, state.stars);
     const progress = save.boosterRewardProgress + Number(previousStars === 0)
       + Number(state.stars === 3 && previousStars < 3);
@@ -985,7 +999,7 @@ function renderBoosterReward() {
   const options = $('booster-reward-options');
   for (const [index, type] of boosterTypes.entries()) {
     const button = options.children[index];
-    const stock = save.boosterStock[type];
+    const stock = boosterCount(type);
     button.querySelector('.reward-stock').textContent = formatNumber(stock) + ' saved';
     button.setAttribute('aria-label', 'Add ' + boosterNames[type] + ', ' + formatNumber(stock) + ' saved');
   }
@@ -1004,8 +1018,9 @@ function renderResultActions() {
   progress.textContent = 'Booster progress · ' + save.boosterRewardProgress + ' / ' + boosterRewardTarget;
   $('result-title').textContent = choosing ? 'Booster earned!' : won ? (last ? 'Showcase complete!' : 'Order filled!') : 'Out of moves';
   $('result-main').hidden = choosing;
-  $('result-map').hidden = choosing;
-  $('result-main').textContent = !won ? 'Try again' : levelIndex + 1 < levels.length ? 'Next level' : 'Play level again';
+  $('result-map').hidden = choosing || Boolean(state.wordSearchBonus);
+  $('result-main').textContent = state.wordSearchBonus ? 'Word Search bonus' :
+    !won ? 'Try again' : last ? 'Play level again' : 'Next level';
   if (choosing) renderBoosterReward();
 }
 
@@ -1046,7 +1061,63 @@ function showResult(celebrate = false) {
   renderResultActions();
   $('result-continue').hidden = won || state.continued || save.supplies < 2;
   resultDialog.showModal();
+  if (state.wordSearchBonus && !boosterRewardDue() && (celebrate || state.wordSearchBonus.round)) openWordBonus();
 }
+
+function openWordBonus() {
+  if (bonusDialog.open || state.status!=='won' || !state.wordSearchBonus) return;
+  bonusFrame.src = 'bonus.html';
+  bonusDialog.showModal();
+}
+
+function closeWordBonus() {
+  bonusDialog.close();
+  bonusFrame.removeAttribute('src');
+  $('result-main').focus();
+}
+
+bonusDialog.addEventListener('cancel', event => {
+  event.preventDefault();
+  closeWordBonus();
+});
+
+window.CarmenBonus = {
+  getRound() {
+    const round = state.wordSearchBonus?.round;
+    return {number:levelIndex+1,round:round && JSON.parse(JSON.stringify(round)),quiet:save.quietMotion};
+  },
+  saveRound(round) {
+    if (!bonusDialog.open || !state.wordSearchBonus) return;
+    state.wordSearchBonus.round = round;
+    writeSave();
+  },
+  complete(picks) {
+    if (!bonusDialog.open || state.status!=='won' || !state.wordSearchBonus) return;
+    const milestone = levelIndex+1;
+    if (picks!==null) {
+      const round = state.wordSearchBonus.round;
+      if (!round || round.found.length!==round.words.length) return;
+      const count = !round.wordHints && round.misses<=2 ? 4 : 3;
+      if (picks.length!==count || picks.some(index=>!Number.isInteger(index) || !boosterTypes[index])) return;
+      const stock = milestone===levels.length ? save.boosterStock : (save.milestoneBoosters[milestone] ??= {});
+      for (const index of picks) {
+        const type = boosterTypes[index];
+        stock[type] = (stock[type] ?? 0)+1;
+      }
+      feedback.chime([523.25,659.25,783.99,1046.5],.085,.079);
+      feedback.haptic('win');
+    }
+    delete state.wordSearchBonus;
+    writeSave();
+    closeWordBonus();
+    if (milestone<levels.length) {
+      resultDialog.close();
+      openLevel(milestone,save.attempts[milestone]?.status!=='active');
+    } else {
+      renderResultActions();
+    }
+  }
+};
 
 for (let i = 0; i < count; i++) {
   const tile = document.createElement('button');
@@ -1262,10 +1333,14 @@ document.querySelectorAll('[data-close]').forEach(button => {
   button.addEventListener('click', () => button.closest('dialog').close());
 });
 resultDialog.addEventListener('cancel', event => {
-  if (boosterRewardDue()) event.preventDefault();
+  if (boosterRewardDue() || state.wordSearchBonus) event.preventDefault();
 });
 $('result-main').addEventListener('click', () => {
   if (boosterRewardDue()) return;
+  if (state.wordSearchBonus) {
+    openWordBonus();
+    return;
+  }
   resultDialog.close();
   const next = state.status === 'won' && levelIndex < levels.length - 1;
   const target = next ? levelIndex + 1 : levelIndex;
@@ -1287,7 +1362,7 @@ $('result-continue').addEventListener('click', () => {
   writeSave();
 });
 $('result-map').addEventListener('click', () => {
-  if (boosterRewardDue()) return;
+  if (boosterRewardDue() || state.wordSearchBonus) return;
   resultDialog.close();
   showMap();
 });
@@ -1296,7 +1371,8 @@ window.Bonbon = {
   back() {
     const dialog = document.querySelector('dialog[open]');
     if (dialog) {
-      if (dialog !== resultDialog || !boosterRewardDue()) dialog.close();
+      if (bonusDialog.open) closeWordBonus();
+      else if (dialog !== resultDialog || (!boosterRewardDue() && !state.wordSearchBonus)) dialog.close();
       return true;
     }
     if (!locked && booster) {

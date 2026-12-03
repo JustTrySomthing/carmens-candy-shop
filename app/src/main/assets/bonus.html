@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-src 'none'; base-uri 'none'">
+  <meta name="theme-color" content="#2f203c">
+  <title>Bonus Rounds · Carmen’s Candy Shop</title>
+  <link rel="stylesheet" href="bonus.css">
+  <script src="bonus.js" defer></script>
+</head>
+<body>
+  <main class="shell">
+    <section class="celebration panel" id="milestone" aria-labelledby="milestone-title">
+      <div class="festive-scene">
+        <canvas id="fireworks" aria-hidden="true"></canvas>
+        <h1 class="milestone-ribbon" id="milestone-title" tabindex="-1">Level 20 complete</h1>
+        <img class="carmen" src="carmen-celebration.webp" alt="" width="448" height="448">
+      </div>
+      <div class="celebration-copy">
+        <h2>Amazing job!</h2>
+        <p id="milestone-description">Play a Word Search bonus round to earn boosters for Levels 21–40.</p>
+        <div class="milestone-actions">
+          <button id="start" type="button" class="primary">Play bonus <span aria-hidden="true">›</span></button>
+          <button id="skip" type="button" class="small-button">Skip to Level 21</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="game panel" id="round" aria-labelledby="round-title" hidden>
+      <div class="game-head">
+        <h1 id="round-title" tabindex="-1"></h1>
+        <button type="button" class="small-button" id="restart">Restart</button>
+        <p id="round-help"></p>
+      </div>
+      <div class="meters" id="meters">
+        <span class="word-count" aria-live="polite"><strong id="metric">0 / 8</strong> found</span>
+        <div class="goal-rule">
+          <p id="rule-finish"></p>
+          <p id="rule-clean"></p>
+        </div>
+      </div>
+      <div id="progress" class="progress" aria-hidden="true"></div>
+      <div id="word-play">
+        <div id="word-board" class="word-board" role="group" aria-label="Word search letters"></div>
+        <h2 class="word-list-title">Words to find</h2>
+        <ul id="word-list" class="word-list" aria-label="Words to find"></ul>
+      </div>
+      <div class="round-footer">
+        <span id="status" role="status"></span>
+        <button type="button" class="small-button hint" id="hint">Hint</button>
+      </div>
+      <div class="round-exit"><button id="round-skip" type="button" class="small-button">Skip bonus</button></div>
+    </section>
+
+    <section class="reward panel" id="reward" aria-labelledby="reward-title" hidden>
+      <div class="reward-hero">
+        <canvas id="reward-fireworks" aria-hidden="true"></canvas>
+        <div class="reward-art" aria-hidden="true"><span></span><span></span><span></span></div>
+        <h1 id="reward-title" tabindex="-1">Word search complete!</h1>
+        <p id="reward-summary"></p>
+        <p class="reward-amount"><strong id="reward-amount"></strong> boosters earned</p>
+      </div>
+      <p class="reward-instruction" id="reward-instruction"></p>
+      <div id="booster-choices" class="booster-choices" aria-label="Choose boosters"></div>
+      <div class="reward-footer">
+        <span id="reward-selection" role="status"></span>
+        <button type="button" id="bank" class="primary" disabled>Claim and continue</button>
+      </div>
+    </section>
+
+  </main>
+</body>
+</html>
