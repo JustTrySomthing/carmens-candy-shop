@@ -444,7 +444,10 @@ function resetWords(saved) {
   wordHints = saved?.wordHints ?? 0;
   byId('rule-finish').textContent = completionBoosters + ' boosters for finishing';
   byId('rule-clean').textContent = cleanSolveBoosters + ' with no hints and up to 2 misses';
-  byId('practice-puzzle-number').textContent = practice ? 'Practice · Puzzle ' + formatLevel(practiceWordIndex + 1) : '';
+  if (practice) {
+    byId('practice-puzzle-number').textContent = 'Find all ' + wordCount + ' words';
+    byId('practice-options-title').textContent = 'Puzzle ' + formatLevel(practiceWordIndex + 1);
+  }
   progress.replaceChildren(...words.map((_,index)=>{
     const pip = document.createElement('span');
     if (index<found.size) pip.className = 'filled';
@@ -508,7 +511,7 @@ function hintWord() {
   wordStart = null;
   wordClue = [next.slots[0]];
   statusText.classList.remove('found-word');
-  statusText.textContent = 'The first letter of ' + next.word + ' is marked.';
+  statusText.textContent = 'First letter marked: ' + next.word + '.';
   paintWords();
   saveRound();
 }
@@ -613,7 +616,7 @@ wireWordBoard();
 function completeRound(clean) {
   byId('hint').disabled = true;
   byId('restart').disabled = true;
-  byId('round-skip').disabled = !practice;
+  byId('round-skip').disabled = true;
   wordBoard.classList.add('completed');
   statusText.textContent = 'Every word found!';
   finishTimer = setTimeout(() => {
@@ -757,7 +760,7 @@ function openMilestone({number,totalLevels,round,quiet = false,history = [],prac
     let seed = Math.imul(wordIndex + 1, 0x9e3779b1) ^ 0x6cf282a9;
     wordRandom = () => ((seed = Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
     for (const id of ['reward-amount-line','reward-instruction','booster-choices','campaign-reward-footer']) byId(id).hidden = true;
-    byId('round-skip').textContent = 'Exit practice';
+    byId('round-skip').hidden = true;
     byId('practice-finish').hidden = false;
     document.documentElement.setAttribute('data-practice','');
     byId('campaign-rules').setAttribute('aria-hidden','true');
@@ -781,10 +784,7 @@ byId('skip').addEventListener('click',()=>host.complete(null));
 const practiceExit = byId('practice-exit-dialog');
 const practiceOptions = byId('practice-options-dialog');
 const practiceHost = window.parent.CarmenBonusPractice;
-byId('round-skip').addEventListener('click',()=>{
-  if (practice) practiceExit.showModal();
-  else host.complete(null);
-});
+byId('round-skip').addEventListener('click',()=>host.complete(null));
 byId('reward-practice-gear').addEventListener('click',()=>practiceOptions.showModal());
 byId('practice-reset').addEventListener('click',()=>practiceHost.reset());
 byId('practice-next').addEventListener('click',()=>practiceHost.next());

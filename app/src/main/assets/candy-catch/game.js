@@ -619,7 +619,9 @@ if(roundInfo.result!==undefined){
   welcome();
   if(practice){
     document.documentElement.setAttribute('data-practice','');
-    $('reward-teaser').textContent='Practice';
+    $('reward-teaser').hidden=true;
+    $('skip').hidden=true;
+    $('quit').hidden=true;
     $('pause').setAttribute('aria-label','Practice options');
     $('pause-restart').textContent='Replay recipe';
     $('pause-reset-practice').hidden=false;
@@ -627,7 +629,7 @@ if(roundInfo.result!==undefined){
       $(id).hidden=false;
       $(id).addEventListener('click',()=>showPauseDialog());
     }
-    for(const id of ['skip','quit','pause-skip']) $(id).textContent='Exit practice';
+    $('pause-skip').textContent='Exit practice';
     showRecipeBrief();
   }
 }
