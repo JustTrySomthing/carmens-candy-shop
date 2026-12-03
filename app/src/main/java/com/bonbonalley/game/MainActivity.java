@@ -248,8 +248,10 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public void check() { runOnUiThread(new Runnable() { @Override public void run() { checkUpdates(true); }}); }
         @JavascriptInterface public void install() { runOnUiThread(new Runnable() { @Override public void run() { prepareUpdate(); }}); }
         @JavascriptInterface public void managePermission() {
-            runOnUiThread(() -> {
-                if (active && updatePhase == UpdatePhase.IDLE) manageInstallPermission(MANAGE_INSTALL_PERMISSION);
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    if (active && updatePhase == UpdatePhase.IDLE) manageInstallPermission(MANAGE_INSTALL_PERMISSION);
+                }
             });
         }
         @JavascriptInterface public void setAutomatic(boolean enabled) {
