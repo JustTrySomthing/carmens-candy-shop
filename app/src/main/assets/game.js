@@ -765,7 +765,6 @@ function finishAttempt(won) {
       + Number(state.stars === 3 && previousStars < 3);
     state.boosterRewardDue = progress >= boosterRewardTarget;
     save.boosterRewardProgress = progress % boosterRewardTarget;
-    state.newRecord = state.score > (save.bestScores[levelIndex] || 0);
     save.bestScores[levelIndex] = Math.max(save.bestScores[levelIndex] || 0, state.score);
   }
   $('streak-chip').hidden = save.streak === 0;
@@ -982,12 +981,8 @@ function renderResultActions() {
   resultDialog.classList.toggle('choosing-booster', choosing);
   $('result-booster-reward').hidden = !choosing;
   $('result-totals').hidden = !won || choosing;
-  $('result-best').hidden = !won || choosing || !save.bestScores[levelIndex];
-  const progress = $('result-reward-progress');
-  progress.hidden = !won || choosing;
-  progress.textContent = 'Booster progress · ' + save.boosterRewardProgress + ' / ' + boosterRewardTarget;
   $('result-title').textContent = choosing ? 'Booster earned!' : won
-    ? (last ? 'Showcase complete!' : state.winMessage || 'Order filled!') : 'Out of moves';
+    ? (last ? 'Campaign complete!' : state.winMessage || 'Order filled!') : 'Out of moves';
   $('result-main').hidden = choosing;
   $('result-main').textContent = state.wordSearchBonus ? 'Word Search bonus' :
     !won ? 'Try again' : last ? 'Play level again' : 'Next level';
@@ -1023,7 +1018,7 @@ function showResult(celebrate = false) {
   const last = levelIndex + 1 === levels.length;
   const stars = won ? state.stars : 0;
   $('receipt-cover').dataset.theme = $('stage').dataset.theme;
-  $('receipt-label').textContent = level.name;
+  $('receipt-label').textContent = 'Level ' + formatNumber(levelIndex + 1);
   resultDialog.classList.toggle('won', won);
   resultDialog.classList.toggle('celebrating', won && celebrate && feedback.motion());
   const showCarmen = won && celebrate && state.districtMilestone;
@@ -1042,14 +1037,12 @@ function showResult(celebrate = false) {
     feedback.celebrate(confetti, stars);
     if (showCarmen) feedback.districtFireworks(confetti);
   }
-  const best = $('result-best');
-  best.textContent = state.newRecord ? 'New personal best' : 'Personal best · ' + formatNumber(save.bestScores[levelIndex] || 0);
   const starsEarned = stars + ' of 3 stars';
   $('result-summary').textContent = won
     ? (boosterRewardDue() && state.winMessage ? state.winMessage + ' · ' : '') + starsEarned
     : 'Try again to fill the rest of your order.';
   if (showCarmen && !last) {
-    $('result-summary').textContent += ' · ' + chapters[chapterIndexAt(levelIndex + 1)].name + ' unlocked';
+    $('result-summary').textContent += ' · Level ' + formatNumber(levelIndex + 2) + ' unlocked';
   }
   renderResultActions();
   renderResultDetails(won);
@@ -1276,8 +1269,6 @@ for (const type of boosterTypes) {
     renderControls();
     feedback.chime([523.25, 659.25], .065);
     renderResultActions();
-    const status = $('result-reward-progress');
-    status.textContent = boosterNames[type] + ' added · ' + status.textContent;
     $('result-main').focus();
   });
   choice.dataset.booster = type;

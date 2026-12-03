@@ -810,7 +810,6 @@ dialog p { margin-top: 7px; color: var(--muted); font-size: 14px; line-height: 1
 .result-stars span:nth-child(2) { animation-delay: .09s; font-size: 42px; }
 .result-stars span:nth-child(3) { animation-delay: .18s; }
 .won .result-stars span { color: #b96d26; text-shadow: 0 1px #fff0cc; }
-.result-content .receipt-best { color: #725494; font-size: 12px; font-weight: 800; margin: -9px 0 13px; }
 #result-main { color: #fff; }
 
 @media (max-width: 700px) {
@@ -1900,17 +1899,11 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
   background: linear-gradient(155deg, #7d496e, #563657);
 }
 .reward-stock { color: #f4d4a8; font-size: 11px; }
-#result-dialog #result-reward-progress {
-  margin: 0 0 8px;
-  color: #694364;
-  font-size: 11px;
-  font-weight: 700;
-}
 .result-totals {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
-  margin: 0 0 11px;
+  margin: 0 0 clamp(10px, 2dvh, 15px);
 }
 .result-totals div {
   padding: 7px 4px;
@@ -1932,7 +1925,6 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
   font: 800 20px/1 var(--heading);
   font-variant-numeric: tabular-nums;
 }
-#result-dialog .receipt-best { margin: 0 0 11px; }
 #result-dialog .secondary-button { border-color: #d5a9cb; }
 @media (max-height: 540px) {
   #result-dialog.won .receipt-mascot { width: min(58%, 139px, 35dvh); }
