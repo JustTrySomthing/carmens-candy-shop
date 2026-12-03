@@ -34,6 +34,8 @@ liveTrail.className = 'trail live-trail';
 liveTrail.hidden = true;
 const progress = byId('progress');
 const statusText = byId('status');
+const wordFlightLayer = byId('word-flights');
+const wordFlights = new Map();
 let results;
 let selections = [];
 let finishTimer;
@@ -48,6 +50,7 @@ function button(label, className, index) {
 }
 
 function showPanel(name) {
+  cancelWordFlights();
   for (const id of ['milestone','round','reward']) byId(id).hidden = id !== name;
   window.scrollTo(0,0);
 }
@@ -60,7 +63,6 @@ function milestone(selected, focus = false) {
   byId('milestone-description').textContent = hasNextLevel()
     ? 'Play a Word Search bonus round to earn boosters for Levels ' + nextRange() + '.'
     : 'Celebrate with one last Word Search bonus round.';
-  byId('skip').textContent = hasNextLevel() ? 'Skip to Level ' + (level+1) : 'Skip bonus';
   showPanel('milestone');
   fireworks();
   if (focus) byId('milestone-title').focus({ preventScroll: true });
@@ -163,7 +165,10 @@ function renderWordGrid(saved) {
   wordBoard.replaceChildren(...letterButtons,trailLayer);
   wordChips=words.map(({word},index)=>{
     const item=document.createElement('li');
-    item.textContent=word;
+    const name=document.createElement('span');
+    name.className = 'word-name';
+    name.textContent = word;
+    item.append(name);
     item.style.setProperty('--ink',trailColors[index]);
     return item;
   });
@@ -199,7 +204,7 @@ function paintWords() {
     node.classList.toggle('found', marked.has(index));
     node.classList.toggle('hinted', wordClue.includes(index) && !marked.has(index));
   });
-  wordChips.forEach((node,index) => node.classList.toggle('found', found.has(index)));
+  wordChips.forEach((node,index) => node.classList.toggle('found', found.has(index) && !wordFlights.has(index)));
   metric.textContent = found.size + ' / ' + words.length;
   paintSelection();
 }
@@ -250,6 +255,65 @@ new ResizeObserver(()=>{
   if (selectionPath.length>=2 && wordBoard.clientWidth) positionTrail(liveTrail,selectionPath);
 }).observe(wordBoard);
 
+function cancelWordFlights() {
+  for (const animations of wordFlights.values()) {
+    for (const animation of animations) animation.cancel();
+  }
+  wordFlights.clear();
+  wordFlightLayer.replaceChildren();
+}
+
+window.addEventListener('resize',()=>{
+  if (!wordFlights.size) return;
+  cancelWordFlights();
+  paintWords();
+});
+
+function flyFoundWord(index,path) {
+  const chip = wordChips[index];
+  if (quietMotion() || !chip.animate) return;
+  const layerBox = wordFlightLayer.getBoundingClientRect();
+  const target = chip.querySelector('.word-name');
+  const glyphs = target.firstChild;
+  const range = document.createRange();
+  const motions = [];
+  for (const [position,slot] of path.entries()) {
+    const source = letterButtons[slot].firstElementChild.getBoundingClientRect();
+    range.setStart(glyphs,position);
+    range.setEnd(glyphs,position+1);
+    const destination = range.getBoundingClientRect();
+    const x = source.left+source.width/2;
+    const y = source.top+source.height/2;
+    const dx = destination.left+destination.width/2-x;
+    const dy = destination.top+destination.height/2-y;
+    const arc = Math.max(13,Math.min(37,Math.abs(dy)*.16));
+    const side = Math.sign(dx) || (position%2===0 ? 1 : -1);
+    const copy = document.createElement('i');
+    copy.className = 'flying-word-letter';
+    copy.textContent = glyphs.textContent[position];
+    copy.style.left = x-layerBox.left+'px';
+    copy.style.top = y-layerBox.top+'px';
+    copy.style.fontSize = getComputedStyle(letterButtons[slot]).fontSize;
+    copy.style.setProperty('--ink',trailColors[index]);
+    wordFlightLayer.append(copy);
+    const animation = copy.animate([
+      { transform:'translate(0,0) scale(.87)',opacity:0 },
+      { transform:`translate(${side*arc*.32}px,-${arc*.48}px) scale(1.14)`,opacity:1,offset:.21 },
+      { transform:`translate(${dx*.61+side*arc}px,${dy*.48-arc*.55}px) scale(.96)`,opacity:1,offset:.64 },
+      { transform:`translate(${dx}px,${dy}px) scale(.62)`,opacity:.85,offset:.91 },
+      { transform:`translate(${dx}px,${dy}px) scale(.55)`,opacity:0 }
+    ], {duration:435,delay:125+position*18,fill:'both',easing:'ease-in-out'});
+    motions.push(animation);
+    animation.finished.catch(()=>{}).then(()=>copy.remove());
+  }
+  wordFlights.set(index,motions);
+  Promise.all(motions.map(animation=>animation.finished.catch(()=>{}))).then(()=>{
+    if (wordFlights.get(index)!==motions) return;
+    wordFlights.delete(index);
+    chip.classList.add('found','just-found');
+  });
+}
+
 function resetWords(saved) {
   renderWordGrid(saved);
   found = new Map(saved?.found);
@@ -291,9 +355,10 @@ function submitWord(a,b) {
   } else if (found.has(foundIndex)) {
     statusText.textContent = words[foundIndex].word + ' is already found.';
   } else {
-    found.set(foundIndex,path);
+    const readingPath = attempt===words[foundIndex].word ? path : path.slice().reverse();
+    found.set(foundIndex,readingPath);
     drawTrails(foundIndex);
-    wordChips[foundIndex].classList.add('just-found');
+    flyFoundWord(foundIndex,readingPath);
     progress.children[found.size-1].className = 'filled just-found';
     wordClue = [];
     statusText.textContent = words[foundIndex].word + ' found!';

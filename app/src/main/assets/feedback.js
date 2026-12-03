@@ -140,8 +140,21 @@ const feedback = (() => {
   let height = 0;
   let bursts = [];
   let smokeTexture;
+  let boardShake;
+
+  function shakeBoard(strength, delay) {
+    const board = document.getElementById('board-shell');
+    if (!board.animate) return;
+    boardShake?.cancel();
+    const jolts = [[0,0,0],[.14,-1,.42],[.29,.78,-.38],[.46,-.49,.26],[.65,.3,-.15],[.82,-.11,.08],[1,0,0]];
+    boardShake = board.animate(jolts.map(([offset,x,y])=>({
+      offset, translate:`${x*strength}px ${y*strength}px`
+    })), {delay,duration:strength>5 ? 400 : 275,easing:'ease-out'});
+  }
 
   function resetEffects() {
+    boardShake?.cancel();
+    boardShake = undefined;
     cancelAnimationFrame(effectFrame);
     effectFrame = 0;
     bursts = [];
@@ -523,6 +536,13 @@ const feedback = (() => {
         : Math.min(beamTime, bombTime, prism ? prismTime : Infinity, spectacle ? burstTime : Infinity);
       impact.set(index, Math.round(Number.isFinite(timing)
         ? timing : Math.min(46, distance * 14)));
+    }
+
+    const boardClear = cleared.size>=Math.ceil(cells.length*.62);
+    if (!wave && (bombs.length || boardClear || spectacle)) {
+      const punch = boardClear ? 7 : spectacle ? 5 : 3.5;
+      const strike = bombs.length ? bombIgnition : Math.min(...impact.values());
+      shakeBoard(punch,strike);
     }
 
     if (brush) {
