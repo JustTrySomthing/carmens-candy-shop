@@ -200,9 +200,6 @@ function updateGoalCounter(target, color, remaining) {
     feedback.animate(target, [
       { transform: 'scale(1)' }, { transform: 'scale(1.16)', offset: .31 }, { transform: 'scale(1)' }
     ], 220);
-    if (remaining === 0) feedback.animate($('order-host'), [
-      { transform: 'scale(1)' }, { transform: 'scale(1.12)', offset: .44 }, { transform: 'scale(1)' }
-    ], 370, 'ease-out');
   }
 }
 
