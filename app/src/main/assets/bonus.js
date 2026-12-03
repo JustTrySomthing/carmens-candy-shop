@@ -89,13 +89,30 @@ function play(saved) {
 const letters = 9;
 const wordCount = 8;
 const banks = [
-  'CANDY MINT LEMON COCOA SUGAR TAFFY TOFFEE WAFER BONBON CARAMEL TRUFFLE FUDGE LICORICE SPRINKLE NOUGAT GUMDROP JELLY PRALINE MARZIPAN LOLLIPOP',
-  'FLOUR YEAST BUTTER VANILLA CINNAMON COOKIE MUFFIN BATTER DOUGH WHISK APRON OVEN BROWNIE PASTRY FROSTING ICING CRUMBLE SCONES BISCUIT CRUST',
-  'SUNDAE PUDDING CUSTARD SHERBET PEACH BERRY SORBET POPCORN HONEY GINGER ALMOND PISTACHIO CHERRY ORANGE CREPE WAFFLE PANCAKE PARFAIT MACARON PIE'
+  // Candy and chocolate
+  'CANDY BONBON TAFFY TOFFEE FUDGE CARAMEL CHEW NOUGAT TRUFFLE PRALINE BRITTLE GUMDROP LICORICE LOLLIPOP MARZIPAN CHOCOLATE FONDANT GANACHE HONEYCOMB HOREHOUND SPEARMINT MINT SUGARPLUM HALVA DIVINITY',
+  // Ingredients and flavors
+  'SUGAR DEMERARA HONEY MOLASSES TREACLE AGAVE GLUCOSE DEXTROSE FRUCTOSE MALT COCOA CACAO VANILLA EXTRACT CINNAMON NUTMEG ALLSPICE ANISE CARDAMOM GINGER CLOVE SAFFRON ROSEWATER LAVENDER MATCHA ESPRESSO COFFEE CHAI PECTIN GELATIN TAPIOCA YEAST FLOUR OATS CORNMEAL BUTTER CREAM MILK RICOTTA YOGURT EGG',
+  // Fruits and nuts
+  'APPLE APRICOT BANANA BLUEBERRY CHERRY COCONUT CRANBERRY CURRANT DATE FIG GRAPE GUAVA KIWI LEMON LIME LYCHEE MANDARIN MANGO MULBERRY NECTARINE ORANGE PAPAYA PEACH PEAR PERSIMMON PINEAPPLE PLUM PRUNE QUINCE RAISIN RASPBERRY RHUBARB TANGERINE CITRON TAMARIND PLANTAIN SULTANA ALMOND CASHEW HAZELNUT MACADAMIA PEANUT PECAN PISTACHIO WALNUT SESAME CHESTNUT',
+  // Cakes cookies and pastries
+  'CAKE CUPCAKE FRUITCAKE SHORTCAKE BROWNIE BLONDIE COOKIE BISCOTTI MACARON MACAROON WAFER WAFFLE MADELEINE MERINGUE BISCUIT SCONE MUFFIN CROISSANT DANISH TURNOVER STRUDEL ECLAIR CHOUX BAKLAVA CANNOLI POPOVER BRIOCHE BABKA CRUMPET TART TARTLET PIE GALETTE',
+  // Desserts and frozen treats
+  'PUDDING CUSTARD FLAN MOUSSE TIRAMISU TRIFLE PARFAIT PAVLOVA SOUFFLE COBBLER CRUMBLE CRISP BETTY SUNDAE SHERBET SORBET GELATO MILKSHAKE SMOOTHIE FRAPPE GRANITA MOCHI TANGHULU CHURRO DONUT CRULLER FRITTER BEIGNET CREPE PANCAKE',
+  // Cooking and baking actions
+  'BAKE BAKED COOK MELT STIR WHISK SIFT MIX KNEAD FOLD BEAT WHIP BLEND POUR SCOOP SPREAD ROLL SLICE CHOP DICE GRATE ZEST PEEL STRAIN DRIZZLE DUST DIP COAT GLAZE FROST ICE PIPE FILL LAYER SWIRL SPRINKLE DECORATE GARNISH TEMPER BOIL SIMMER REDUCE INFUSE STEEP TOAST ROAST FRY CHILL FREEZE THAW SET COOL REST RISE PREHEAT GREASE SHAPE PINCH MEASURE WEIGH SCRAPE UNMOLD CRIMP CUTOUT PROOF CREAMING PIPING',
+  // Kitchen tools and bakery terms
+  'APRON OVEN TIMER SCALE SPATULA LADLE TONGS SKEWER SIFTER STRAINER SIEVE FUNNEL BOWL MIXER SAUCEPAN PARCHMENT RAMEKIN BAKERY KITCHEN RECIPE BATCH BATTER DOUGH PASTRY CRUST FILO PHYLLO CUP TEASPOON',
+  // Toppings fillings and textures
+  'SWEET TARTNESS SOUR TANGY CHEWY GOOEY CREAMY CRUNCHY CRISPY FLAKY FLUFFY VELVETY STICKY GLOSSY SILKY CRUMBLY BUTTERY FUDGY TENDER AIRY TOASTED GOLDEN SUGARED CANDIED FROSTING ICING JAM JELLY MARMALADE PRESERVES COMPOTE COULIS SPRINKLES JIMMIES NONPAREIL STREUSEL CRUMB CRUSTY SMOOTH ZINGY',
 ].map(bank => bank.split(' '));
+const wordBank = banks.flatMap((bank,theme)=>bank.map(word=>({word,theme})));
+const bankWords = new Set(wordBank.map(({word})=>word));
+const recentWordLimit = wordCount*10;
+const lengthMix = [[8,9,2],[6,7,3],[3,5,3]];
 const bearings = [[0,1],[1,0],[1,1],[0,-1],[-1,0],[-1,-1],[1,-1],[-1,1]];
 const alphabet = 'AABCDEEFGHIIJKLMNOPQRSTUVWXYZ';
-let bankIndex = Math.floor(Math.random()*banks.length);
+let wordHistory = [];
 let grid = [];
 let words = [];
 let letterButtons = [];
@@ -109,41 +126,134 @@ function shuffle(items) {
   return items;
 }
 
+function chooseWords() {
+  const lastUsed = new Map(wordHistory.map((word,index)=>[word,index]));
+  const oldest = word => lastUsed.get(word) ?? -1;
+  const candidates = shuffle(wordBank.slice()).sort((a,b)=>oldest(a.word)-oldest(b.word));
+  const chosen = [];
+  const themes = Array(banks.length).fill(0);
+  for (const [min,max,quantity] of lengthMix) {
+    for (let count=0;count<quantity;count++) {
+      const eligible = candidates.filter(({word})=>word.length>=min && word.length<=max &&
+        chosen.every(pick=>!word.includes(pick) && !pick.includes(word)));
+      const fresh = eligible.filter(({word})=>oldest(word)<wordHistory.length-recentWordLimit || !lastUsed.has(word));
+      const mixed = fresh.filter(({theme})=>themes[theme]<2);
+      const choices = mixed.length ? mixed : fresh.length ? fresh : eligible;
+      const unseen = choices.find(({word})=>!lastUsed.has(word));
+      const selected = unseen ?? choices[Math.floor(Math.random()*Math.min(12,choices.length))];
+      chosen.push(selected.word);
+      themes[selected.theme]++;
+    }
+  }
+  return chosen.sort((a,b)=>b.length-a.length);
+}
+
+function rememberWords(words) {
+  const current = new Set(words.filter(word=>bankWords.has(word)));
+  wordHistory = wordHistory.filter(word=>!current.has(word)).concat([...current]);
+}
+
+function fillUnused(cells) {
+  return cells.map(letter=>letter||alphabet[Math.floor(Math.random()*alphabet.length)]);
+}
+
+function hasSinglePath(cells,word) {
+  let matches = 0;
+  const palindrome = word===Array.from(word).reverse().join('');
+  for (const [index,letter] of cells.entries()) {
+    if (letter!==word[0]) continue;
+    const y = Math.floor(index/letters), x = index%letters;
+    for (const [dy,dx] of bearings) {
+      if (palindrome && (dy<0 || (dy===0 && dx<0))) continue;
+      const endY = y+(word.length-1)*dy, endX = x+(word.length-1)*dx;
+      if (endY<0 || endY>=letters || endX<0 || endX>=letters) continue;
+      const step = dy*letters+dx;
+      let offset = 1;
+      while (offset<word.length && cells[index+offset*step]===word[offset]) offset++;
+      if (offset===word.length && ++matches>1) return false;
+    }
+  }
+  return matches===1;
+}
+
 function freshWordSearch() {
-  const chosen = shuffle(banks[bankIndex].slice()).slice(0,wordCount).sort((a,b)=>b.length-a.length);
-  bankIndex = (bankIndex+1)%banks.length;
-  for(let tryCount=0;tryCount<16;tryCount++){
-    const cells=Array(letters*letters).fill('');
-    const entries=[];
-    const preferred=shuffle(bearings.slice());
-    for(const [index,word] of chosen.entries()){
-      const direction=preferred[index];
-      const route=[];
-      for(const [dy,dx] of [direction,...bearings.filter(axis=>axis!==direction)]){
-        for(let y=0;y<letters;y++){
-          for(let x=0;x<letters;x++){
-            const endY=y+(word.length-1)*dy,endX=x+(word.length-1)*dx;
-            if(endY<0||endX<0||endY>=letters||endX>=letters)continue;
-            const slots=Array.from(word,(_,i)=>(y+i*dy)*letters+x+i*dx);
-            if(slots.every((slot,i)=>cells[slot]===''||cells[slot]===word[i]))route.push(slots);
+  for (let batch=0;batch<4;batch++) {
+    const chosen = chooseWords();
+    const puzzle = placeWords(chosen) ?? placeOnTemplate(chosen);
+    if (puzzle) return puzzle;
+  }
+  // A template always supplies a valid route for every word.
+  return makeTemplatePuzzle(chooseWords());
+}
+
+function placeWords(chosen) {
+  const easy = bearings.slice(0,2);
+  const straight = bearings.filter(([dy,dx])=>!dy || !dx);
+  const diagonal = bearings.filter(([dy,dx])=>dy && dx);
+  for (let attempt=0;attempt<24;attempt++) {
+    const cells = Array(letters*letters).fill('');
+    const entries = [];
+    const preferred = [...shuffle(straight.slice()).slice(0,2),...shuffle(diagonal.slice()),...shuffle(easy.slice())];
+    for (const [index,word] of chosen.entries()) {
+      // The two shortest words are forward reads. The rest vary across all directions.
+      const direction = preferred[index];
+      const choices = index>=wordCount-2 ? easy : index<2 ? straight : [...diagonal,...straight];
+      const directions = [direction,...choices.filter(axis=>axis!==direction)];
+      const routes = [];
+      for (const [dy,dx] of directions) {
+        for (let y=0;y<letters;y++) {
+          for (let x=0;x<letters;x++) {
+            const endY = y+(word.length-1)*dy, endX = x+(word.length-1)*dx;
+            if (endY<0 || endY>=letters || endX<0 || endX>=letters) continue;
+            const slots = Array.from(word,(_,i)=>(y+i*dy)*letters+x+i*dx);
+            if (slots.every((slot,i)=>!cells[slot] || cells[slot]===word[i]) &&
+                slots.filter(slot=>!cells[slot]).length>=word.length-2) routes.push(slots);
           }
         }
-        if(route.length)break;
+        if (routes.length) break;
       }
-      if(!route.length)break;
-      const slots=route[Math.floor(Math.random()*route.length)];
+      if (!routes.length) break;
+      const slots=routes[Math.floor(Math.random()*routes.length)];
       slots.forEach((slot,i)=>{cells[slot]=word[i];});
       entries.push({word,slots});
     }
-    if(entries.length===wordCount)return {entries,cells};
+    if (entries.length!==wordCount) continue;
+    const diagonalWords = entries.filter(({slots})=>{
+      const step = Math.abs(slots[1]-slots[0]);
+      return step===letters-1 || step===letters+1;
+    });
+    if (diagonalWords.length<2) continue;
+    const filled = fillUnused(cells);
+    if (chosen.every(word=>hasSinglePath(filled,word))) return {entries,cells:filled};
   }
-  const cells=Array(letters*letters).fill('');
-  const entries=chosen.map((word,row)=>{
-    const slots=Array.from(word,(_,i)=>row*letters+(row%2?letters-1-i:i));
+  return null;
+}
+
+function placeOnTemplate(chosen) {
+  for (let attempt=0;attempt<24;attempt++) {
+    const puzzle = makeTemplatePuzzle(chosen);
+    if (chosen.every(word=>hasSinglePath(puzzle.cells,word))) return puzzle;
+  }
+  return null;
+}
+
+function makeTemplatePuzzle(chosen) {
+  // These routes fit the maximum length in each slot with no intersections.
+  const routes = [[1,9,9],[0,9,9],[8,8,7],[11,10,7],[74,1,7],[65,1,5],[3,1,5],[26,9,5]];
+  const transpose = Math.random()<.5;
+  const cells = Array(letters*letters).fill('');
+  const entries = chosen.map((word,index)=>{
+    const [start,step,capacity] = routes[index];
+    const inset = Math.floor(Math.random()*(capacity-word.length+1));
+    const slots = Array.from(word,(_,i)=>{
+      const slot = start+(inset+i)*step;
+      return transpose ? slot%letters*letters+Math.floor(slot/letters) : slot;
+    });
+    if (index<wordCount-2 && Math.random()<.5) slots.reverse();
     slots.forEach((slot,i)=>{cells[slot]=word[i];});
     return {word,slots};
   });
-  return {entries,cells};
+  return {entries,cells:fillUnused(cells)};
 }
 
 function renderWordGrid(saved) {
@@ -152,8 +262,9 @@ function renderWordGrid(saved) {
   } else {
     const {entries,cells}=freshWordSearch();
     words=shuffle(entries);
-    grid=cells.map(letter=>letter||alphabet[Math.floor(Math.random()*alphabet.length)]);
+    grid=cells;
   }
+  rememberWords(words.map(({word})=>word));
   letterButtons=grid.map((letter,index)=>{
     const control=button('','letter',index);
     const glyph=document.createElement('span');
@@ -334,7 +445,7 @@ function resetWords(saved) {
 }
 
 function saveRound() {
-  host.saveRound?.({grid,words,found:[...found],wordClue,misses,wordHints,selections});
+  host.saveRound?.({grid,words,found:[...found],wordClue,misses,wordHints,selections},wordHistory);
 }
 
 function gradeRound() {
@@ -625,7 +736,8 @@ function fireworks(canvasId = 'fireworks',panelId = 'milestone') {
   fireFrame=requestAnimationFrame(draw);
 }
 
-function openMilestone({number,round,quiet = false}) {
+function openMilestone({number,round,quiet = false,history = []}) {
+  wordHistory = history.filter(word=>bankWords.has(word));
   document.documentElement.toggleAttribute('data-quiet-motion',quiet);
   selections = round?.selections ?? [];
   results = undefined;

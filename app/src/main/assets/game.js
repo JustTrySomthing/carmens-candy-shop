@@ -31,7 +31,7 @@ const saveKey = 'bonbon-alley-save-v1';
 let save = {
   current: 0, best: {}, attempts: {}, muted: false, streak: 0, supplies: 0,
   boosterStock: { hammer: 1, shuffle: 1, star: 1, paint: 1 }, boosterRewardProgress: 0, boosterPicks: 0, earlyStarChest: false,
-  collected: {}, milestoneBoosters: {},
+  collected: {}, milestoneBoosters: {}, wordSearchHistory: [],
   music: true, haptics: true, quietMotion: false, tutorial: {}, bestScores: {}
 };
 try {
@@ -1084,11 +1084,12 @@ bonusDialog.addEventListener('cancel', event => {
 window.CarmenBonus = {
   getRound() {
     const round = state.wordSearchBonus?.round;
-    return {number:levelIndex+1,round:round && JSON.parse(JSON.stringify(round)),quiet:save.quietMotion};
+    return {number:levelIndex+1,round:round && JSON.parse(JSON.stringify(round)),quiet:save.quietMotion,history:save.wordSearchHistory};
   },
-  saveRound(round) {
+  saveRound(round,history) {
     if (!bonusDialog.open || !state.wordSearchBonus) return;
     state.wordSearchBonus.round = round;
+    save.wordSearchHistory = history;
     writeSave();
   },
   complete(picks) {
