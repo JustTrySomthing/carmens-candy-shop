@@ -9,6 +9,7 @@
   <link rel="icon" href="icon.png">
   <link rel="stylesheet" href="style.css">
   <script defer src="startup.js"></script>
+  <script defer src="campaign.js"></script>
   <script defer src="engine.js"></script>
   <script defer src="feedback.js"></script>
   <script defer src="game.js"></script>
@@ -52,9 +53,14 @@
   <main class="layout">
     <div class="play-hud card">
       <section class="stage" id="stage" data-theme="market" aria-labelledby="level-number">
-        <button class="nav-button" id="map-button" type="button" aria-label="Levels" title="Levels">
-          <svg class="icon" aria-hidden="true"><use href="#i-map"></use></svg>
-        </button>
+        <div class="stage-nav">
+          <button class="nav-button" id="map-button" type="button" aria-label="Levels" title="Levels">
+            <svg class="icon" aria-hidden="true"><use href="#i-map"></use></svg>
+          </button>
+          <button class="nav-button settings-nav" id="settings-button" type="button" aria-label="Settings" title="Settings">
+            <svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg><i id="update-dot" class="reward-dot" hidden></i>
+          </button>
+        </div>
         <div class="stage-copy">
           <span class="stage-carmen" id="stage-carmen" aria-hidden="true">
             <img src="carmen-stage.webp" alt="" width="192" height="192">
@@ -62,19 +68,16 @@
           </span>
           <h1 id="level-number" class="level-number">Level 1</h1>
         </div>
-        <button class="nav-button settings-nav" id="settings-button" type="button" aria-label="Settings" title="Settings">
-          <svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg><i id="update-dot" class="reward-dot" hidden></i>
-        </button>
+        <div class="move-box">
+          <strong id="moves">20</strong>
+          <span>Moves</span>
+        </div>
       </section>
 
       <section class="order" aria-labelledby="order-heading">
         <div class="order-themes">
           <h2 id="order-heading">Your order</h2>
           <div id="targets" class="targets" aria-label="Level goals"></div>
-        </div>
-        <div class="move-box">
-          <strong id="moves">20</strong>
-          <span>Moves</span>
         </div>
       </section>
     </div>
@@ -126,7 +129,11 @@
       <button type="button" class="close-button" aria-label="Close levels" data-close><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
     </div>
     <progress class="map-route-progress" id="map-route-progress" aria-label="Campaign completion"></progress>
-    <div class="switcher" id="chapter-list" aria-label="Campaign districts"></div>
+    <div class="chapter-picker">
+      <button type="button" aria-label="Previous district" id="chapter-prev">‹</button>
+      <select id="chapter-list" aria-label="Campaign district"></select>
+      <button type="button" aria-label="Next district" id="chapter-next">›</button>
+    </div>
     <div class="chapter-banner" id="chapter-banner" data-theme="market"><h3 id="chapter-name"></h3><p id="chapter-story"></p></div>
     <div class="level-list" id="level-list"></div>
   </dialog>

@@ -87,6 +87,28 @@
     districtLevel('The Grand Showcase', 34, { violet: 22, orange: 20 }, 5, 'g..f..g .ff.ff. .f...f. f..g..f .f...f. .ff.ff. g..f..g')
   );
 
+  chapters.forEach((chapter, index) => {
+    chapter.start = index * 8;
+    chapter.end = chapter.start + 8;
+  });
+
+  const additionalDistricts = typeof module !== 'undefined' && module.exports
+    ? require('./campaign.js') : root.BonbonDistricts;
+  for (const [name, theme, story, stops] of additionalDistricts) {
+    const start = levels.length;
+    for (const [shortName, moves, goal, palette, design, opening] of stops) {
+      const level = districtLevel(name + ' · ' + shortName, moves, goal, palette, design);
+      level.shortName = shortName;
+      if (opening.length) level.opening = opening;
+      levels.push(level);
+    }
+    chapters.push({ name, theme, story, start, end: levels.length });
+  }
+
+  function chapterIndexAt(index) {
+    return chapters.findIndex(chapter => index >= chapter.start && index < chapter.end);
+  }
+
   function randomPiece(palette, random) {
     return { color: colors[Math.floor(random() * palette)], special: null };
   }
@@ -429,7 +451,7 @@
     return drops;
   }
 
-  const engine = { size, count, colors, levels, chapters, adjacent, swap, runs, hint, createBoard, shuffledBoard, matchPlan, swapPlan, popPlan, paintColor, expand, refill, cascadeLimits, cascadePlan };
+  const engine = { size, count, colors, levels, chapters, chapterIndexAt, adjacent, swap, runs, hint, createBoard, shuffledBoard, matchPlan, swapPlan, popPlan, paintColor, expand, refill, cascadeLimits, cascadePlan };
   if (typeof module !== 'undefined' && module.exports) module.exports = engine;
   else root.BonbonEngine = engine;
 })(globalThis);

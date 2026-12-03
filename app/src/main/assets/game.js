@@ -1,7 +1,7 @@
 'use strict';
 
 const engine = window.BonbonEngine;
-const { size, count, levels, chapters } = engine;
+const { size, count, levels, chapters, chapterIndexAt } = engine;
 const $ = id => document.getElementById(id);
 const boardElement = $('board');
 const mapDialog = $('map-dialog');
@@ -20,6 +20,7 @@ const boosterNames = { hammer: 'Hammer', shuffle: 'Shuffle', star: 'Sugar Star',
 const boosterTypes = Object.keys(boosterNames);
 const boosterRewardTarget = 8;
 const firstStarChestTarget = 18;
+const campaignStarChests = Array.from({ length: 25 }, (_, i) => 125 + i * 55);
 const totalStars = best => Object.values(best).reduce((total, stars) => total + stars, 0);
 const boosterNotes = { hammer: 'Tap a tile to smash it.', star: 'Tap a color to preview the clear.', paint: 'Tap a tile to preview its new color.' };
 const saveKey = 'bonbon-alley-save-v1';
@@ -332,7 +333,7 @@ function displayStage() {
   updateFocus(0);
   selectBooster(null);
   hideHints();
-  const district = chapters[Math.floor(levelIndex / 8)];
+  const district = chapters[chapterIndexAt(levelIndex)];
   $('stage').dataset.theme = district.theme;
   document.documentElement.dataset.district = $('stage').dataset.theme;
   $('level-number').textContent = 'Level ' + formatNumber(levelIndex + 1);
@@ -637,7 +638,7 @@ function flyOrder(collections, impacts) {
 function finishAttempt(won) {
   const previousStars = save.best[levelIndex] || 0;
   state.status = won ? 'won' : 'lost';
-  state.districtMilestone = won && !save.best[levelIndex] && (levelIndex + 1) % 8 === 0;
+  state.districtMilestone = won && !save.best[levelIndex] && levelIndex + 1 === chapters[chapterIndexAt(levelIndex)].end;
   if (won) {
     state.stars = 1 + Number(state.moves >= 4) + Number(state.moves >= 8);
     feedback.chime([523.25, 659.25, 783.99, 1046.5], .087, .083);
@@ -834,32 +835,32 @@ function icon(name) {
 
 function renderMap() {
   const list = $('level-list');
-  const tabs = $('chapter-list');
+  const picker = $('chapter-list');
   list.replaceChildren();
-  tabs.replaceChildren();
   const next = unlockedLevel();
-  const stars = Object.values(save.best).reduce((sum, value) => sum + value, 0);
-  $('map-progress').textContent = next + ' of ' + levels.length + ' levels cleared · ' + stars + ' stars';
+  const stars = totalStars(save.best);
+  $('map-progress').textContent = formatNumber(next) + ' of ' + formatNumber(levels.length)
+    + ' levels cleared · ' + formatNumber(stars) + ' stars';
   $('map-route-progress').max = levels.length;
   $('map-route-progress').value = next;
-  chapters.forEach((district, index) => {
-    const button = action(district.name, '', () => {
-      selectedChapter = index;
-      renderMap();
-      tabs.children[index].focus();
+  if (!picker.options.length) {
+    chapters.forEach((district, index) => {
+      const option = element('option', '', (district.start + 1) + '–' + district.end + ' · ' + district.name);
+      option.value = String(index);
+      picker.append(option);
     });
-    button.setAttribute('aria-pressed', String(selectedChapter === index));
-    tabs.append(button);
-  });
+  }
+  picker.value = String(selectedChapter);
+  $('chapter-prev').disabled = selectedChapter === 0;
+  $('chapter-next').disabled = selectedChapter === chapters.length - 1;
   const district = chapters[selectedChapter];
   $('chapter-banner').dataset.theme = district.theme;
   list.dataset.theme = district.theme;
   $('chapter-name').textContent = district.name;
   $('chapter-story').textContent = district.story;
 
-  const start = selectedChapter * 8;
-  levels.slice(start, start + 8).forEach((config, offset) => {
-    const index = start + offset;
+  levels.slice(district.start, district.end).forEach((config, offset) => {
+    const index = district.start + offset;
     const tile = action('', 'level-tile', () => {
       mapDialog.close();
       openLevel(index, save.attempts[index]?.status !== 'active');
@@ -868,7 +869,7 @@ function renderMap() {
     tile.setAttribute('aria-current', String(index === levelIndex));
     const marker = element('span', 'map-marker', String(index + 1));
     const text = element('span', 'map-stop-text');
-    text.append(element('b', '', config.name));
+    text.append(element('b', '', config.shortName || config.name));
     if (save.best[index]) {
       tile.classList.add('cleared');
       const stars = element('small', 'mini-stars');
@@ -883,7 +884,7 @@ function renderMap() {
 }
 
 function showMap() {
-  selectedChapter = Math.floor(levelIndex / 8);
+  selectedChapter = chapterIndexAt(levelIndex);
   renderMap();
   mapDialog.showModal();
 }
@@ -893,7 +894,7 @@ const formatNumber = number => number.toLocaleString('en-US');
 function earnedRewards() {
   const value = totalStars(save.best);
   const firstTarget = save.earlyStarChest ? 9 : firstStarChestTarget;
-  return [firstTarget, 24, 45, 65].map((target, index) => ({
+  return [firstTarget, 24, 45, 65, ...campaignStarChests].map((target, index) => ({
     key: 'stars:' + (index === 0 ? 9 : target), title: 'Star chest ' + (index + 1), target, value,
     unit: 'stars', supplies: index < 2 ? 1 : 2
   }));
@@ -1021,7 +1022,7 @@ function showResult(celebrate = false) {
   best.textContent = state.newRecord ? 'New personal best' : 'Personal best · ' + formatNumber(save.bestScores[levelIndex] || 0);
   $('result-summary').textContent = won ? stars + ' of 3 stars' : 'Try again to fill the rest of your order.';
   if (showCarmen && !last) {
-    $('result-summary').textContent += ' · ' + chapters[(levelIndex + 1) / 8].name + ' unlocked';
+    $('result-summary').textContent += ' · ' + chapters[chapterIndexAt(levelIndex + 1)].name + ' unlocked';
   }
   renderResultActions();
   $('result-continue').hidden = won || state.continued || save.supplies < 2;
@@ -1211,6 +1212,20 @@ $('coach-skip').addEventListener('click', () => {
   writeSave();
 });
 $('map-button').addEventListener('click', showMap);
+$('chapter-list').addEventListener('change', event => {
+  selectedChapter = Number(event.target.value);
+  renderMap();
+});
+$('chapter-prev').addEventListener('click', () => {
+  selectedChapter--;
+  renderMap();
+  if ($('chapter-prev').disabled) $('chapter-list').focus();
+});
+$('chapter-next').addEventListener('click', () => {
+  selectedChapter++;
+  renderMap();
+  if ($('chapter-next').disabled) $('chapter-list').focus();
+});
 $('star-rewards-button').addEventListener('click', () => {
   $('settings-dialog').close();
   showRewards();

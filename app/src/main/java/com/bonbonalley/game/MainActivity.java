@@ -258,6 +258,7 @@ public final class MainActivity extends Activity {
                 case "/index.html": mime = "text/html"; charset = "UTF-8"; break;
                 case "/style.css": mime = "text/css"; charset = "UTF-8"; break;
                 case "/startup.js":
+                case "/campaign.js":
                 case "/engine.js":
                 case "/feedback.js":
                 case "/game.js": mime = "text/javascript"; charset = "UTF-8"; break;

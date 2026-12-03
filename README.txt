@@ -1,6 +1,6 @@
 Carmen’s Candy Shop
 
-An Android puzzle game with 24 levels across three illustrated districts.
+An Android puzzle game with 500 levels across 63 districts.
 Tap groups of two or more matching candies to fill orders. Groups of 5, 7,
 and 10 or more make a Soda Rocket, Bonbon Bomb, and Rainbow Drop.
 Adjacent specials combine, and surprise specials can drop during play.
@@ -27,6 +27,17 @@ Open the directory in Android Studio and install SDK Platform 35.
 The Gradle wrapper builds the Android app. The browser game lives in
 app/src/main/assets and can be served from a local HTTP server.
 Bundled font licenses are included there.
+
+Campaign content
+The original 24 levels live in engine.js. campaign.js contains the later
+districts. Each district has a name, artwork theme, description, and an
+ordered list of stops. A stop stores its title, move limit, candy order,
+palette size, frosting grid, and opening candy placements. In a frosting
+grid, a dot is a plain tile, f adds one layer, and g adds two layers.
+
+Levels use their position in this list as the save ID. Append new levels
+and districts in release order so existing saves keep their meaning.
+Playtest order targets and move limits before releasing a new batch.
 
 Releasing an update
 1. Increase versionCode and set a new versionName in app/build.gradle.
