@@ -51,13 +51,16 @@
   </svg>
   <main class="layout">
     <div class="play-hud card">
-      <section class="stage" id="stage" data-theme="market" aria-labelledby="level-name">
+      <section class="stage" id="stage" data-theme="market" aria-labelledby="level-number">
         <button class="nav-button" id="map-button" type="button" aria-label="Levels" title="Levels">
           <svg class="icon" aria-hidden="true"><use href="#i-map"></use></svg>
         </button>
         <div class="stage-copy">
-          <p id="level-number" class="level-number">Level 01</p>
-          <h1 id="level-name">Market Morning</h1>
+          <span class="stage-carmen" id="stage-carmen" aria-hidden="true">
+            <img src="carmen-stage.webp" alt="" width="192" height="192">
+            <img class="carmen-cheer" src="carmen-cheer.webp" alt="" width="192" height="192">
+          </span>
+          <h1 id="level-number" class="level-number">Level 1</h1>
         </div>
         <button class="nav-button settings-nav" id="settings-button" type="button" aria-label="Settings" title="Settings">
           <svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg><i id="update-dot" class="reward-dot" hidden></i>
@@ -132,16 +135,7 @@
       <div><h2 id="rewards-title">Star rewards</h2><p>Earn stars in levels to unlock supplies.</p></div>
       <button type="button" class="close-button" aria-label="Close rewards" data-close><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
     </div>
-    <button type="button" class="primary-button" id="claim-booster-rewards" hidden></button>
     <div id="reward-content" class="event-content"></div>
-  </dialog>
-
-  <dialog id="booster-reward-dialog" aria-labelledby="booster-reward-title" aria-describedby="booster-reward-description">
-    <div class="dialog-heading">
-      <div><h2 id="booster-reward-title" aria-live="polite"></h2><p id="booster-reward-description">Save your picks for any level.</p></div>
-      <button type="button" class="close-button" aria-label="Choose later" data-close><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
-    </div>
-    <div id="booster-reward-options" class="booster-reward-options"></div>
   </dialog>
 
   <dialog id="help-dialog" aria-labelledby="help-title">
@@ -162,7 +156,7 @@
       <li>With Sugar Star or Candy Paint selected, tap a tile to preview and tap it again to use the booster. Tap the booster again to cancel.</li>
       <li>Candy Paint recolors a plain candy to join its largest neighboring group without spending a move.</li>
       <li>Start with one of each booster and save unused boosters for later levels.</li>
-      <li>Choose a booster when you first clear a level and earn another choice the first time you reach three stars.</li>
+      <li>Your first clear of a level adds one point toward a booster. Your first three-star finish adds another. Every six points, choose one booster on the victory screen.</li>
       <li>Finish with at least four moves left for two stars, or eight for three.</li>
     </ul>
     <button type="button" class="primary-button" data-close>Got it</button>
@@ -221,12 +215,16 @@
       <div class="result-stars" id="result-stars" aria-hidden="true"></div>
       <h2 id="result-title"></h2>
       <p id="result-summary"></p>
-      <button type="button" class="secondary-button" id="result-booster-reward" hidden></button>
+      <section id="result-booster-reward" aria-label="Choose one booster to keep" hidden>
+        <p class="booster-reward-instruction">Choose one to save for another level.</p>
+        <div id="booster-reward-options" class="booster-reward-options"></div>
+      </section>
       <dl class="result-totals" id="result-totals" hidden>
         <div><dt>Score</dt><dd id="result-score"></dd></div>
         <div><dt>Moves left</dt><dd id="result-moves"></dd></div>
       </dl>
       <p class="receipt-best" id="result-best" hidden></p>
+      <p id="result-reward-progress" aria-live="polite" hidden></p>
       <button type="button" class="primary-button" id="result-main"></button>
       <button type="button" class="secondary-button" id="result-continue" hidden>Spend 2 supplies for 3 moves</button>
       <button type="button" class="secondary-button" id="result-map">See levels</button>

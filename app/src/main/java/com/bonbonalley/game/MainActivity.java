@@ -282,6 +282,8 @@ public final class MainActivity extends Activity {
                 case "/art-candy-paint.webp":
                 case "/carmen-mascot.webp":
                 case "/carmen-celebration.webp":
+                case "/carmen-stage.webp":
+                case "/carmen-cheer.webp":
                 case "/carmen-logo.webp": mime = "image/webp"; break;
                 case "/shop-loop.ogg": mime = "audio/ogg"; break;
                 case "/icon.png": mime = "image/png"; break;

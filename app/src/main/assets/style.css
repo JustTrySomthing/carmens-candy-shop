@@ -1388,7 +1388,7 @@ body {
   grid-template-columns: 44px minmax(0, 1fr) 44px;
   gap: 8px;
   align-items: center;
-  min-height: 0;
+  min-height: clamp(56px, 8dvh, 61px);
   padding: 6px 9px;
   border: 0;
   border-radius: 0;
@@ -1397,22 +1397,57 @@ body {
   isolation: auto;
   overflow: visible;
 }
-.stage-copy { min-width: 0; text-align: center; }
-.stage-copy .level-number {
-  width: auto;
-  margin: 0 0 2px;
-  color: #ffdbab;
-  font-size: 10px;
-  letter-spacing: .09em;
+.stage-copy {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-items: end;
+  align-self: stretch;
+  min-width: 0;
 }
-.play-hud .stage h1 {
+.stage-carmen {
+  position: absolute;
+  bottom: 11px;
+  width: clamp(42px, 7dvh, 54px);
+  aspect-ratio: 1;
+  filter: drop-shadow(0 2px 2px #22152db3);
+  transition: translate .22s ease-out;
+  pointer-events: none;
+}
+.stage-carmen img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: opacity .16s ease-out;
+}
+.stage-carmen .carmen-cheer,
+.stage-carmen.is-cheering img:first-child { opacity: 0; }
+.stage-carmen.is-cheering { translate: 0 -2px; }
+.stage-carmen.is-cheering .carmen-cheer { opacity: 1; }
+.stage-copy .level-number {
+  position: relative;
   max-width: 100%;
-  overflow: hidden;
-  font: 800 clamp(17px, 4.7vw, 23px)/1.12 var(--heading);
-  letter-spacing: -.035em;
-  text-overflow: ellipsis;
+  margin: 0;
+  padding: 1px 10px 2px;
+  border: 1px solid #e9be927a;
+  border-radius: 11px;
+  background: linear-gradient(150deg, #5b365b, #3d2645);
+  color: #ffddb2;
+  font: 800 clamp(18px, 4.7vw, 23px)/1.1 var(--heading);
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+  text-transform: none;
   white-space: nowrap;
 }
+@media (prefers-reduced-motion: reduce) {
+  .stage-carmen, .stage-carmen img { transition: none; }
+  .stage-carmen.is-cheering { translate: none; }
+}
+[data-quiet-motion] .stage-carmen,
+[data-quiet-motion] .stage-carmen img { transition: none; }
+[data-quiet-motion] .stage-carmen.is-cheering { translate: none; }
 .stage .nav-button, .game-card .hint-button {
   justify-content: center;
   width: 44px;
@@ -1596,12 +1631,17 @@ dialog {
     grid-template: 'board .' minmax(0, 1fr) 'board hud' auto 'board boosters' auto 'board .' minmax(0, 1fr) / minmax(0, 1.7fr) minmax(0, 1fr);
     padding: clamp(7px, 2vh, 20px);
   }
+  .stage-carmen { width: clamp(48px, 9dvh, 61px); }
 }
 @media (orientation: portrait) {
   .layout {
     align-self: center;
     height: min(100%, calc(min(100vw, 580px) + 290px));
     padding-inline: max(5px, env(safe-area-inset-left)) max(5px, env(safe-area-inset-right));
+  }
+  .stage-carmen {
+    --headroom: max(0px, (100dvh - min(100vw, 580px) - 290px) / 2);
+    width: clamp(42px, calc(7dvh + min(14px, var(--headroom))), 65px);
   }
   .game-card { padding-inline: 4px; }
 }
@@ -1615,8 +1655,6 @@ dialog {
 
 /* Warm enamel controls frame the candy and leave the artwork visible around the board. */
 .play-hud, .boosters { border-color: #edd1b88c; }
-.stage-copy .level-number { font-size: 14px; letter-spacing: .04em; text-transform: none; }
-.play-hud .stage h1 { font-size: clamp(18px, 5vw, 24px); }
 .play-hud .order { background: #180d2948; }
 .order h2 { font-size: clamp(11px, 3.3vw, 13px); }
 .game-card { border-color: #ecd4e060; }
@@ -1700,6 +1738,18 @@ dialog {
   box-shadow: none;
 }
 .booster-icon::before { inset: -13% -11% -7%; }
+.booster-list .booster-icon {
+  width: 54px;
+  height: 42px;
+}
+.booster-list .booster-icon::before { inset: -25% -13% -18%; }
+.booster-list .charge {
+  inset: auto -3px -2px auto;
+  width: 22px;
+  height: 22px;
+  font-size: 12px;
+}
+.booster-list .charge.has-many { width: auto; min-width: 22px; }
 .booster[aria-pressed="true"] .booster-icon::before { filter: drop-shadow(0 0 5px #ffe8b9); }
 .booster .charge.has-many { width: auto; min-width: 20px; padding-inline: 3px; }
 #order-effects { position: fixed; inset: 0; z-index: 25; overflow: hidden; pointer-events: none; }
@@ -1995,8 +2045,21 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
 #result-dialog.celebrating[open] .victory-star.earned:nth-child(3) { animation-delay: .49s; }
 #result-dialog .result-content { padding-inline: 18px; }
 #result-dialog.won #result-summary { margin: 4px 0 9px; font-size: 12px; }
-#booster-reward-dialog {
-  background: linear-gradient(158deg, #fff1d9, #f2d7e7);
+#result-dialog.choosing-booster .receipt-cover {
+  min-height: clamp(65px, 19dvh, 112px);
+  padding-top: 6px;
+}
+#result-dialog.choosing-booster .receipt-mascot {
+  width: min(48%, 102px, 19dvh);
+}
+#result-dialog .booster-reward-instruction {
+  margin: 0 0 9px;
+  color: #5f365c;
+  font-size: 13px;
+  font-weight: 700;
+}
+#result-dialog #result-booster-reward {
+  padding-bottom: 12px;
 }
 .booster-reward-options {
   display: grid;
@@ -2004,11 +2067,11 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
   gap: 8px;
 }
 .booster-reward-options .reward-booster {
-  min-height: 98px;
+  min-height: 80px;
   justify-items: center;
   align-content: center;
   gap: 5px;
-  padding: 9px 5px;
+  padding: 5px;
   border-color: #b489a4;
   background: linear-gradient(155deg, #643954, #432643);
   color: #fff5e6;
@@ -2019,15 +2082,11 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
   background: linear-gradient(155deg, #7d496e, #563657);
 }
 .reward-stock { color: #f4d4a8; font-size: 11px; }
-#claim-booster-rewards { margin: 0 0 10px; }
-#result-dialog #result-booster-reward {
-  min-height: 40px;
-  margin: 0 0 9px;
-  border-color: #c28f66;
-  background: linear-gradient(160deg, #ffecc6, #f0cea9);
-  color: #552a43;
-  font-size: 13px;
-  font-weight: 800;
+#result-dialog #result-reward-progress {
+  margin: 0 0 8px;
+  color: #694364;
+  font-size: 11px;
+  font-weight: 700;
 }
 .result-totals {
   display: grid;
