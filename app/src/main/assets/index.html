@@ -36,27 +36,21 @@
       <feFlood flood-color="#fff1ce" result="sugar"></feFlood>
       <feComposite in="sugar" in2="edge" operator="in"></feComposite>
     </filter>
-    <symbol id="i-map" viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></symbol>
     <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9zM16 9a4 4 0 0 1 0 6m2-9a8 8 0 0 1 0 12"/></symbol>
     <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9zM14.5 7.5l7 9"/></symbol>
     <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6m-6 3h6M8 14a6 6 0 1 1 8 0c-1 .8-1 1.5-1 2h-6c0-.5 0-1.2-1-2Z"/></symbol>
     <symbol id="i-hammer" viewBox="0 0 24 24"><path d="m12 12-7 7a1.4 1.4 0 0 1-2-2l7-7m-1-3 4-4 7 7-4 4Z"/></symbol>
     <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3 6h3c4 0 5 12 11 12h4m-4-4 4 4-4 4M3 18h3c4 0 5-12 11-12h4m-4-4 4 4-4 4"/></symbol>
     <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 2c1.5 6 4 8.5 10 10-6 1.5-8.5 4-10 10-1.5-6-4-8.5-10-10 6-1.5 8.5-4 10-10Z"/></symbol>
-    <symbol id="i-cup" viewBox="0 0 24 24"><path d="M8 21h8m-4-4v4M7 3h10v7a5 5 0 0 1-10 0V3ZM7 5H3v3a4 4 0 0 0 4 4m10-7h4v3a4 4 0 0 1-4 4"/></symbol>
     <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-9 3v5m-2.5-2.5h5"/></symbol>
     <symbol id="i-gift" viewBox="0 0 24 24"><path d="M3 9h18v4H3zm2 4h14v8H5zm7-4v12m0-12c-4 0-7-1-7-3.5a2.5 2.5 0 0 1 4-2L12 9Zm0 0c4 0 7-1 7-3.5a2.5 2.5 0 0 0-4-2L12 9Z"/></symbol>
     <symbol id="i-settings" viewBox="0 0 24 24"><path d="m10 2-.6 3-1.7 1-3-.9-2 3.5 2.2 2.1v2.2l-2.2 2.1 2 3.5 3-.9 1.7 1 .6 3h4l.6-3 1.7-1 3 .9 2-3.5-2.2-2.1v-2.2l2.2-2.1-2-3.5-3 .9-1.7-1L14 2z"/><circle cx="12" cy="12" r="3"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
-    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 1 1 8 0v4m-4 5v1"/></symbol>
   </svg>
   <main class="layout">
     <div class="play-hud card">
       <section class="stage" id="stage" data-theme="market" aria-labelledby="level-number">
         <div class="stage-nav">
-          <button class="nav-button" id="map-button" type="button" aria-label="Levels" title="Levels">
-            <svg class="icon" aria-hidden="true"><use href="#i-map"></use></svg>
-          </button>
           <button class="nav-button settings-nav" id="settings-button" type="button" aria-label="Settings" title="Settings">
             <svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg><i id="update-dot" class="reward-dot" hidden></i>
           </button>
@@ -87,7 +81,7 @@
 
     <section class="game-card card" aria-label="Candy blast board">
       <div class="game-top">
-        <div class="score"><svg class="icon" aria-hidden="true"><use href="#i-cup"></use></svg><div><span>Score</span><strong id="score">0</strong></div></div>
+        <div class="score"><span>Score</span><strong id="score">0</strong></div>
         <span id="streak-chip" hidden></span>
         <button class="hint-button" id="hint-button" type="button" title="Find a move for your order"><svg class="icon" aria-hidden="true"><use href="#i-bulb"></use></svg><span id="hint-text">Hint</span></button>
       </div>
@@ -126,21 +120,6 @@
   </main>
   <div id="order-effects" aria-hidden="true"></div>
 
-  <dialog id="map-dialog" aria-labelledby="map-title">
-    <div class="dialog-heading">
-      <div><h2 id="map-title">Alley map</h2><p id="map-progress"></p></div>
-      <button type="button" class="close-button" aria-label="Close levels" data-close><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
-    </div>
-    <progress class="map-route-progress" id="map-route-progress" aria-label="Campaign completion"></progress>
-    <div class="chapter-picker">
-      <button type="button" aria-label="Previous district" id="chapter-prev">‹</button>
-      <select id="chapter-list" aria-label="Campaign district"></select>
-      <button type="button" aria-label="Next district" id="chapter-next">›</button>
-    </div>
-    <div class="chapter-banner" id="chapter-banner" data-theme="market"><h3 id="chapter-name"></h3><p id="chapter-story"></p></div>
-    <div class="level-list" id="level-list"></div>
-  </dialog>
-
   <dialog id="rewards-dialog" aria-labelledby="rewards-title">
     <div class="dialog-heading">
       <div><h2 id="rewards-title">Star rewards</h2><p>Earn stars in levels to unlock supplies.</p></div>
@@ -154,22 +133,44 @@
       <div><h2 id="help-title">How to play</h2><p>Fill your order before you run out of moves.</p></div>
       <button type="button" class="close-button" aria-label="Close instructions" data-close><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
     </div>
-    <ul class="rules">
-      <li>Tap two or more matching candies that touch along an edge. A group uses one move.</li>
-      <li>A falling candy can set off a Sugar Cascade when it lands next to two new neighbors of its color. Each wave clears a small group and helps fill your order without using another move. Longer chains appear in later levels.</li>
-      <li>Outlines on a group show the special it will make. <b>5–6 candies</b> make a Soda Rocket that clears one line.</li>
-      <li><b>7–9 candies</b> make a Bonbon Bomb that clears a 3 × 3 area.</li>
-      <li><b>10 or more candies</b> make a Rainbow Drop that clears the color shown on its badge.</li>
-      <li>Press a special to see which tiles it will hit. Release on the candy to fire, or slide away to cancel. Adjacent specials combine.</li>
-      <li>Hint points out a move that helps fill your order or make a special.</li>
-      <li>Surprise specials sometimes arrive with fresh candies after a clear.</li>
-      <li>The icy blue squares are frosting. Clear the candy on a square to remove one layer. A square with a double rim takes two clears.</li>
-      <li>With Sugar Star or Candy Paint selected, tap a tile to preview and tap it again to use the booster. Tap the booster again to cancel.</li>
-      <li>Candy Paint recolors a plain candy to join its largest neighboring group without spending a move.</li>
-      <li>Start with one of each booster and save unused boosters for later levels.</li>
-      <li>Your first clear of a level adds one point toward a booster. Your first three-star finish adds another. Every eight points, choose one booster on the victory screen.</li>
-      <li>Finish with at least four moves left for two stars, or eight for three.</li>
-    </ul>
+    <section class="guide-section" aria-labelledby="guide-order">
+      <h3 id="guide-order">Fill your order</h3>
+      <ul class="guide-rules">
+        <li>Tap two or more matching candies that share an edge. Each group you tap uses one move.</li>
+        <li>Falling candies can set off a Sugar Cascade when they land next to two new neighbors of the same color. Cascades clear candies without spending another move.</li>
+        <li>Clear the candy on an icy square to remove a frosting layer. A double rim takes two clears.</li>
+        <li>Use <b>Hint</b> to find a move that helps fill your order or makes a special.</li>
+      </ul>
+    </section>
+    <section class="guide-section" aria-labelledby="guide-specials">
+      <h3 id="guide-specials">Make special candies</h3>
+      <p>The outline on a group shows which special it will make.</p>
+      <ul class="guide-specials">
+        <li class="guide-special">
+          <img src="art-soda-rocket.webp" alt="" width="40" height="40">
+          <div><h4>Soda Rocket</h4><p><b>5–6 candies.</b> Clears one row or column.</p></div>
+        </li>
+        <li class="guide-special">
+          <img src="art-bonbon-bomb.webp" alt="" width="40" height="40">
+          <div><h4>Bonbon Bomb</h4><p><b>7–9 candies.</b> Clears a 3 × 3 area.</p></div>
+        </li>
+        <li class="guide-special">
+          <img src="art-rainbow.webp" alt="" width="40" height="40">
+          <div><h4>Rainbow Drop</h4><p><b>10 or more candies.</b> Clears the color shown on its badge.</p></div>
+        </li>
+      </ul>
+      <p>Press a special to see what it will hit. Release on it to fire, or slide away to cancel. Adjacent specials combine. Surprise specials can also drop in after a clear.</p>
+    </section>
+    <section class="guide-section" aria-labelledby="guide-rewards">
+      <h3 id="guide-rewards">Boosters, stars, and bonus rounds</h3>
+      <ul class="guide-rules">
+        <li>With Sugar Star or Candy Paint selected, tap a candy to preview and tap it again to use the booster. Tap the booster again to cancel.</li>
+        <li>Candy Paint recolors a plain candy to join its largest neighboring group without spending a move.</li>
+        <li>You start with one of each booster. Your first clear and first three-star finish each earn a point. At eight points, choose a booster to save.</li>
+        <li>Finish with at least four moves left for two stars, or eight moves left for three stars.</li>
+        <li>Clear a milestone every 20 levels to play a Word Search for bonus boosters.</li>
+      </ul>
+    </section>
     <button type="button" class="primary-button" data-close>Got it</button>
   </dialog>
 
@@ -202,6 +203,7 @@
       <div class="replay-actions">
         <button type="button" class="secondary-button" id="restart-level">Restart this level</button>
         <button type="button" class="secondary-button" id="play-level-one">Start at Level 1</button>
+        <button type="button" class="secondary-button" id="resume-campaign" hidden>Resume campaign</button>
       </div>
     </section>
   </dialog>
@@ -238,7 +240,6 @@
       <p id="result-reward-progress" aria-live="polite" hidden></p>
       <button type="button" class="primary-button" id="result-main"></button>
       <button type="button" class="secondary-button" id="result-continue" hidden>Spend 2 supplies for 3 moves</button>
-      <button type="button" class="secondary-button" id="result-map">See levels</button>
     </div>
   </dialog>
   <dialog id="bonus-dialog" aria-label="Word Search bonus">

@@ -4,7 +4,6 @@ const engine = window.BonbonEngine;
 const { size, count, levels, chapters, chapterIndexAt } = engine;
 const $ = id => document.getElementById(id);
 const boardElement = $('board');
-const mapDialog = $('map-dialog');
 const resultDialog = $('result-dialog');
 const bonusDialog = $('bonus-dialog');
 const bonusFrame = $('bonus-frame');
@@ -53,7 +52,6 @@ try {
 let levelIndex = save.current;
 let state;
 let level;
-let selectedChapter = 0;
 let locked = false;
 let booster = null;
 const boosterTargets = new Map();
@@ -278,7 +276,7 @@ function renderControls() {
   $('hint-button').disabled = locked;
   $('hint-text').textContent = state.status === 'active' ? 'Hint' : 'Result';
   $('hint-button').title = state.status === 'active' ? 'Find a move for your order' : 'Show the level result';
-  for (const id of ['map-button', 'help-button', 'settings-button', 'coach-skip']) {
+  for (const id of ['help-button', 'settings-button', 'coach-skip']) {
     $(id).disabled = locked;
   }
   boardElement.setAttribute('aria-busy', locked);
@@ -402,6 +400,10 @@ function showSettings() {
     ? 'Progress saves automatically on this device.'
     : 'Progress could not be saved on this device.';
   $('play-level-one').hidden = levelIndex === 0;
+  const latest = unlockedLevel();
+  const resume = $('resume-campaign');
+  resume.hidden = levelIndex >= latest;
+  resume.textContent = 'Resume Level ' + formatNumber(latest + 1);
   $('settings-dialog').showModal();
   window.CarmenUpdates?.refresh();
 }
@@ -830,7 +832,7 @@ function tap(index) {
 function unlockedLevel() {
   let next = 0;
   while (next < levels.length && save.best[next]) next++;
-  return next;
+  return Math.min(next, levels.length - 1);
 }
 
 function element(tag, className, value) {
@@ -845,81 +847,6 @@ function action(value, className, onClick) {
   button.type = 'button';
   button.addEventListener('click', onClick);
   return button;
-}
-
-function icon(name) {
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
-  svg.classList.add('icon');
-  svg.setAttribute('aria-hidden', 'true');
-  use.setAttribute('href', '#i-' + name);
-  svg.append(use);
-  return svg;
-}
-
-function renderMap() {
-  const list = $('level-list');
-  const picker = $('chapter-list');
-  list.replaceChildren();
-  const next = unlockedLevel();
-  const stars = totalStars(save.best);
-  $('map-progress').textContent = formatNumber(next) + ' of ' + formatNumber(levels.length)
-    + ' levels cleared · ' + formatNumber(stars) + ' stars';
-  $('map-route-progress').max = levels.length;
-  $('map-route-progress').value = next;
-  if (!picker.options.length) {
-    const districtsPerGroup = 12;
-    for (let first = 0; first < chapters.length; first += districtsPerGroup) {
-      const end = Math.min(first + districtsPerGroup, chapters.length);
-      const group = element('optgroup', '');
-      group.label = 'Levels ' + formatNumber(chapters[first].start + 1) + '–' + formatNumber(chapters[end - 1].end);
-      for (let index = first; index < end; index++) {
-        const district = chapters[index];
-        const range = formatNumber(district.start + 1) + '–' + formatNumber(district.end);
-        const option = element('option', '', range + ' · ' + district.name);
-        option.value = String(index);
-        group.append(option);
-      }
-      picker.append(group);
-    }
-  }
-  picker.value = String(selectedChapter);
-  $('chapter-prev').disabled = selectedChapter === 0;
-  $('chapter-next').disabled = selectedChapter === chapters.length - 1;
-  const district = chapters[selectedChapter];
-  $('chapter-banner').dataset.theme = district.theme;
-  list.dataset.theme = district.theme;
-  $('chapter-name').textContent = district.name;
-  $('chapter-story').textContent = district.story;
-
-  levels.slice(district.start, district.end).forEach((config, offset) => {
-    const index = district.start + offset;
-    const tile = action('', 'level-tile', () => {
-      mapDialog.close();
-      openLevel(index, save.attempts[index]?.status !== 'active');
-    });
-    tile.disabled = index > next;
-    tile.setAttribute('aria-current', String(index === levelIndex));
-    const marker = element('span', 'map-marker', String(index + 1));
-    const text = element('span', 'map-stop-text');
-    text.append(element('b', '', config.shortName || config.name));
-    if (save.best[index]) {
-      tile.classList.add('cleared');
-      const stars = element('small', 'mini-stars');
-      for (let i = 0; i < 3; i++) stars.append(element('i', i < save.best[index] ? 'earned' : ''));
-      stars.setAttribute('aria-label', save.best[index] + ' of 3 stars');
-      text.append(stars);
-    }
-    tile.append(marker, text);
-    if (tile.disabled) marker.append(icon('lock'));
-    list.append(tile);
-  });
-}
-
-function showMap() {
-  selectedChapter = chapterIndexAt(levelIndex);
-  renderMap();
-  mapDialog.showModal();
 }
 
 const formatNumber = number => number.toLocaleString('en-US');
@@ -1018,7 +945,6 @@ function renderResultActions() {
   progress.textContent = 'Booster progress · ' + save.boosterRewardProgress + ' / ' + boosterRewardTarget;
   $('result-title').textContent = choosing ? 'Booster earned!' : won ? (last ? 'Showcase complete!' : 'Order filled!') : 'Out of moves';
   $('result-main').hidden = choosing;
-  $('result-map').hidden = choosing || Boolean(state.wordSearchBonus);
   $('result-main').textContent = state.wordSearchBonus ? 'Word Search bonus' :
     !won ? 'Try again' : last ? 'Play level again' : 'Next level';
   if (choosing) renderBoosterReward();
@@ -1291,6 +1217,10 @@ $('sound-button').addEventListener('click', () => {
 });
 $('restart-level').addEventListener('click', () => confirmReplay(levelIndex));
 $('play-level-one').addEventListener('click', () => confirmReplay(0));
+$('resume-campaign').addEventListener('click', () => {
+  $('settings-dialog').close();
+  openLevel(unlockedLevel());
+});
 replayDialog.addEventListener('close', () => {
   if (replayDialog.returnValue === 'replay') openLevel(replayIndex, true);
   else showSettings();
@@ -1305,21 +1235,6 @@ for (const [id, key] of [['sound', 'muted'], ['music', 'music'], ['haptics', 'ha
 $('coach-skip').addEventListener('click', () => {
   finishCoach();
   writeSave();
-});
-$('map-button').addEventListener('click', showMap);
-$('chapter-list').addEventListener('change', event => {
-  selectedChapter = Number(event.target.value);
-  renderMap();
-});
-$('chapter-prev').addEventListener('click', () => {
-  selectedChapter--;
-  renderMap();
-  if ($('chapter-prev').disabled) $('chapter-list').focus();
-});
-$('chapter-next').addEventListener('click', () => {
-  selectedChapter++;
-  renderMap();
-  if ($('chapter-next').disabled) $('chapter-list').focus();
 });
 $('star-rewards-button').addEventListener('click', () => {
   $('settings-dialog').close();
@@ -1362,12 +1277,6 @@ $('result-continue').addEventListener('click', () => {
   renderHUD();
   writeSave();
 });
-$('result-map').addEventListener('click', () => {
-  if (boosterRewardDue() || state.wordSearchBonus) return;
-  resultDialog.close();
-  showMap();
-});
-
 window.Bonbon = {
   back() {
     const dialog = document.querySelector('dialog[open]');
