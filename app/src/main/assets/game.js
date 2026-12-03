@@ -20,6 +20,7 @@ const directions = { row: 'across the row', column: 'down the column' };
 const boosterNames = { hammer: 'Hammer', shuffle: 'Shuffle', star: 'Sugar Star', paint: 'Candy Paint' };
 const boosterTypes = Object.keys(boosterNames);
 const boosterNotes = { hammer: 'Tap a tile to smash it.', star: 'Tap a color to preview the clear.', paint: 'Tap a tile to preview its new color.' };
+const maxCascadeWaves = 4;
 const saveKey = 'bonbon-alley-save-v1';
 let save = {
   current: 0, best: {}, attempts: {}, muted: false, streak: 0, supplies: 0,
@@ -485,39 +486,49 @@ function describeOrderHint({ goals, finishes, plan }) {
   return 'Tap the highlighted candy.';
 }
 
-async function resolve(plan, bonus = null) {
+async function clearWave(plan, bonus, wave) {
   const cleared = engine.expand(state.board, plan);
   const special = [...cleared].find(i => !plan.creations.has(i) && state.board[i].special);
   const creation = plan.creations.values().next().value;
   const activation = special === undefined ? '' : {
     row: 'Soda Rocket launch', column: 'Soda Rocket launch', burst: 'Bonbon Bomb blast', rainbow: 'Rainbow rush'
   }[state.board[special].special];
-  const spectacle = cleared.size >= 24 || (Boolean(plan.combo) && cleared.size >= 20);
-  const power = Boolean(plan.combo || plan.effect || activation) || cleared.size >= 10;
+  const spectacle = !wave && (cleared.size >= 24 || (Boolean(plan.combo) && cleared.size >= 20));
+  const power = Boolean(wave || plan.combo || plan.effect || activation) || cleared.size >= 10;
   const collection = planCollections(cleared, plan.creations);
-  const caption = plan.combo || (plan.effect && { hammer: 'Hammer smash', star: 'Sugar Star' }[plan.effect])
+  const caption = wave ? 'Sugar Cascade ×' + wave
+    : plan.combo || (plan.effect && { hammer: 'Hammer smash', star: 'Sugar Star' }[plan.effect])
     || activation || (creation ? specials[creation.special] + ' made!' : '');
-  const points = cleared.size * 60 + plan.creations.size * 120 + (plan.combo ? 160 : 0);
+  const points = cleared.size * (60 + 30 * wave) + plan.creations.size * 120 + (plan.combo ? 160 : 0);
   const sound = plan.combo || plan.effect ? 'combo' : special === undefined ? (creation ? 'made' : '')
     : { row: 'rocket', column: 'rocket', burst: 'bomb', rainbow: 'rainbow' }[state.board[special].special];
-  feedback.clearSound(sound);
-  feedback.haptic(sound || 'match');
-  note();
+  if (wave) {
+    note(caption, true);
+    for (const i of cleared) cells[i].classList.add('cascade-ready');
+    await delay(95);
+    feedback.cascadeSound(wave);
+    feedback.haptic(wave > 1 ? 'combo' : 'match');
+  } else {
+    feedback.clearSound(sound);
+    feedback.haptic(sound || 'match');
+    note();
+  }
   const types = new Set([...cleared].filter(i => !plan.creations.has(i)).map(i => state.board[i].special));
   const rocket = types.has('row') || types.has('column') || Boolean(plan.beams?.length);
   const impacts = feedback.clearEffects(cleared, state.board, cells, {
-    power, spectacle, effect: plan.effect, origin: plan.origin, creations: plan.creations, beams: plan.beams, rocket
+    power, spectacle, effect: plan.effect, origin: plan.origin, creations: plan.creations, beams: plan.beams, rocket, wave
   });
   flyOrder(collection.goals, impacts);
   feedback.dropDebris(collection.debris, cells, impacts, spectacle);
   for (const i of cleared) {
+    cells[i].classList.remove('cascade-ready');
     cells[i].style.setProperty('--hit-delay', (impacts.get(i) || 0) + 'ms');
     cells[i].classList.add('pop');
   }
   await delay(Math.max(0, ...impacts.values()) + 142);
   if (spectacle) feedback.announce(caption || 'Sugar Storm', points);
   else feedback.scoreTick(points, $('score'));
-  if (caption) note(caption, true);
+  if (caption && !wave) note(caption, true);
   for (const i of cleared) {
     const frostIndex = state.frost.indexOf(i);
     if (frostIndex >= 0) {
@@ -534,6 +545,7 @@ async function resolve(plan, bonus = null) {
   }
   state.score += points;
   renderHUD();
+  const before = state.board.slice();
   const drops = engine.refill(state.board, level.colors, boardRandom(state), bonus);
   await renderBoard(drops);
   if (bonus) {
@@ -546,15 +558,33 @@ async function resolve(plan, bonus = null) {
     feedback.chime([587.33, 783.99, 1046.5], .065);
   }
   const complete = Object.values(state.goal).every(n => n === 0);
+  const next = !complete && wave < maxCascadeWaves ? engine.cascadePlan(before, state.board, drops) : null;
+  return { next, complete, spectacle, power, points, tiles: cleared.size };
+}
+
+async function resolve(plan, bonus = null) {
+  let result = await clearWave(plan, bonus, 0);
+  const initial = result;
+  let wave = 0;
+  let cascadePoints = 0;
+  let cascadeTiles = 0;
+  while (result.next) {
+    result = await clearWave(result.next, null, ++wave);
+    cascadePoints += result.points;
+    cascadeTiles += result.tiles;
+  }
+  const celebrateCascade = wave >= 3 || (wave >= 2 && cascadeTiles >= 15);
+  const complete = result.complete;
   if (state.moves === 0 || complete) {
     finishAttempt(complete);
   } else if (!engine.hint(state.board, level.mode)) {
     await reshuffle(false);
   }
   writeSave();
+  if (celebrateCascade) feedback.announce('Sugar Cascade ×' + wave, cascadePoints);
   if (state.status !== 'active') {
     await Promise.all(goalFlights);
-    await delay(spectacle ? 690 : power ? 320 : 180);
+    await delay(celebrateCascade || initial.spectacle ? 690 : wave || initial.power ? 320 : 180);
     endTurn();
     showResult(true);
   } else endTurn();

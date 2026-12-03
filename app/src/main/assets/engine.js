@@ -151,6 +151,27 @@
     }
     return group;
   }
+
+  function cascadePlan(before, board, drops) {
+    const origins = new Map(before.map((piece, index) => [piece, index]));
+    const cells = new Set();
+    for (const index of drops.keys()) {
+      const piece = board[index];
+      const origin = origins.get(piece);
+      if (piece.special || origin === undefined || cells.has(index)) continue;
+      // A group that falls together keeps its old links. Look for a candy that lands among two new neighbors.
+      const joined = [index - size, index - 1, index + 1, index + size].filter(next => {
+        if (!adjacent(index, next)) return false;
+        const neighbor = board[next];
+        const previous = origins.get(neighbor);
+        return previous !== undefined && !neighbor.special && neighbor.color === piece.color && !adjacent(origin, previous);
+      });
+      if (joined.length < 2) continue;
+      for (const member of groupAt(board, index)) cells.add(member);
+    }
+    return cells.size ? { cells, creations: new Map() } : null;
+  }
+
   function popPlan(board, at) {
     const piece = board[at];
     if (!piece) return null;
@@ -397,7 +418,7 @@
     return drops;
   }
 
-  const engine = { size, count, colors, levels, chapters, adjacent, swap, runs, hint, createBoard, shuffledBoard, matchPlan, swapPlan, popPlan, paintColor, expand, refill };
+  const engine = { size, count, colors, levels, chapters, adjacent, swap, runs, hint, createBoard, shuffledBoard, matchPlan, swapPlan, popPlan, paintColor, expand, refill, cascadePlan };
   if (typeof module !== 'undefined' && module.exports) module.exports = engine;
   else root.BonbonEngine = engine;
 })(globalThis);

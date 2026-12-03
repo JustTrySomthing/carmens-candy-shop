@@ -1667,6 +1667,19 @@ dialog {
   outline-color: #fff6d6;
   background-color: #8c629d;
 }
+#board .cell.cascade-ready {
+  outline: 2px solid #ffdca7;
+  outline-offset: -2px;
+  background-color: #80558b;
+}
+#board .cell.cascade-ready::after { content: none; }
+#board .cell.cascade-ready .candy {
+  animation: cascade-catch 95ms ease-out both;
+}
+@keyframes cascade-catch {
+  from { scale: .98; }
+  to { scale: 1.08; filter: brightness(1.2); }
+}
 #board.is-targeting .cell:not(.power-target, .power-preview) .candy { opacity: .43; }
 #board.is-targeting .cell.power-target { outline: 1px dashed #ffdfa68c; outline-offset: -3px; }
 #board.is-targeting .cell.power-preview {

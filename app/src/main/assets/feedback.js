@@ -85,6 +85,10 @@ const feedback = (() => {
     notes.forEach((frequency, i) => tone(frequency, context.currentTime + .006 + i * space, volume, .23 + i * .012, 2.004));
   }
 
+  function cascadeSound(wave) {
+    chime(scales.slice(wave, wave + 3), .064 + wave * .006, .055);
+  }
+
   function clearSound(kind) {
     if (!settings.muted && !document.hidden && context?.state === 'running') {
       const now = context.currentTime + .006;
@@ -442,7 +446,7 @@ const feedback = (() => {
 
   function clearEffects(cleared, pieces, cells, details) {
     if (!motion() || !cleared.size) return new Map();
-    const { power, spectacle, effect, origin, creations, rocket } = details;
+    const { power, spectacle, effect, origin, creations, rocket, wave = 0 } = details;
     const layer = document.getElementById('board-effects');
     layer.querySelector('.mega-banner')?.remove();
     const box = layer.getBoundingClientRect();
@@ -527,6 +531,7 @@ const feedback = (() => {
         : effect === 'paint' ? { tint: '#fbb4df', reach: 1.5, rays: true }
         : prism ? { tint: '#ffe197', reach: 4.45, rays: true, windup: 65 }
         : bombs.length ? { tint: '#ff9cc8', reach: 2.85, rays: true, windup: bombIgnition }
+        : wave ? { tint: ['#cba6ff', '#ffadc9', '#ffd692', '#fff0bc'][wave - 1], reach: 1.45 + wave * .42, rays: wave >= 2 }
         : power && !beams.length ? { tint: '#ffe4b8', reach: 1.65, rays: false } : null;
 
       // Cap the draw work while sampling across the whole board.
@@ -542,7 +547,7 @@ const feedback = (() => {
           paths.push({ cx, cy, x, y, delay, tint: rainbow || spectacle ? spectrum[i % spectrum.length] : '#ffd363',
             bend: i % 2 ? .25 : -.25 });
         }
-        const sparkCount = all.length <= 2 && power ? 13 : power ? 4 : 3;
+        const sparkCount = wave ? 5 : all.length <= 2 && power ? 13 : power ? 4 : 3;
         for (let n = 0; n < sparkCount; n++) {
           const angle = n * (Math.PI * 2 / sparkCount) + index * .89;
           const reach = pitch * (.55 + (n % 4) * .2) * (power ? 1.48 : 1);
@@ -746,5 +751,5 @@ const feedback = (() => {
     syncMusic();
   });
 
-  return { update, motion, unlock, chime, clearSound, haptic, animate, resetEffects, announce, scoreTick, collectGoals, dropDebris, clearEffects, shuffleEffects, celebrate };
+  return { update, motion, unlock, chime, cascadeSound, clearSound, haptic, animate, resetEffects, announce, scoreTick, collectGoals, dropDebris, clearEffects, shuffleEffects, celebrate };
 })();
