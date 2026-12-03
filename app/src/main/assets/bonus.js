@@ -736,7 +736,8 @@ function fireworks(canvasId = 'fireworks',panelId = 'milestone') {
   fireFrame=requestAnimationFrame(draw);
 }
 
-function openMilestone({number,round,quiet = false,history = []}) {
+function openMilestone({number,round,quiet = false,history = [],greeting = 'Amazing job!'}) {
+  byId('milestone-greeting').textContent = greeting;
   wordHistory = history.filter(word=>bankWords.has(word));
   document.documentElement.toggleAttribute('data-quiet-motion',quiet);
   selections = round?.selections ?? [];

@@ -21,6 +21,11 @@ const directions = { row: 'across the row', column: 'down the column' };
 const boosterNames = { hammer: 'Hammer', shuffle: 'Shuffle', star: 'Sugar Star', paint: 'Candy Paint' };
 const boosterTypes = Object.keys(boosterNames);
 const boosterRewardTarget = 8;
+const winMessages = [
+  ['Good job!', 'Nicely done!', 'Well played!', 'Sweet work!', 'You made it!', 'Good going!', 'Order filled!', 'You pulled it off!', 'Nicely finished!'],
+  ['Great job!', 'Lovely work!', 'Great moves!', 'Sweet success!', 'You did it!', 'Nicely played!', 'Brilliant work!', 'That was sweet!', 'Great finish!'],
+  ['Excellent!', 'Amazing job!', 'Spectacular!', 'Outstanding!', 'Fantastic work!', 'A perfect finish!', 'You nailed it!', 'Three cheers!', 'Beautifully played!']
+];
 const bonusInterval = 20;
 const firstStarChestTarget = 18;
 const campaignStarChests = [];
@@ -31,7 +36,7 @@ const saveKey = 'bonbon-alley-save-v1';
 const newSave = () => ({
   current: 0, best: {}, attempts: {}, muted: false, streak: 0, supplies: 0,
   boosterStock: { hammer: 1, shuffle: 1, star: 1, paint: 1 }, boosterRewardProgress: 0, boosterPicks: 0, earlyStarChest: false,
-  collected: {}, milestoneBoosters: {}, wordSearchHistory: [],
+  collected: {}, milestoneBoosters: {}, wordSearchHistory: [], winMessageHistory: {},
   music: true, haptics: true, quietMotion: false, tutorial: {}, bestScores: {}
 });
 let save = newSave();
@@ -69,6 +74,7 @@ let checkpointSaved = false;
 let rejection;
 let progressAction;
 let backupBusy = false;
+let bonusRevealTimer;
 const cells = [];
 const pieceViews = new WeakMap();
 const pendingGoals = new Map();
@@ -719,12 +725,24 @@ function flyOrder(collections, impacts) {
   flight.then(() => goalFlights.delete(flight));
 }
 
+function chooseWinMessage(stars) {
+  const pool = winMessages[stars - 1];
+  const recent = (save.winMessageHistory[stars] ?? []).filter(message => pool.includes(message));
+  const unused = pool.filter(message => !recent.includes(message));
+  // Once the pool has been seen, pick from its least recent messages.
+  const choices = unused.length ? unused : recent.slice(0, 3);
+  const chosen = choices[Math.floor(Math.random() * choices.length)];
+  save.winMessageHistory[stars] = recent.filter(message => message !== chosen).concat(chosen);
+  return chosen;
+}
+
 function finishAttempt(won) {
   const previousStars = save.best[levelIndex] || 0;
   state.status = won ? 'won' : 'lost';
   state.districtMilestone = won && !save.best[levelIndex] && levelIndex + 1 === chapters[chapterIndexAt(levelIndex)].end;
   if (won) {
     state.stars = 1 + Number(state.moves >= 4) + Number(state.moves >= 8);
+    state.winMessage = chooseWinMessage(state.stars);
     feedback.chime([523.25, 659.25, 783.99, 1046.5], .087, .083);
     feedback.haptic('win');
   }
@@ -958,7 +976,8 @@ function renderResultActions() {
   const progress = $('result-reward-progress');
   progress.hidden = !won || choosing;
   progress.textContent = 'Booster progress · ' + save.boosterRewardProgress + ' / ' + boosterRewardTarget;
-  $('result-title').textContent = choosing ? 'Booster earned!' : won ? (last ? 'Showcase complete!' : 'Order filled!') : 'Out of moves';
+  $('result-title').textContent = choosing ? 'Booster earned!' : won
+    ? (last ? 'Showcase complete!' : state.winMessage || 'Order filled!') : 'Out of moves';
   $('result-main').hidden = choosing;
   $('result-main').textContent = state.wordSearchBonus ? 'Word Search bonus' :
     !won ? 'Try again' : last ? 'Play level again' : 'Next level';
@@ -1010,22 +1029,35 @@ function showResult(celebrate = false) {
   const confetti = $('receipt-confetti');
   confetti.replaceChildren();
   if (won && celebrate) {
-    feedback.celebrate(confetti, showCarmen ? 12 : 3 + stars * 5);
+    feedback.celebrate(confetti, stars);
     if (showCarmen) feedback.districtFireworks(confetti);
   }
   const best = $('result-best');
   best.textContent = state.newRecord ? 'New personal best' : 'Personal best · ' + formatNumber(save.bestScores[levelIndex] || 0);
-  $('result-summary').textContent = won ? stars + ' of 3 stars' : 'Try again to fill the rest of your order.';
+  const starsEarned = stars + ' of 3 stars';
+  $('result-summary').textContent = won
+    ? (boosterRewardDue() && state.winMessage ? state.winMessage + ' · ' : '') + starsEarned
+    : 'Try again to fill the rest of your order.';
   if (showCarmen && !last) {
     $('result-summary').textContent += ' · ' + chapters[chapterIndexAt(levelIndex + 1)].name + ' unlocked';
   }
   renderResultActions();
   renderResultDetails(won);
   resultDialog.showModal();
-  if (state.wordSearchBonus && !boosterRewardDue() && (celebrate || state.wordSearchBonus.round)) openWordBonus();
+  if (state.wordSearchBonus && !boosterRewardDue()) {
+    if (state.wordSearchBonus.round || celebrate && !feedback.motion()) openWordBonus();
+    else if (celebrate) {
+      clearTimeout(bonusRevealTimer);
+      const attempt = state;
+      bonusRevealTimer = setTimeout(() => {
+        if (state === attempt && resultDialog.open) openWordBonus();
+      }, 1060);
+    }
+  }
 }
 
 function openWordBonus() {
+  clearTimeout(bonusRevealTimer);
   if (bonusDialog.open || state.status!=='won' || !state.wordSearchBonus) return;
   bonusFrame.src = 'bonus.html';
   bonusDialog.showModal();
@@ -1045,7 +1077,8 @@ bonusDialog.addEventListener('cancel', event => {
 window.CarmenBonus = {
   getRound() {
     const round = state.wordSearchBonus?.round;
-    return {number:levelIndex+1,round:round && JSON.parse(JSON.stringify(round)),quiet:save.quietMotion,history:save.wordSearchHistory};
+    return {number:levelIndex+1,round:round && JSON.parse(JSON.stringify(round)),quiet:save.quietMotion,
+      history:save.wordSearchHistory,greeting:state.winMessage};
   },
   saveRound(round,history) {
     if (!bonusDialog.open || !state.wordSearchBonus) return;

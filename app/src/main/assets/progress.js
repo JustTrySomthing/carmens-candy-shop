@@ -69,6 +69,9 @@ const progressBackup = (() => {
         !number(value.boosterRewardProgress, 7) || !number(value.boosterPicks) || typeof value.earlyStarChest !== 'boolean' ||
         !record(value.best, (key, stars) => levelKey(key) && number(stars, 3)) ||
         !record(value.bestScores, (key, score) => levelKey(key) && number(score)) ||
+        (value.winMessageHistory !== undefined && !record(value.winMessageHistory, (key, messages) =>
+          /^[123]$/.test(key) && Array.isArray(messages) && messages.length <= 9 &&
+            messages.every(message => typeof message === 'string' && message.length <= 24))) ||
         !record(value.attempts, attempt) ||
         !stock(value.boosterStock) || !boosters.every(type => number(value.boosterStock[type])) ||
         !record(value.milestoneBoosters, (key, entries) => index(key, levels.length) && Number(key) > 0 && Number(key) % 20 === 0 && stock(entries)) ||
