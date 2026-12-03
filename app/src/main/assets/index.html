@@ -190,53 +190,64 @@
 
   <dialog id="settings-dialog" aria-labelledby="settings-title">
     <div class="dialog-heading">
-      <div><h2 id="settings-title">Settings</h2><p id="save-status"></p></div>
+      <h2 id="settings-title">Settings</h2>
+      <button type="button" class="secondary-button" id="settings-unmute" aria-label="Unmute all game audio" hidden>Unmute</button>
       <button type="button" class="close-button" aria-label="Close settings" data-close><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
     </div>
-    <section class="settings-group" aria-labelledby="audio-heading">
-      <h3 id="audio-heading">Audio</h3>
-      <div class="setting-list">
-        <label><span><b>Game Audio</b><small>Music and sound effects</small></span><input type="checkbox" role="switch" id="setting-sound"></label>
-        <label id="music-setting-row"><span><b>Music</b><small id="music-setting-note">Play the shop soundtrack</small></span><input type="checkbox" role="switch" id="setting-music"></label>
+    <div class="settings-panels">
+      <div class="settings-preferences">
+        <section class="settings-group" aria-labelledby="audio-heading">
+          <h3 id="audio-heading">Audio</h3>
+          <div class="setting-list">
+            <label><b>Sound Effects</b><input type="checkbox" role="switch" id="setting-sound"></label>
+            <label><b>Music</b><input type="checkbox" role="switch" id="setting-music"></label>
+          </div>
+        </section>
+        <section class="settings-group" aria-labelledby="comfort-heading">
+          <h3 id="comfort-heading">Comfort</h3>
+          <div class="setting-list">
+            <label id="haptics-setting-row"><b>Vibration</b><input type="checkbox" role="switch" id="setting-haptics"></label>
+            <label><b>Reduce Motion</b><input type="checkbox" role="switch" id="setting-motion"></label>
+          </div>
+        </section>
       </div>
-    </section>
-    <section class="settings-group" aria-labelledby="comfort-heading">
-      <h3 id="comfort-heading">Comfort</h3>
-      <div class="setting-list">
-        <label id="haptics-setting-row"><span><b>Vibration</b><small>Feel moves and combos</small></span><input type="checkbox" role="switch" id="setting-haptics"></label>
-        <label><span><b>Reduce Motion</b><small>Reduce board shakes and Word Search effects</small></span><input type="checkbox" role="switch" id="setting-motion"></label>
-      </div>
-    </section>
-    <section class="settings-group" aria-labelledby="play-heading">
-      <h3 id="play-heading">Play and Learn</h3>
-      <div class="replay-actions">
-        <button type="button" class="secondary-button" id="restart-level">Restart Current Level</button>
-        <button type="button" class="secondary-button" id="play-tutorial">Play Tutorial</button>
-        <button type="button" class="secondary-button" id="help-button">How to Play</button>
-      </div>
-    </section>
-    <section class="settings-group" aria-labelledby="progress-heading">
-      <h3 id="progress-heading">Progress</h3>
-      <p>Save a backup file so you can move your game to another device.</p>
-      <div class="replay-actions">
-        <button type="button" class="secondary-button" id="export-progress">Export Progress</button>
-        <button type="button" class="secondary-button" id="restore-progress">Restore Progress</button>
-        <button type="button" class="secondary-button" id="resume-campaign" hidden>Resume Campaign</button>
-      </div>
-      <p id="progress-status" role="status" hidden></p>
-      <button type="button" class="secondary-button reset-entry" id="start-over">Start Over from Level 1</button>
-    </section>
-    <section class="update-settings" id="update-settings" hidden aria-labelledby="update-heading">
-      <h3 id="update-heading">App Updates</h3>
-      <div class="update-actions">
-        <label><input type="checkbox" role="switch" id="auto-update" checked> Automatic Updates</label>
-        <button type="button" class="primary-button" id="check-update">Check for Update</button>
-      </div>
-      <p id="update-status" role="status"></p>
-      <button type="button" class="primary-button" id="install-update" hidden>Download &amp; Install</button>
-      <button type="button" class="secondary-button" id="update-permission" aria-describedby="update-permission-note">Update Install Permission</button>
-      <p id="update-permission-note">Android asks you to allow this app to install updates once.</p>
-    </section>
+      <section class="settings-group" aria-labelledby="play-heading">
+        <h3 id="play-heading">Play and Learn</h3>
+        <div class="settings-actions">
+          <button type="button" class="secondary-button" id="play-tutorial">Play Tutorial</button>
+          <button type="button" class="secondary-button" id="help-button">How to Play</button>
+          <button type="button" class="secondary-button" id="restart-level">Restart Current Level</button>
+          <button type="button" class="secondary-button reset-entry" id="start-over">Start Over from Level 1</button>
+          <button type="button" class="secondary-button" id="resume-campaign" hidden>Resume Campaign</button>
+        </div>
+      </section>
+      <section class="settings-group" aria-labelledby="progress-heading">
+        <h3 id="progress-heading">Backup Game Progress</h3>
+        <div class="settings-actions">
+          <button type="button" class="secondary-button" id="export-progress">Export Progress</button>
+          <button type="button" class="secondary-button" id="restore-progress">Restore Progress</button>
+        </div>
+        <p id="save-status" role="status" hidden>Progress could not be saved on this device.</p>
+        <p id="progress-status" role="status" hidden></p>
+      </section>
+      <section class="settings-group" id="update-settings" hidden aria-labelledby="update-heading">
+        <div class="update-heading-row">
+          <h3 id="update-heading">App Updates</h3>
+          <div class="setting-list">
+            <label><b>Automatic Updates</b><input type="checkbox" role="switch" id="auto-update" checked></label>
+          </div>
+        </div>
+        <div class="settings-actions">
+          <button type="button" class="primary-button" id="check-update">Check for Update</button>
+          <button type="button" class="secondary-button" id="update-permission" aria-label="Update Install Permission" aria-describedby="update-permission-note">
+            <span>Install Permission</span>
+            <small id="update-permission-note">Setup Needed</small>
+          </button>
+          <button type="button" class="primary-button" id="install-update" hidden>Download &amp; Install</button>
+        </div>
+        <p id="update-status" role="status"></p>
+      </section>
+    </div>
   </dialog>
 
   <dialog id="welcome-dialog" aria-labelledby="welcome-title" aria-describedby="welcome-description">

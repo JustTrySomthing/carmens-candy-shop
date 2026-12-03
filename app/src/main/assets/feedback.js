@@ -12,6 +12,7 @@ const feedback = (() => {
   let tune;
   let tunePromise;
   let musicGain;
+  let effectsGain;
   let output;
   const outputVolume = .76;
   let recentPulse = -Infinity;
@@ -55,6 +56,9 @@ const feedback = (() => {
         output = context.createGain();
         output.gain.value = outputVolume;
         output.connect(context.destination);
+        effectsGain = context.createGain();
+        effectsGain.gain.value = settings.soundEffects ? 1 : 0;
+        effectsGain.connect(output);
       }
       if (context.state === 'suspended') context.resume().catch(() => {});
       syncMusic();
@@ -74,7 +78,7 @@ const feedback = (() => {
       envelope.gain.exponentialRampToValueAtTime(volume * weight, at + .009);
       envelope.gain.exponentialRampToValueAtTime(.0001, end);
       wave.connect(envelope);
-      envelope.connect(output);
+      envelope.connect(effectsGain);
       wave.start(at);
       wave.stop(end);
       wave.onended = () => { wave.disconnect(); envelope.disconnect(); };
@@ -82,7 +86,7 @@ const feedback = (() => {
   }
 
   function chime(notes, volume = .067, space = .048) {
-    if (settings.muted || document.hidden || context?.state !== 'running') return;
+    if (settings.muted || !settings.soundEffects || document.hidden || context?.state !== 'running') return;
     notes.forEach((frequency, i) => tone(frequency, context.currentTime + .006 + i * space, volume, .23 + i * .012, 2.004));
   }
 
@@ -91,7 +95,7 @@ const feedback = (() => {
   }
 
   function clearSound(kind) {
-    if (!settings.muted && !document.hidden && context?.state === 'running') {
+    if (!settings.muted && settings.soundEffects && !document.hidden && context?.state === 'running') {
       const now = context.currentTime + .006;
       if (kind === 'rocket') {
         tone(310, now, .045, .18, 2.41, 2.8);
@@ -115,7 +119,10 @@ const feedback = (() => {
 
   function update(options) {
     settings = options;
-    if (output) output.gain.setValueAtTime(options.muted ? 0 : outputVolume, context.currentTime);
+    if (output) {
+      output.gain.setValueAtTime(options.muted ? 0 : outputVolume, context.currentTime);
+      effectsGain.gain.setValueAtTime(options.soundEffects ? 1 : 0, context.currentTime);
+    }
     document.documentElement.toggleAttribute('data-quiet-motion', options.quietMotion);
     syncMusic();
   }

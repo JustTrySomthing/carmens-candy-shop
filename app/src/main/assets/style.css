@@ -734,23 +734,21 @@ dialog p { margin-top: 7px; color: var(--muted); font-size: 14px; line-height: 1
 .setting-list { display: grid; }
 .setting-list label {
   display: flex;
-  min-height: 59px;
+  min-height: 44px;
   align-items: center;
   justify-content: space-between;
-  gap: 18px;
-  padding: 8px 3px;
+  gap: 8px;
+  padding: 5px 0;
   border-top: 1px solid #eddfef;
   cursor: pointer;
 }
-.setting-list label span { display: grid; gap: 3px; }
-.setting-list b { font-size: 15px; }
-.setting-list small { color: var(--muted); font-size: 12px; }
+.setting-list b { font-size: 14px; line-height: 1.18; }
 .setting-list input {
   position: relative;
   appearance: none;
   flex: none;
-  width: 43px;
-  height: 26px;
+  width: 39px;
+  height: 24px;
   margin: 0;
   border: 1px solid #c6a9db;
   border-radius: 20px;
@@ -760,7 +758,7 @@ dialog p { margin-top: 7px; color: var(--muted); font-size: 14px; line-height: 1
 .setting-list input::after {
   position: absolute;
   inset: 3px auto 3px 3px;
-  width: 18px;
+  width: 16px;
   border-radius: 50%;
   background: #fff7ff;
   box-shadow: 0 1px 2px #321c4655;
@@ -768,7 +766,7 @@ dialog p { margin-top: 7px; color: var(--muted); font-size: 14px; line-height: 1
   transition: translate .16s ease;
 }
 .setting-list input:checked { background: #7d4aac; border-color: #73409f; }
-.setting-list input:checked::after { translate: 17px 0; }
+.setting-list input:checked::after { translate: 15px 0; }
 .setting-list input:focus-visible { outline: 2px solid #70329d; outline-offset: 4px; }
 
 #result-dialog { padding: 0 0 14px; background: #fffbf8; }
@@ -1196,19 +1194,12 @@ dialog::backdrop { background: #22152eb3; }
   border-color: #75306a;
   box-shadow: inset 0 1px #f9d0e085, 0 3px #55214b;
 }
-.update-settings { margin-top: 10px; padding: 10px 0 12px; border-top: 1px solid #eddfef; }
-.update-settings h3 { margin: 6px 0 10px; font: 800 18px/1.15 var(--heading); }
-.update-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; justify-content: space-between; }
-.update-actions label { display: flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 700; }
 #check-update {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  width: auto;
-  min-height: 42px;
-  padding: 0 12px;
-  margin: 0 0 3px;
+  padding: 4px 6px;
   font-size: 13px;
   color: #fff6ef;
   border-color: #65346e;
@@ -1227,8 +1218,8 @@ dialog::backdrop { background: #22152eb3; }
   content: '';
 }
 @keyframes update-wheel { to { transform: rotate(360deg); } }
-#auto-update { accent-color: #773c97; width: 18px; height: 18px; }
-#update-status { margin: 9px 0; font-size: 13px; }
+#update-status { margin: 7px 0 0; font-size: 13px; }
+#update-status:empty { display: none; }
 
 /* Play screen. Keep the square board inside the space left by the controls. */
 html { height: 100%; overflow: hidden; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
@@ -1775,23 +1766,20 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
 :is(#help-dialog, #settings-dialog, #replay-dialog) button:focus-visible,
 #settings-dialog input:focus-visible { outline-color: #ffd799; }
 #settings-dialog .setting-list {
-  margin-bottom: 10px;
-  padding: 0 11px;
+  padding: 0 8px;
   border: 1px solid #e6b5d354;
   border-radius: 15px;
   background: #27162b65;
 }
 #settings-dialog .setting-list label { border-color: #f5d8ec26; }
-#settings-dialog .setting-list label:first-child { border-top: 0; }
+#settings-dialog .setting-list label:first-child,
+#haptics-setting-row[hidden] + label { border-top: 0; }
 #settings-dialog .setting-list input { border-color: #d7b0d185; background: #604760; }
 #settings-dialog .setting-list input:checked { border-color: #ffe4b7; background: #dc9d73; }
 #settings-dialog .setting-list input:checked::after { background: #fff5dc; }
-#settings-dialog :is(.update-settings, .replay-settings) { border-color: #ecc3dc45; }
-#settings-dialog :is(.update-settings, .replay-settings) h3 { color: #ffe3bb; }
 :is(#settings-dialog, #replay-dialog) .secondary-button { border-color: #dcaac983; color: #fff1e4; background: #f3c6ea14; }
 :is(#settings-dialog, #replay-dialog) button.secondary-button:hover { background: #f3c6ea2e; }
 #settings-dialog #check-update { border-color: #e7afd074; }
-#settings-dialog input:checked { accent-color: #ffcb91; }
 
 /* A compact illustrated receipt keeps the next action visible on a phone. */
 #result-dialog {
@@ -2016,8 +2004,6 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
 .guide-item img { display: block; width: 40px; height: 40px; object-fit: contain; }
 .guide-item h4 { margin: 0; font: 800 15px/1.15 var(--heading); color: #fff0d5; }
 #help-dialog .guide-item p, #tutorial-dialog .guide-item p { margin: 3px 0 0; }
-#update-permission { min-height: 42px; }
-#update-permission-note { font-size: 13px; }
 #help-dialog .primary-button, #install-update, #replay-confirm {
   color: #552b46;
   border-color: #ffdfb5;
@@ -2066,26 +2052,55 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
 #result-goals strong { font-size: 15px; font-variant-numeric: tabular-nums; }
 #result-dialog #result-supply-balance { margin: 0 0 10px; color: #704166; font-size: 13px; font-weight: 750; }
 
-.settings-group + .settings-group {
-  margin-top: 12px;
-  padding-top: 10px;
+#settings-dialog { padding: clamp(10px, 3vw, 17px); }
+#settings-dialog .dialog-heading { align-items: center; margin-bottom: 6px; }
+#settings-dialog .close-button { min-width: 44px; min-height: 44px; }
+#settings-unmute { width: auto; margin: 0 0 0 auto; padding-inline: 9px; font-size: 13px; }
+.settings-panels, .settings-preferences { display: grid; gap: 8px; }
+.settings-group {
+  min-width: 0;
+  padding-top: 5px;
   border-top: 1px solid #ecc3dc45;
 }
 .settings-group h3 {
-  margin: 0 0 6px;
+  margin: 0 0 4px;
   color: #ffe3bb;
-  font: 800 18px/1.15 var(--heading);
+  font: 800 16px/1.15 var(--heading);
 }
-#settings-dialog .settings-group .setting-list { margin-bottom: 0; }
-#settings-dialog .audio-muted { opacity: .70; }
-#settings-dialog .audio-muted input { cursor: default; }
-#settings-dialog .reset-entry { border-color: #e89aaf76; color: #ffd1db; margin-top: 10px; }
-#settings-dialog #progress-status {
+.settings-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.settings-actions button { min-width: 0; margin: 0; padding: 4px 7px; font-size: 13px; line-height: 1.16; }
+#settings-dialog .reset-entry { border-color: #e89aaf76; color: #ffd1db; }
+#settings-dialog :is(#resume-campaign, #install-update) { grid-column: 1 / -1; }
+.update-heading-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 8px;
+}
+.update-heading-row h3 { margin: 0; }
+#settings-dialog .update-heading-row .setting-list { padding: 0; border: 0; background: none; }
+#update-settings .settings-actions { margin-top: 4px; }
+#update-permission { display: grid; align-content: center; justify-items: center; gap: 2px; }
+#update-permission-note { color: #e0c8dd; font-size: 11px; font-weight: 650; }
+#settings-dialog :is(#progress-status, #save-status) {
+  margin-bottom: 0;
   padding: 7px 9px;
   border: 1px solid #dcb68d55;
   border-radius: 8px;
   background: #29182f83;
   color: #ffe4bd;
+}
+@media (min-width: 305px) {
+  .settings-preferences { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 600px) and (orientation: landscape) {
+  #settings-dialog { width: min(680px, calc(100% - 24px)); padding: 9px 14px; }
+  .settings-panels { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; }
 }
 :is(#progress-dialog, #tutorial-dialog, #welcome-dialog) {
   --muted: #f0dbe9;

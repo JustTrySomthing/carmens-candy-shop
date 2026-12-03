@@ -46,7 +46,7 @@ const newSave = () => ({
   current: 0, best: {}, attempts: {}, muted: false, streak: 0, supplies: 0,
   boosterStock: { hammer: 1, shuffle: 1, star: 1, paint: 1 }, boosterRewardProgress: 0, boosterPicks: 0, earlyStarChest: false,
   collected: {}, milestoneBoosters: {}, wordSearchHistory: [], winMessageHistory: {},
-  music: true, haptics: true, quietMotion: false, tutorial: { welcomePending: true }, bestScores: {}
+  soundEffects: true, music: true, haptics: true, quietMotion: false, tutorial: { welcomePending: true }, bestScores: {}
 });
 let save = newSave();
 try {
@@ -426,11 +426,10 @@ function showSettings() {
   $('setting-haptics').checked = save.haptics;
   $('setting-motion').checked = save.quietMotion;
   $('haptics-setting-row').hidden = !window.CarmenTouch;
-  $('save-status').textContent = checkpointSaved
-    ? 'Progress saves automatically on this device.'
-    : 'Progress could not be saved on this device.';
+  $('save-status').hidden = checkpointSaved;
   $('export-progress').hidden = !window.CarmenBackup;
   $('restore-progress').hidden = !window.CarmenBackup;
+  $('progress-heading').closest('section').hidden = !window.CarmenBackup && checkpointSaved;
   const latest = unlockedLevel();
   const resume = $('resume-campaign');
   resume.hidden = levelIndex >= latest;
@@ -472,7 +471,7 @@ function replaceProgress(progress) {
   for (const key of Object.keys(next)) {
     if (progress[key] !== undefined) next[key] = progress[key];
   }
-  for (const key of ['muted', 'music', 'haptics', 'quietMotion']) next[key] = save[key];
+  for (const key of ['muted', 'soundEffects', 'music', 'haptics', 'quietMotion']) next[key] = save[key];
   if (!storeSave(next)) {
     progressStatus('Progress couldn’t be saved. Your current game is still here.');
     showSettings();
@@ -498,13 +497,9 @@ function renderSoundControls() {
   button.setAttribute('aria-pressed', String(save.muted));
   button.title = save.muted ? 'Unmute game audio' : 'Mute game audio';
   button.querySelector('use').setAttribute('href', save.muted ? '#i-mute' : '#i-sound');
-  $('setting-sound').checked = !save.muted;
-  const music = $('setting-music');
-  music.checked = save.music;
-  music.disabled = save.muted;
-  $('music-setting-row').classList.toggle('audio-muted', save.muted);
-  $('music-setting-note').textContent = save.muted
-    ? 'Available when game audio is on' : 'Play the shop soundtrack';
+  $('setting-sound').checked = save.soundEffects;
+  $('setting-music').checked = save.music;
+  $('settings-unmute').hidden = !save.muted;
 }
 
 function applyOptions() {
@@ -1306,6 +1301,11 @@ $('sound-button').addEventListener('click', () => {
   save.muted = !save.muted;
   applyOptions();
 });
+$('settings-unmute').addEventListener('click', () => {
+  save.muted = false;
+  applyOptions();
+  $('setting-sound').focus();
+});
 $('restart-level').addEventListener('click', confirmReplay);
 $('resume-campaign').addEventListener('click', () => {
   settingsDialog.close();
@@ -1370,9 +1370,9 @@ window.carmenBackupFinished = function (status, data) {
     'Resume ' + name + ' from this backup. This replaces the progress currently saved on this device.',
     'Restore ' + name);
 };
-for (const [id, key] of [['sound', 'muted'], ['music', 'music'], ['haptics', 'haptics'], ['motion', 'quietMotion']]) {
+for (const [id, key] of [['sound', 'soundEffects'], ['music', 'music'], ['haptics', 'haptics'], ['motion', 'quietMotion']]) {
   $('setting-' + id).addEventListener('change', event => {
-    save[key] = id === 'sound' ? !event.target.checked : event.target.checked;
+    save[key] = event.target.checked;
     applyOptions();
     if (id === 'haptics') feedback.haptic('tap');
   });
@@ -1466,9 +1466,7 @@ if (window.CarmenUpdates) {
     $('auto-update').checked = automatic;
     readyToInstall = ready;
     install.hidden = !available;
-    permissionNote.textContent = canInstall
-      ? 'Update installs are allowed. Android asks you to confirm each update.'
-      : 'Allow update installs once in Android Settings. Android remembers your choice.';
+    permissionNote.textContent = canInstall ? 'Allowed' : 'Setup Needed';
     renderUpdatePhase(phase, message);
     $('update-dot').hidden = !available;
     $('settings-button').setAttribute('aria-label', available ? 'Settings, update available' : 'Settings');
