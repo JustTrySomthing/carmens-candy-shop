@@ -299,10 +299,11 @@ h1, h2, p { margin: 0; }
 }
 .target .candy { flex: none; width: 18px; height: 18px; box-shadow: inset 0 1px 1px #ffffff70, inset 0 -1px 1px #45213440, 0 1px 2px #562b5750; }
 .target .candy.violet { width: 14px; height: 14px; margin: 2px; }
-.cell.pop .candy { animation: pop .13s var(--hit-delay, 0ms) cubic-bezier(.29,.44,.48,1) forwards; }
+.cell.pop .candy { animation: pop .14s var(--hit-delay, 0ms) ease-out forwards; }
 @keyframes pop {
-  32% { opacity: 1; transform: rotate(var(--tilt, 0deg)) scale(1.14); filter: brightness(1.37); }
-  100% { opacity: 0; transform: rotate(var(--tilt, 0deg)) scale(.2); }
+  0% { opacity: 1; transform: rotate(var(--tilt, 0deg)) scale(.96); }
+  29% { opacity: 1; transform: rotate(var(--tilt, 0deg)) scale(1.15); filter: brightness(1.27); }
+  100% { opacity: 0; transform: rotate(var(--tilt, 0deg)) scale(.64); }
 }
 
 .boosters { grid-area: boosters; padding: 14px 17px 15px; }
@@ -1639,30 +1640,24 @@ dialog {
 .order-flight {
   position: absolute;
   display: grid;
-  width: 27px;
-  height: 27px;
+  width: var(--flight-size);
+  height: var(--flight-size);
   place-items: center;
-  filter: drop-shadow(0 2px 2px #4d206c) drop-shadow(0 0 6px #fff0a6);
-}
-.order-flight::before {
-  position: absolute;
-  z-index: -1;
-  top: 50%;
-  left: calc(50% - 3px);
-  width: 6px;
-  height: 28px;
-  transform: rotate(var(--flight-angle));
-  transform-origin: 50% 0;
-  border-radius: 50%;
-  background: linear-gradient(#fff3bdc9, transparent);
-  content: '';
+  opacity: 0;
+  filter: drop-shadow(0 2px 2px #4d206c) drop-shadow(0 0 4px #fff0a6cb);
 }
 .candy-fragment {
   position: absolute;
   opacity: 0;
-  aspect-ratio: .75;
-  clip-path: polygon(16% 16%, 79% 0, 100% 37%, 59% 100%, 0 70%);
-  background: linear-gradient(150deg, #fff2c6, var(--shard) 39%, var(--shard) 68%, #5a345d);
+  aspect-ratio: .94;
+  clip-path: polygon(9% 23%, 60% 0, 96% 18%, 100% 70%, 69% 100%, 12% 81%, 0 49%);
+  background: linear-gradient(135deg, #fff6dd 4%, transparent 37%),
+    conic-gradient(from 32deg at 41% 38%, #51234e, transparent 23%, #572243aa 49%, transparent 73%, #fff2b87a 88%, #51234e),
+    var(--shard);
+}
+.candy-fragment.sliver {
+  aspect-ratio: .66;
+  clip-path: polygon(18% 0, 74% 12%, 100% 39%, 61% 100%, 0 64%);
 }
 .score-tick {
   position: absolute;
@@ -1682,7 +1677,7 @@ dialog {
   box-shadow: none;
 }
 .order-flight .candy::before, .order-flight .candy::after { content: none; }
-.order-flight .frost-glyph { color: #ccf8ff; font-size: 24px; }
+.order-flight .frost-glyph { color: #ccf8ff; font-size: calc(var(--flight-size) * .82); }
 
 /* Eight stops form a continuous route through each illustrated district. */
 #level-list {

@@ -479,6 +479,13 @@ const feedback = (() => {
     const bombs = fired.filter(index => pieces[index].special === 'burst').map(position);
     const rainbow = fired.some(index => pieces[index].special === 'rainbow');
     const prism = rainbow || effect === 'star';
+    for (const index of fired) {
+      const special = pieces[index].special;
+      if (special !== 'burst' && special !== 'rainbow') continue;
+      animate(cells[index].firstElementChild, [
+        { scale: .96 }, { scale: 1.14, offset: .64 }, { scale: 1.07 }
+      ], special === 'burst' ? 160 : 270, 'ease-out');
+    }
     const impact = new Map();
     for (const index of all) {
       const point = position(index);
@@ -491,7 +498,7 @@ const feedback = (() => {
       const timing = effect === 'hammer' ? 212 : effect === 'paint' ? 224
         : Math.min(beamTime, bombTime, prism ? prismTime : Infinity, spectacle ? burstTime : Infinity);
       impact.set(index, Math.round(Number.isFinite(timing)
-        ? timing : (power ? 115 : 0) + Math.min(78, distance * 25)));
+        ? timing : Math.min(46, distance * 14)));
     }
 
     if (brush) {
@@ -545,6 +552,22 @@ const feedback = (() => {
     return impact;
   }
 
+  function flightFrames(dx, dy, size, direction) {
+    const sweep = direction * Math.min(85, Math.max(size * 1.25, Math.abs(dx) * .37));
+    const dip = Math.min(68, size * 1.4);
+    return Array.from({ length: 17 }, (_, index) => {
+      const t = index / 16;
+      const u = 1 - t;
+      const x = 3 * u * u * t * sweep + 3 * u * t * t * (dx + sweep * .82) + t ** 3 * dx;
+      const y = 3 * u * u * t * dip + 3 * u * t * t * dy * .35 + t ** 3 * dy;
+      const landing = Math.max(0, (t - .77) / .23);
+      return {
+        transform: `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%) rotate(${direction * 20 * Math.sin(Math.PI * t)}deg) scale(${1 + .08 * Math.sin(Math.PI * t) - .48 * landing ** 2})`,
+        opacity: Math.min(1, t * 14) * (1 - .2 * landing ** 3)
+      };
+    });
+  }
+
   function collectGoals(collections, cells, targets, hits, onArrival) {
     const layer = document.getElementById('order-effects');
     const flights = [];
@@ -573,20 +596,20 @@ const feedback = (() => {
         token.append(icon.cloneNode(true));
         token.style.left = x + 'px';
         token.style.top = y + 'px';
-        token.style.setProperty('--flight-angle', (Math.atan2(dy, dx) + Math.PI / 2) + 'rad');
-        flights.push({ target, goal, count: end - start, token, dx, dy, wait: (hits.get(index) || 0) + 62 + step * 27 });
+        const size = Math.max(28, Math.min(58, from.width * .93));
+        const direction = x < innerWidth * .26 ? 1 : x > innerWidth * .74 ? -1 : (step % 2 ? -1 : 1);
+        token.style.setProperty('--flight-size', size + 'px');
+        const frames = flightFrames(dx, dy, size, direction);
+        const duration = 415 + Math.min(125, Math.hypot(dx, dy) * .22);
+        flights.push({ target, goal, count: end - start, token, frames, duration, wait: (hits.get(index) || 0) + 33 + step * 24 });
       }
     }
     layer.append(...flights.map(({ token }) => token));
-    return Promise.all(flights.map(({ target, goal, count, token, dx, dy, wait }) => animate(token, [
-      { translate: '-50% -50%', scale: .62, opacity: 0, offset: 0 },
-      { translate: 'calc(-50% + ' + (dx * .23 + 15) + 'px) calc(-50% + ' + (dy * .19 + 14) + 'px)', scale: 1.1, opacity: 1, offset: .24 },
-      { translate: 'calc(-50% + ' + (dx * .73 + 14) + 'px) calc(-50% + ' + (dy * .73 - 9) + 'px)', scale: .82, opacity: .96, offset: .68 },
-      { translate: 'calc(-50% + ' + dx + 'px) calc(-50% + ' + dy + 'px)', scale: .14, opacity: .12, offset: 1 }
-    ], 385, 'cubic-bezier(.42,.12,.66,.98)', wait).then(() => {
-      token.remove();
-      onArrival(target, goal, count);
-    })));
+    return Promise.all(flights.map(({ target, goal, count, token, frames, duration, wait }) =>
+      animate(token, frames, duration, 'cubic-bezier(.32,.1,.46,1)', wait).then(() => {
+        token.remove();
+        onArrival(target, goal, count);
+      })));
   }
 
   function dropDebris(debris, cells, hits, spectacle) {
@@ -605,22 +628,32 @@ const feedback = (() => {
         chip.style.left = x + 'px';
         chip.style.top = y + 'px';
         chip.style.setProperty('--shard', palette[color] || '#ffecc0');
-        chip.style.width = Math.max(4, from.width * (.13 + (i % 3) * .035)) + 'px';
-        const dx = side * from.width * (.55 + i % 4 * .21);
+        chip.style.width = Math.max(8, from.width * (side === 1 ? .37 : .27)) + 'px';
+        chip.classList.toggle('sliver', side < 0);
+        const spread = from.width * (.78 + i % 4 * .23);
+        const dx = Math.max(14 - x, Math.min(innerWidth - 14 - x, side * spread));
         const dy = Math.max(35, innerHeight - y + 25);
-        fragments.push({ chip, dx, dy, wait: (hits.get(index) || 0) + 28, spin: side * (190 + i * 23) });
+        const lift = Math.min(175, from.width * (side === 1 ? 2.3 : 3.1));
+        const spin = side * (265 + i % 6 * 38);
+        const duration = 535 + Math.min(270, dy * .43) + (side === 1 ? 0 : 66);
+        const frames = Array.from({ length: 13 }, (_, step) => {
+          const t = step / 12;
+          const drift = dx * (1 - (1 - t) ** 2) + Math.sin(t * Math.PI * 2) * dx * .24;
+          const fall = (dy + lift) * t ** 2 - lift * t;
+          return {
+            transform: `translate3d(${drift}px, ${fall}px, 0) translate(-50%, -50%) rotate(${spin * t}deg) scale(${.94 + Math.sin(t * Math.PI * 3) * .14})`,
+            opacity: Math.min(1, t * 14) * (1 - .52 * t ** 3)
+          };
+        });
+        fragments.push({ chip, frames, duration, wait: (hits.get(index) || 0) + 22 });
       }
     }
     // Don't accumulate presentation particles during fast clears.
     const present = [...layer.querySelectorAll('.candy-fragment')];
     for (const old of present.slice(0, Math.max(0, present.length + fragments.length - 44))) old.remove();
     layer.append(...fragments.map(({ chip }) => chip));
-    for (const { chip, dx, dy, wait, spin } of fragments) {
-      animate(chip, [
-        { transform: 'translate(-50%, -50%) rotate(0deg) scale(.6)', opacity: 0 },
-        { transform: 'translate(' + dx + 'px,-21px) rotate(' + spin * .43 + 'deg) scale(1.1)', opacity: .98, offset: .27, easing: 'ease-in' },
-        { transform: 'translate(' + dx * 1.75 + 'px,' + dy + 'px) rotate(' + spin + 'deg) scale(.55)', opacity: .12 }
-      ], 510 + Math.min(300, dy * .6), 'linear', wait).then(() => chip.remove());
+    for (const { chip, frames, duration, wait } of fragments) {
+      animate(chip, frames, duration, 'linear', wait).then(() => chip.remove());
     }
   }
 
