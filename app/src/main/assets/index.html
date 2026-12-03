@@ -14,6 +14,7 @@
   <script defer src="engine.js"></script>
   <script defer src="feedback.js"></script>
   <script defer src="progress.js"></script>
+  <script defer src="carmen-hearts.js"></script>
   <script defer src="carmen-motion.js"></script>
   <script defer src="game.js"></script>
   <script defer src="tutorial.js"></script>
@@ -65,6 +66,7 @@
   <main class="layout">
     <div class="play-hud card">
       <section class="stage" id="stage" data-theme="market" aria-labelledby="level-number">
+        <canvas class="carmen-heart-field" aria-hidden="true" hidden></canvas>
         <div class="stage-nav">
           <button class="nav-button settings-nav" id="settings-button" type="button" aria-label="Settings" title="Settings">
             <svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg><i id="update-dot" class="reward-dot" hidden></i>
@@ -74,10 +76,11 @@
           </button>
         </div>
         <div class="stage-copy">
-          <span class="stage-carmen" id="stage-carmen" aria-hidden="true">
-            <img class="carmen-base" src="carmen-stage.webp" alt="" width="192" height="192">
-            <img class="carmen-cheer" src="carmen-cheer.webp" alt="" width="192" height="192">
-          </span>
+          <button class="stage-carmen" id="stage-carmen" type="button" aria-label="Carmen">
+            <img class="carmen-base" src="carmen-stage.webp" alt="" width="192" height="192" draggable="false">
+            <img class="carmen-cheer" src="carmen-cheer.webp" alt="" width="192" height="192" draggable="false">
+            <span class="carmen-heart-shine" aria-hidden="true"></span>
+          </button>
         </div>
         <div class="stage-counter">
           <h1 id="level-number" class="level-number">Level <span id="level-value">1</span></h1>

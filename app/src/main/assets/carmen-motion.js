@@ -214,12 +214,14 @@ function createCarmenMotion(stage, canIdle) {
   }
 
   function reset() {
+    hearts.cancel();
     stop();
     activity();
   }
 
   function celebrate(bigMove) {
     if (!headerVisible()) return;
+    hearts.cancel();
     const now = performance.now();
     if (bigMove && feedback.motion() && spritesReady.fist && now - lastFistAt >= 8000) {
       lastFistAt = now;
@@ -232,6 +234,7 @@ function createCarmenMotion(stage, canIdle) {
     }
   }
 
+  const hearts = createCarmenHearts(stage, () => headerVisible() && canIdle());
   for (const event of ['pointerdown', 'pointerup', 'pointercancel', 'keydown']) {
     document.addEventListener(event, activity);
   }
