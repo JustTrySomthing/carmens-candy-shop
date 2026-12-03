@@ -12,7 +12,9 @@
   <script defer src="campaign.js"></script>
   <script defer src="engine.js"></script>
   <script defer src="feedback.js"></script>
+  <script defer src="progress.js"></script>
   <script defer src="game.js"></script>
+  <script defer src="tutorial.js"></script>
 </head>
 <body>
   <div class="splash" id="splash" role="status" aria-label="Opening Carmen’s Candy Shop">
@@ -171,15 +173,39 @@
       <div><h2 id="settings-title">Settings</h2><p id="save-status"></p></div>
       <button type="button" class="close-button" aria-label="Close settings" data-close><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
     </div>
-    <div class="setting-list">
-      <label><span><b>Sound</b><small>Game sounds and music</small></span><input type="checkbox" role="switch" id="setting-sound"></label>
-      <label><span><b>Music</b><small>Play the shop soundtrack</small></span><input type="checkbox" role="switch" id="setting-music"></label>
-      <label id="haptics-setting-row"><span><b>Touch feedback</b><small>Feel moves and combos</small></span><input type="checkbox" role="switch" id="setting-haptics"></label>
-      <label><span><b>Reduce motion</b><small>Keep the board steady during play</small></span><input type="checkbox" role="switch" id="setting-motion"></label>
-    </div>
-    <div class="replay-actions">
-      <button type="button" class="secondary-button" id="help-button">How to play</button>
-    </div>
+    <section class="settings-group" aria-labelledby="audio-heading">
+      <h3 id="audio-heading">Audio</h3>
+      <div class="setting-list">
+        <label><span><b>Game audio</b><small>Music and sound effects</small></span><input type="checkbox" role="switch" id="setting-sound"></label>
+        <label id="music-setting-row"><span><b>Music</b><small id="music-setting-note">Play the shop soundtrack</small></span><input type="checkbox" role="switch" id="setting-music"></label>
+      </div>
+    </section>
+    <section class="settings-group" aria-labelledby="comfort-heading">
+      <h3 id="comfort-heading">Comfort</h3>
+      <div class="setting-list">
+        <label id="haptics-setting-row"><span><b>Vibration</b><small>Feel moves and combos</small></span><input type="checkbox" role="switch" id="setting-haptics"></label>
+        <label><span><b>Reduce motion</b><small>Reduce board shakes and Word Search effects</small></span><input type="checkbox" role="switch" id="setting-motion"></label>
+      </div>
+    </section>
+    <section class="settings-group" aria-labelledby="play-heading">
+      <h3 id="play-heading">Play and learn</h3>
+      <div class="replay-actions">
+        <button type="button" class="secondary-button" id="restart-level">Restart current level</button>
+        <button type="button" class="secondary-button" id="play-tutorial">Play tutorial</button>
+        <button type="button" class="secondary-button" id="help-button">How to play</button>
+      </div>
+    </section>
+    <section class="settings-group" aria-labelledby="progress-heading">
+      <h3 id="progress-heading">Progress</h3>
+      <p>Save a backup file so you can move your game to another device.</p>
+      <div class="replay-actions">
+        <button type="button" class="secondary-button" id="export-progress">Export progress</button>
+        <button type="button" class="secondary-button" id="restore-progress">Restore progress</button>
+        <button type="button" class="secondary-button" id="resume-campaign" hidden>Resume campaign</button>
+      </div>
+      <p id="progress-status" role="status" hidden></p>
+      <button type="button" class="secondary-button reset-entry" id="start-over">Start over from Level 1</button>
+    </section>
     <section class="update-settings" id="update-settings" hidden aria-labelledby="update-heading">
       <h3 id="update-heading">App updates</h3>
       <div class="update-actions">
@@ -188,14 +214,6 @@
       </div>
       <p id="update-status" role="status"></p>
       <button type="button" class="primary-button" id="install-update" hidden>Download &amp; install</button>
-    </section>
-    <section class="replay-settings" aria-labelledby="replay-heading">
-      <h3 id="replay-heading">Replay</h3>
-      <div class="replay-actions">
-        <button type="button" class="secondary-button" id="restart-level">Restart this level</button>
-        <button type="button" class="secondary-button" id="play-level-one">Start at Level 1</button>
-        <button type="button" class="secondary-button" id="resume-campaign" hidden>Resume campaign</button>
-      </div>
     </section>
   </dialog>
 
@@ -206,6 +224,34 @@
     <form method="dialog" class="replay-actions">
       <button type="submit" class="secondary-button" value="cancel" autofocus>Cancel</button>
       <button type="submit" class="primary-button" id="replay-confirm" value="replay">Restart level</button>
+    </form>
+  </dialog>
+
+  <dialog id="tutorial-dialog" aria-labelledby="tutorial-title">
+    <div class="dialog-heading">
+      <div><h2 id="tutorial-title">Practice with Carmen</h2><p>Your game stays saved while you practice.</p></div>
+      <button type="button" class="close-button" aria-label="Leave tutorial" data-close><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
+    </div>
+    <section class="tutorial-lesson" aria-labelledby="tutorial-lesson-title">
+      <span id="tutorial-progress"></span>
+      <h3 id="tutorial-lesson-title"></h3>
+      <p id="tutorial-instruction"></p>
+    </section>
+    <div id="tutorial-board" role="group" aria-label="Practice candy board"></div>
+    <p id="tutorial-feedback" role="status"></p>
+    <div class="replay-actions">
+      <button type="button" class="secondary-button" id="tutorial-exit" data-close>Back to game</button>
+      <button type="button" class="primary-button warm-button" id="tutorial-next" hidden>Next lesson</button>
+    </div>
+  </dialog>
+
+  <dialog id="progress-dialog" aria-labelledby="progress-dialog-title" aria-describedby="progress-description">
+    <div class="dialog-heading">
+      <div><h2 id="progress-dialog-title"></h2><p id="progress-description"></p></div>
+    </div>
+    <form method="dialog" class="replay-actions">
+      <button type="submit" class="secondary-button" value="cancel" autofocus>Cancel</button>
+      <button type="submit" id="progress-confirm" class="primary-button warm-button" value="confirm"></button>
     </form>
   </dialog>
 

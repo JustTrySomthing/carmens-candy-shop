@@ -34,6 +34,7 @@ public final class MainActivity extends Activity {
     private static final int ALLOW_INSTALL = 108;
     private WebView game;
     private AppUpdates updates;
+    private ProgressFiles progressFiles;
     private boolean active;
     private enum UpdatePhase { IDLE, CHECKING, DOWNLOADING, VERIFYING }
     private UpdatePhase updatePhase = UpdatePhase.IDLE;
@@ -78,6 +79,8 @@ public final class MainActivity extends Activity {
         game.getSettings().setBlockNetworkLoads(true);
         game.addJavascriptInterface(new TouchFeedback(), "CarmenTouch");
         game.addJavascriptInterface(new UpdateControls(), "CarmenUpdates");
+        progressFiles = new ProgressFiles(this, game);
+        game.addJavascriptInterface(progressFiles, "CarmenBackup");
         game.setWebViewClient(new AssetClient());
         frame.addView(game, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
@@ -117,6 +120,7 @@ public final class MainActivity extends Activity {
         if (game.getParent() instanceof FrameLayout) ((FrameLayout) game.getParent()).removeView(game);
         game.removeJavascriptInterface("CarmenTouch");
         game.removeJavascriptInterface("CarmenUpdates");
+        game.removeJavascriptInterface("CarmenBackup");
         game.destroy();
         super.onDestroy();
     }
@@ -214,6 +218,7 @@ public final class MainActivity extends Activity {
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == ALLOW_INSTALL && getPackageManager().canRequestPackageInstalls()) launchInstaller();
+        else progressFiles.onResult(requestCode, resultCode, data);
     }
 
     private final class UpdateControls {
@@ -284,6 +289,8 @@ public final class MainActivity extends Activity {
                 case "/campaign.js":
                 case "/engine.js":
                 case "/feedback.js":
+                case "/progress.js":
+                case "/tutorial.js":
                 case "/bonus.js":
                 case "/game.js": mime = "text/javascript"; charset = "UTF-8"; break;
                 case "/bricolage.woff2":

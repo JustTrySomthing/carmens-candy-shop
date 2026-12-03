@@ -9,6 +9,8 @@ const bonusDialog = $('bonus-dialog');
 const bonusFrame = $('bonus-frame');
 const helpDialog = $('help-dialog');
 const replayDialog = $('replay-dialog');
+const progressDialog = $('progress-dialog');
+const settingsDialog = $('settings-dialog');
 const moveText = $('moves');
 const labels = {
   berry: 'Berry candy', lemon: 'Lemon candy', mint: 'Mint candy',
@@ -26,12 +28,13 @@ for (let stars = 125; stars <= levels.length * 3; stars += 55) campaignStarChest
 const totalStars = best => Object.values(best).reduce((total, stars) => total + stars, 0);
 const boosterNotes = { hammer: 'Tap a tile to smash it.', star: 'Tap a color to preview the clear.', paint: 'Tap a tile to preview its new color.' };
 const saveKey = 'bonbon-alley-save-v1';
-let save = {
+const newSave = () => ({
   current: 0, best: {}, attempts: {}, muted: false, streak: 0, supplies: 0,
   boosterStock: { hammer: 1, shuffle: 1, star: 1, paint: 1 }, boosterRewardProgress: 0, boosterPicks: 0, earlyStarChest: false,
   collected: {}, milestoneBoosters: {}, wordSearchHistory: [],
   music: true, haptics: true, quietMotion: false, tutorial: {}, bestScores: {}
-};
+});
+let save = newSave();
 try {
   const saved = JSON.parse(localStorage.getItem(saveKey));
   if (saved && Number.isInteger(saved.current) && levels[saved.current] && saved.best && saved.attempts) {
@@ -64,7 +67,8 @@ let keyboardCell = 0;
 let coached = [];
 let checkpointSaved = false;
 let rejection;
-let replayIndex;
+let progressAction;
+let backupBusy = false;
 const cells = [];
 const pieceViews = new WeakMap();
 const pendingGoals = new Map();
@@ -77,13 +81,17 @@ function candy(piece) {
   return node;
 }
 
-function writeSave() {
+function storeSave(value) {
   try {
-    localStorage.setItem(saveKey, JSON.stringify(save));
-    checkpointSaved = true;
+    localStorage.setItem(saveKey, JSON.stringify(value));
+    return true;
   } catch {
-    checkpointSaved = false;
+    return false;
   }
+}
+
+function writeSave() {
+  checkpointSaved = storeSave(save);
 }
 
 function frostHint() {
@@ -394,33 +402,74 @@ function finishCoach() {
 
 function showSettings() {
   renderSoundControls();
-  $('setting-music').checked = save.music;
   $('setting-haptics').checked = save.haptics;
   $('setting-motion').checked = save.quietMotion;
   $('haptics-setting-row').hidden = !window.CarmenTouch;
   $('save-status').textContent = checkpointSaved
     ? 'Progress saves automatically on this device.'
     : 'Progress could not be saved on this device.';
-  $('play-level-one').hidden = levelIndex === 0;
+  $('export-progress').hidden = !window.CarmenBackup;
+  $('restore-progress').hidden = !window.CarmenBackup;
   const latest = unlockedLevel();
   const resume = $('resume-campaign');
   resume.hidden = levelIndex >= latest;
   resume.textContent = 'Resume Level ' + formatNumber(latest + 1);
-  $('settings-dialog').showModal();
+  if (!settingsDialog.open) settingsDialog.showModal();
   window.CarmenUpdates?.refresh();
 }
 
-function confirmReplay(index) {
-  replayIndex = index;
-  const startingOver = index === 0 && levelIndex !== 0;
-  const name = 'Level ' + formatNumber(index + 1);
-  $('replay-title').textContent = startingOver ? 'Start at Level 1?' : 'Restart ' + name + '?';
-  $('replay-confirm').textContent = (startingOver ? 'Play ' : 'Restart ') + name;
-  const board = startingOver ? 'Level 1 starts with a fresh board.' : 'This level starts with a fresh board and its original moves.';
-  $('replay-description').textContent = board + ' Your stars, unlocks, and other saved levels stay.';
+function confirmReplay() {
+  const name = 'Level ' + formatNumber(levelIndex + 1);
+  $('replay-title').textContent = 'Restart ' + name + '?';
+  $('replay-confirm').textContent = 'Restart ' + name;
+  $('replay-description').textContent =
+    'Start this level with a fresh board and its original moves. Your stars, boosters, and other saved levels stay.';
   replayDialog.returnValue = '';
-  $('settings-dialog').close();
+  settingsDialog.close();
   replayDialog.showModal();
+}
+
+function confirmProgress(action, title, message, label, destructive = false) {
+  progressAction = action;
+  $('progress-dialog-title').textContent = title;
+  $('progress-description').textContent = message;
+  $('progress-confirm').textContent = label;
+  progressDialog.classList.toggle('destructive', destructive);
+  progressDialog.returnValue = '';
+  settingsDialog.close();
+  progressDialog.showModal();
+}
+
+function progressStatus(message) {
+  const status = $('progress-status');
+  status.textContent = message;
+  status.hidden = !message;
+}
+
+function replaceProgress(progress) {
+  const next = newSave();
+  for (const key of Object.keys(next)) {
+    if (progress[key] !== undefined) next[key] = progress[key];
+  }
+  for (const key of ['muted', 'music', 'haptics', 'quietMotion']) next[key] = save[key];
+  if (!storeSave(next)) {
+    progressStatus('Progress couldn’t be saved. Your current game is still here.');
+    showSettings();
+    return;
+  }
+  save = next;
+  touch = null;
+  pendingTap = null;
+  checkpointSaved = true;
+  renderSoundControls();
+  feedback.update(save);
+  progressStatus('');
+  openLevel(save.current);
+}
+
+function setBackupBusy(busy) {
+  backupBusy = busy;
+  for (const id of ['export-progress', 'restore-progress', 'start-over']) $(id).disabled = busy;
 }
 
 function renderSoundControls() {
@@ -429,6 +478,12 @@ function renderSoundControls() {
   button.title = save.muted ? 'Unmute game audio' : 'Mute game audio';
   button.querySelector('use').setAttribute('href', save.muted ? '#i-mute' : '#i-sound');
   $('setting-sound').checked = !save.muted;
+  const music = $('setting-music');
+  music.checked = save.music;
+  music.disabled = save.muted;
+  $('music-setting-row').classList.toggle('audio-muted', save.muted);
+  $('music-setting-note').textContent = save.muted
+    ? 'Available when game audio is on' : 'Play the shop soundtrack';
 }
 
 function applyOptions() {
@@ -1195,16 +1250,68 @@ $('sound-button').addEventListener('click', () => {
   save.muted = !save.muted;
   applyOptions();
 });
-$('restart-level').addEventListener('click', () => confirmReplay(levelIndex));
-$('play-level-one').addEventListener('click', () => confirmReplay(0));
+$('restart-level').addEventListener('click', confirmReplay);
 $('resume-campaign').addEventListener('click', () => {
-  $('settings-dialog').close();
+  settingsDialog.close();
   openLevel(unlockedLevel());
 });
 replayDialog.addEventListener('close', () => {
-  if (replayDialog.returnValue === 'replay') openLevel(replayIndex, true);
+  if (replayDialog.returnValue === 'replay') openLevel(levelIndex, true);
   else showSettings();
 });
+progressDialog.addEventListener('close', () => {
+  const action = progressAction;
+  progressAction = undefined;
+  if (progressDialog.returnValue === 'confirm') action?.();
+  else showSettings();
+});
+$('start-over').addEventListener('click', () => {
+  confirmProgress(() => replaceProgress(newSave()), 'Start over from Level 1?',
+    'This erases your saved levels, stars, boosters, and supplies on this device. Export a backup first if you want to keep them.',
+    'Erase progress and start over', true);
+});
+
+$('export-progress').addEventListener('click', () => {
+  if (!window.CarmenBackup || backupBusy) return;
+  setBackupBusy(true);
+  progressStatus('Choose where to save your backup.');
+  window.CarmenBackup.exportSave(progressBackup.pack(save));
+});
+$('restore-progress').addEventListener('click', () => {
+  if (!window.CarmenBackup || backupBusy) return;
+  setBackupBusy(true);
+  progressStatus('Choose a Carmen’s Candy Shop backup.');
+  window.CarmenBackup.importSave();
+});
+window.carmenBackupFinished = function (status, data) {
+  setBackupBusy(false);
+  if (status !== 'imported') {
+    const messages = {
+      exported: 'Progress backup saved.',
+      canceled: '',
+      tooLarge: 'This backup is too large to open.',
+      error: 'Couldn’t open or save that file. Try another location.'
+    };
+    progressStatus(messages[status] ?? messages.error);
+    return;
+  }
+  let restored;
+  try {
+    restored = progressBackup.read(data, { levels, count, colors: engine.colors, boosters: boosterTypes });
+  } catch {
+    progressStatus('This file isn’t a compatible Carmen’s Candy Shop backup.');
+    return;
+  }
+  if (!settingsDialog.open) {
+    progressStatus('Open Settings and choose the backup again.');
+    return;
+  }
+  progressStatus('');
+  const name = 'Level ' + formatNumber(restored.current + 1);
+  confirmProgress(() => replaceProgress(restored), 'Restore progress?',
+    'Resume ' + name + ' from this backup. This replaces the progress currently saved on this device.',
+    'Restore ' + name);
+};
 for (const [id, key] of [['sound', 'muted'], ['music', 'music'], ['haptics', 'haptics'], ['motion', 'quietMotion']]) {
   $('setting-' + id).addEventListener('change', event => {
     save[key] = id === 'sound' ? !event.target.checked : event.target.checked;
