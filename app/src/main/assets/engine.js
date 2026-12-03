@@ -6,24 +6,24 @@
   const colors = ['berry', 'lemon', 'mint', 'violet', 'orange', 'blue'];
   const levels = [
     {
-      name: 'Market Morning', moves: 20, goal: { berry: 14, mint: 12 }, colors: 5,
+      name: 'Market Morning', moves: 19, goal: { berry: 14, mint: 12 }, colors: 5,
       opening: [[15, 'berry'], [16, 'berry'], [22, 'berry'], [23, 'berry'], [24, 'berry'],
         [8, 'lemon'], [9, 'mint'], [14, 'violet'], [17, 'mint'], [21, 'lemon'], [25, 'orange'], [29, 'mint'], [30, 'orange'], [31, 'violet']],
       lesson: 'Tap a matching group. Five candies make a Soda Rocket.'
     },
     {
-      name: 'Lemon Lane', moves: 21, goal: { lemon: 24, violet: 16 }, colors: 5,
+      name: 'Lemon Lane', moves: 22, goal: { lemon: 23, violet: 16 }, colors: 5,
       opening: [[21, 'lemon'], [22, 'violet'], [23, 'lemon'], [24, 'lemon', 'row'], [25, 'violet'], [26, 'lemon']],
       lesson: 'Tap the Soda Rocket to clear its row.'
     },
     {
-      name: 'Mint Terrace', moves: 23, goal: { mint: 18, frost: 9 }, colors: 5,
+      name: 'Mint Terrace', moves: 21, goal: { mint: 21, frost: 9 }, colors: 5,
       frost: [16, 17, 18, 23, 24, 25, 30, 31, 32],
       opening: [[16, 'mint'], [17, 'mint'], [23, 'mint'], [24, 'mint']],
       lesson: 'Clear the mint candies on ice to crack the frosting.'
     },
     {
-      name: 'Taffy Corner', moves: 26, goal: { blue: 22, orange: 18 }, colors: 6,
+      name: 'Taffy Corner', moves: 27, goal: { blue: 20, orange: 18 }, colors: 6,
       opening: [[16, 'blue'], [17, 'orange'], [18, 'blue'], [23, 'orange'], [24, 'orange', 'burst'], [25, 'blue'], [31, 'orange']],
       lesson: 'Tap the Bonbon Bomb to blast the candies around it.'
     },
@@ -34,7 +34,7 @@
       lesson: 'Double-rimmed frosting takes two hits. Try the vertical rocket.'
     },
     {
-      name: 'Lollipop Lookout', moves: 27, goal: { violet: 22, mint: 22, lemon: 18 }, colors: 6,
+      name: 'Lollipop Lookout', moves: 29, goal: { violet: 19, mint: 19, lemon: 16 }, colors: 6,
       opening: [[9, 'violet'], [16, 'violet'], [24, 'violet', 'rainbow'], [34, 'violet'], [41, 'violet']],
       lesson: 'Tap the Rainbow Drop to collect its marked color.'
     },
@@ -45,7 +45,7 @@
       lesson: 'Tap either of the touching specials to combine their blasts.'
     },
     {
-      name: 'The Bonbon Ball', moves: 30, goal: { frost: 21, berry: 24, orange: 24 }, colors: 6,
+      name: 'The Bonbon Ball', moves: 32, goal: { frost: 21, berry: 21, orange: 21 }, colors: 6,
       frost: [2, 3, 4, 8, 9, 10, 11, 12, 15, 19, 22, 24, 26, 29, 33, 37, 38, 39, 44, 45, 46],
       opening: [[8, 'berry'], [9, 'berry', 'burst'], [10, 'berry'], [33, 'orange'], [38, 'orange', 'column'], [39, 'orange']],
       lesson: 'Use the bomb on the arch and the rocket on the center column.'
@@ -70,20 +70,20 @@
   }
   levels.push(
     districtLevel('Boardwalk Opening', 18, { mint: 20, berry: 17 }, 4),
-    districtLevel('Saltwater Sweets', 22, { lemon: 23 }, 5, '.ff.ff. ....... ....... ..fff.. ....... ....... .ff.ff.'),
-    districtLevel('The Citrus Cart', 25, { orange: 24, blue: 20 }, 6),
+    districtLevel('Saltwater Sweets', 25, { lemon: 22 }, 5, '.ff.ff. ....... ....... ..fff.. ....... ....... .ff.ff.'),
+    districtLevel('The Citrus Cart', 28, { orange: 21, blue: 18 }, 6),
     districtLevel('The Glass Buoy', 25, { violet: 18 }, 5, '...f... ..fff.. .ffgff. .fgggf. .ffgff. ..fff.. ...f...'),
     districtLevel('Sundae Sails', 25, { lemon: 20, mint: 20 }, 5, '.f...f. .f...f. .ff.ff. .ff.ff. .ff.ff. .fffff. .......'),
     districtLevel('Marshmallow Marina', 25, { mint: 20, berry: 22, orange: 16 }, 5),
-    districtLevel('Jelly Tide', 28, { blue: 23 }, 6, 'f.....f .f...f. ..f.f.. ...g... ..f.f.. .f...f. ffffffg'),
+    districtLevel('Jelly Tide', 33, { blue: 20 }, 6, '....... .f...f. ..f.f.. ...g... ..f.f.. .f...f. ffffffg'),
     districtLevel('Firework Float', 31, { berry: 24, mint: 20 }, 5, '..f.f.. .f...f. f..g..f f.ggg.f f..g..f .f...f. ..f.f..'),
-    districtLevel('Lantern Lighting', 28, { lemon: 23, violet: 24 }, 6),
+    districtLevel('Lantern Lighting', 31, { lemon: 21, violet: 21 }, 6),
     districtLevel('Sugar Moon', 24, { orange: 25, mint: 22 }, 5),
-    districtLevel('Midnight Macarons', 29, { berry: 23, violet: 19 }, 6, '...f... ..fgf.. .fgfgf. fgfgfgf .fgfgf. ..fgf.. ...f...'),
+    districtLevel('Midnight Macarons', 32, { berry: 21, violet: 18 }, 6, '...f... ..fgf.. .fgfgf. fgfgfgf .fgfgf. ..fgf.. ...f...'),
     districtLevel('The Caramel Clock', 28, { lemon: 26, orange: 20 }, 5, '..fff.. .f...f. f..g..f f..g..f f...g.f .f...f. ..fff..'),
-    districtLevel('Nougat Nocturne', 32, { violet: 27, blue: 27, mint: 22 }, 6),
+    districtLevel('Nougat Nocturne', 34, { violet: 21, blue: 21, mint: 19 }, 6),
     districtLevel('Star Lanterns', 31, { lemon: 23, berry: 17 }, 5, 'g..f..g .f...f. ..f.f.. f..g..f ..f.f.. .f...f. g..f..g'),
-    districtLevel('Festival Tasting', 31, { orange: 27, berry: 24 }, 6, '.f.g.f. f.....f .f.f.f. g.fgf.g .f.f.f. f.....f .f.g.f.'),
+    districtLevel('Festival Tasting', 36, { orange: 20, berry: 18 }, 6, '.f.g.f. f.....f .f.f.f. g.fgf.g .f.f.f. f.....f .f.g.f.'),
     districtLevel('The Grand Showcase', 34, { violet: 22, orange: 20 }, 5, 'g..f..g .ff.ff. .f...f. f..g..f .f...f. .ff.ff. g..f..g')
   );
 
@@ -152,13 +152,18 @@
     return group;
   }
 
-  function cascadePlan(before, board, drops) {
+  function cascadeLimits(levelIndex) {
+    if (levelIndex < 4) return { waves: 1, tiles: 5 };
+    if (levelIndex < 8) return { waves: 2, tiles: 6 };
+    return { waves: 3, tiles: 7 };
+  }
+
+  function cascadePlan(before, board, drops, maxTiles = 7) {
     const origins = new Map(before.map((piece, index) => [piece, index]));
-    const cells = new Set();
     for (const index of drops.keys()) {
       const piece = board[index];
       const origin = origins.get(piece);
-      if (piece.special || origin === undefined || cells.has(index)) continue;
+      if (piece.special || origin === undefined) continue;
       // A group that falls together keeps its old links. Look for a candy that lands among two new neighbors.
       const joined = [index - size, index - 1, index + 1, index + size].filter(next => {
         if (!adjacent(index, next)) return false;
@@ -167,9 +172,15 @@
         return previous !== undefined && !neighbor.special && neighbor.color === piece.color && !adjacent(origin, previous);
       });
       if (joined.length < 2) continue;
-      for (const member of groupAt(board, index)) cells.add(member);
+      // Clear around the landing candy so other groups stay available for the next tap.
+      const cells = new Set([index, ...joined.slice(0, 2)]);
+      for (const member of groupAt(board, index)) {
+        if (cells.size === maxTiles) break;
+        cells.add(member);
+      }
+      return { cells, creations: new Map() };
     }
-    return cells.size ? { cells, creations: new Map() } : null;
+    return null;
   }
 
   function popPlan(board, at) {
@@ -418,7 +429,7 @@
     return drops;
   }
 
-  const engine = { size, count, colors, levels, chapters, adjacent, swap, runs, hint, createBoard, shuffledBoard, matchPlan, swapPlan, popPlan, paintColor, expand, refill, cascadePlan };
+  const engine = { size, count, colors, levels, chapters, adjacent, swap, runs, hint, createBoard, shuffledBoard, matchPlan, swapPlan, popPlan, paintColor, expand, refill, cascadeLimits, cascadePlan };
   if (typeof module !== 'undefined' && module.exports) module.exports = engine;
   else root.BonbonEngine = engine;
 })(globalThis);

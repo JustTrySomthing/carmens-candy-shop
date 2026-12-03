@@ -18,13 +18,14 @@ const specials = { row: 'Soda Rocket', column: 'Soda Rocket', burst: 'Bonbon Bom
 const directions = { row: 'across the row', column: 'down the column' };
 const boosterNames = { hammer: 'Hammer', shuffle: 'Shuffle', star: 'Sugar Star', paint: 'Candy Paint' };
 const boosterTypes = Object.keys(boosterNames);
-const boosterRewardTarget = 6;
+const boosterRewardTarget = 8;
+const firstStarChestTarget = 18;
+const totalStars = best => Object.values(best).reduce((total, stars) => total + stars, 0);
 const boosterNotes = { hammer: 'Tap a tile to smash it.', star: 'Tap a color to preview the clear.', paint: 'Tap a tile to preview its new color.' };
-const maxCascadeWaves = 4;
 const saveKey = 'bonbon-alley-save-v1';
 let save = {
   current: 0, best: {}, attempts: {}, muted: false, streak: 0, supplies: 0,
-  boosterStock: { hammer: 1, shuffle: 1, star: 1, paint: 1 }, boosterRewardProgress: 0, boosterPicks: 0,
+  boosterStock: { hammer: 1, shuffle: 1, star: 1, paint: 1 }, boosterRewardProgress: 0, boosterPicks: 0, earlyStarChest: false,
   collected: {},
   music: true, haptics: true, quietMotion: false, tutorial: {}, bestScores: {}
 };
@@ -32,6 +33,7 @@ try {
   const saved = JSON.parse(localStorage.getItem(saveKey));
   if (saved && Number.isInteger(saved.current) && levels[saved.current] && saved.best && saved.attempts) {
     save = { ...save, ...saved };
+    if (saved.earlyStarChest === undefined) save.earlyStarChest = totalStars(saved.best) >= 9;
     if (saved.boosterRewardProgress === undefined && saved.boosterPicks > 0) {
       // Introduce the new pacing without discarding choices already earned in an older save.
       const attempt = save.attempts[save.current];
@@ -278,7 +280,12 @@ function boardRandom(attempt) {
   };
 }
 
-function makeAttempt(config, seed = Math.floor(Math.random() * 4294967296), streak = 0) {
+function firstSurprise(index) {
+  return index < 8 ? 7 : 5;
+}
+
+function makeAttempt(index, seed = Math.floor(Math.random() * 4294967296), streak = 0) {
+  const config = levels[index];
   const attempt = {
     seed,
     score: 0,
@@ -287,18 +294,16 @@ function makeAttempt(config, seed = Math.floor(Math.random() * 4294967296), stre
     frost: config.frost?.slice() || [],
     glaze: config.glaze?.slice() || [],
     status: 'active',
-    groupsUntilSurprise: 4,
+    groupsUntilSurprise: firstSurprise(index),
     opening: Boolean(config.lesson)
   };
   attempt.board = engine.createBoard(config.colors, boardRandom(attempt), config.mode, config.opening);
-  const prepared = new Set(config.opening?.map(([index]) => index) || []);
-  const lessonSpecials = config.opening?.filter(([, , special]) => special).map(([index]) => index) || [];
-  const bonuses = [[31, 'row'], [17, 'burst'], [24, 'rainbow']];
-  for (const [index, special] of bonuses.slice(0, streak)) {
-    const allowed = tile => !prepared.has(tile) && !attempt.board[tile].special
-      && !lessonSpecials.some(other => engine.adjacent(tile, other));
-    const place = allowed(index) ? index : attempt.board.findIndex((_, tile) => allowed(tile));
-    attempt.board[place].special = special;
+  if (index >= 4 && streak >= 3) {
+    const prepared = new Set(config.opening?.map(([tile]) => tile) || []);
+    const lessonSpecials = config.opening?.filter(([, , special]) => special).map(([tile]) => tile) || [];
+    const allowed = tile => !prepared.has(tile) && !lessonSpecials.some(other => engine.adjacent(tile, other));
+    const place = allowed(31) ? 31 : attempt.board.findIndex((_, tile) => allowed(tile));
+    if (place >= 0) attempt.board[place].special = 'row';
   }
   return attempt;
 }
@@ -309,11 +314,11 @@ function openLevel(index, retry = false) {
   save.current = index;
   if (retry || !save.attempts[index]) {
     const streak = save.best[index] ? 0 : save.streak;
-    save.attempts[index] = makeAttempt(level, undefined, streak);
+    save.attempts[index] = makeAttempt(index, undefined, streak);
   }
   state = save.attempts[index];
   state.glaze ||= [];
-  state.groupsUntilSurprise ??= 4;
+  state.groupsUntilSurprise ??= firstSurprise(index);
   if (state.status === 'active' && !engine.hint(state.board, 'pop')) {
     state.board = engine.shuffledBoard(state.board, level.colors, boardRandom(state), 'pop');
   }
@@ -434,8 +439,8 @@ function tryPop(at) {
 function surpriseCandy() {
   if (--state.groupsUntilSurprise > 0) return null;
   const random = boardRandom(state);
-  state.groupsUntilSurprise = 5 + Math.floor(random() * 3);
-  const choices = ['row', 'column', 'burst', 'burst', 'rainbow'];
+  state.groupsUntilSurprise = firstSurprise(levelIndex) + Math.floor(random() * 3);
+  const choices = levelIndex < 8 ? ['row', 'column', 'burst'] : ['row', 'column', 'burst', 'burst', 'rainbow'];
   return {
     color: engine.colors[Math.floor(random() * level.colors)],
     special: choices[Math.floor(random() * choices.length)]
@@ -575,7 +580,8 @@ async function clearWave(plan, bonus, wave) {
     feedback.chime([587.33, 783.99, 1046.5], .065);
   }
   const complete = Object.values(state.goal).every(n => n === 0);
-  const next = !complete && wave < maxCascadeWaves ? engine.cascadePlan(before, state.board, drops) : null;
+  const limits = engine.cascadeLimits(levelIndex);
+  const next = !complete && wave < limits.waves ? engine.cascadePlan(before, state.board, drops, limits.tiles) : null;
   return { next, complete, spectacle, power, points, tiles: cleared.size };
 }
 
@@ -879,9 +885,10 @@ function showMap() {
 const formatNumber = number => number.toLocaleString('en-US');
 
 function earnedRewards() {
-  const value = Object.values(save.best).reduce((total, stars) => total + stars, 0);
-  return [9, 24, 45, 65].map((target, index) => ({
-    key: 'stars:' + target, title: 'Star chest ' + (index + 1), target, value,
+  const value = totalStars(save.best);
+  const firstTarget = save.earlyStarChest ? 9 : firstStarChestTarget;
+  return [firstTarget, 24, 45, 65].map((target, index) => ({
+    key: 'stars:' + (index === 0 ? 9 : target), title: 'Star chest ' + (index + 1), target, value,
     unit: 'stars', supplies: index < 2 ? 1 : 2
   }));
 }
