@@ -737,12 +737,12 @@ dialog p { margin-top: 7px; color: var(--muted); font-size: 14px; line-height: 1
   min-height: 44px;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 5px 0;
+  gap: 10px;
+  padding: 8px 0;
   border-top: 1px solid #eddfef;
   cursor: pointer;
 }
-.setting-list b { font-size: 14px; line-height: 1.18; }
+.setting-list b { font-size: 14px; line-height: 1.25; overflow-wrap: anywhere; }
 .setting-list input {
   position: relative;
   appearance: none;
@@ -1765,7 +1765,7 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
 :is(#help-dialog, #settings-dialog, #replay-dialog) button:focus-visible,
 #settings-dialog input:focus-visible { outline-color: #ffd799; }
 #settings-dialog .setting-list {
-  padding: 0 8px;
+  padding: 3px clamp(10px, 3vw, 14px);
   border: 1px solid #e6b5d354;
   border-radius: 15px;
   background: #27162b65;
@@ -2044,41 +2044,38 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
 #result-goals strong { font-size: 15px; font-variant-numeric: tabular-nums; }
 #result-dialog #result-supply-balance { margin: 0 0 10px; color: #704166; font-size: 13px; font-weight: 750; }
 
-#settings-dialog { padding: clamp(10px, 3vw, 17px); }
-#settings-dialog .dialog-heading { align-items: center; margin-bottom: 6px; }
+#settings-dialog {
+  --settings-gap: clamp(12px, 2dvh, 17px);
+  padding: clamp(15px, 4vw, 22px);
+}
+#settings-dialog .dialog-heading { align-items: center; margin-bottom: var(--settings-gap); }
 #settings-dialog .close-button { min-width: 44px; min-height: 44px; }
-#settings-unmute { width: auto; margin: 0 0 0 auto; padding-inline: 9px; font-size: 13px; }
-.settings-panels, .settings-preferences { display: grid; gap: 8px; }
+#settings-unmute { width: auto; margin: 0 0 0 auto; padding-inline: 10px; font-size: 13px; }
+.settings-panels, .settings-preferences { display: grid; gap: var(--settings-gap); }
+.settings-preferences .settings-group { display: flex; flex-direction: column; padding-top: 0; border: 0; }
+.settings-preferences .setting-list { flex: 1; grid-auto-rows: 1fr; }
 .settings-group {
   min-width: 0;
-  padding-top: 5px;
+  padding-top: 10px;
   border-top: 1px solid #ecc3dc45;
 }
 .settings-group h3 {
-  margin: 0 0 4px;
+  margin: 0 0 8px;
   color: #ffe3bb;
   font: 800 16px/1.15 var(--heading);
 }
 .settings-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
+  gap: 10px;
 }
-.settings-actions button { min-width: 0; margin: 0; padding: 4px 7px; font-size: 13px; line-height: 1.16; }
+.settings-actions button { min-width: 0; margin: 0; padding: 8px 10px; font-size: 13px; line-height: 1.25; }
 #settings-dialog .reset-entry { border-color: #e89aaf76; color: #ffd1db; }
 #settings-dialog :is(#resume-campaign, #install-update) { grid-column: 1 / -1; }
-.update-heading-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0 8px;
-}
-.update-heading-row h3 { margin: 0; }
-#settings-dialog .update-heading-row .setting-list { padding: 0; border: 0; background: none; }
-#update-settings .settings-actions { margin-top: 4px; }
-#update-permission { display: grid; align-content: center; justify-items: center; gap: 2px; }
+#update-settings .settings-actions { margin-top: 10px; }
+#update-permission { display: grid; align-content: center; justify-items: center; gap: 3px; }
 #update-permission-note { color: #e0c8dd; font-size: 11px; font-weight: 650; }
+#settings-dialog #update-status { margin-top: 10px; }
 #settings-dialog :is(#progress-status, #save-status) {
   margin-bottom: 0;
   padding: 7px 9px;
@@ -2087,12 +2084,12 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
   background: #29182f83;
   color: #ffe4bd;
 }
-@media (min-width: 305px) {
+@media (min-width: 350px) {
   .settings-preferences { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (min-width: 600px) and (orientation: landscape) {
-  #settings-dialog { width: min(680px, calc(100% - 24px)); padding: 9px 14px; }
-  .settings-panels { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; }
+  #settings-dialog { width: min(740px, calc(100% - 24px)); }
+  .settings-panels { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 20px; }
 }
 :is(#progress-dialog, #tutorial-dialog, #welcome-dialog) {
   --muted: #f0dbe9;
