@@ -1407,13 +1407,14 @@ body {
   min-width: 0;
 }
 .stage-carmen {
+  /* Align the face in the thumbs-up art, which is drawn 13px left on a 192px canvas. */
+  --cheer-offset: 6.77%;
   position: absolute;
   bottom: -4px;
   width: var(--carmen-size);
   aspect-ratio: 1;
-  clip-path: inset(0 0 3px);
+  clip-path: inset(0 calc(-1 * var(--cheer-offset)) 3px 0);
   filter: drop-shadow(0 2px 2px #22152db3);
-  transition: translate .22s ease-out;
   pointer-events: none;
 }
 .stage-carmen img {
@@ -1424,9 +1425,8 @@ body {
   object-fit: contain;
   transition: opacity .16s ease-out;
 }
-.stage-carmen .carmen-cheer,
+.stage-carmen .carmen-cheer { opacity: 0; translate: var(--cheer-offset); }
 .stage-carmen.is-cheering img:first-child { opacity: 0; }
-.stage-carmen.is-cheering { translate: 0 -2px; }
 .stage-carmen.is-cheering .carmen-cheer { opacity: 1; }
 .stage-copy .level-number {
   position: relative;
@@ -1444,12 +1444,9 @@ body {
   white-space: nowrap;
 }
 @media (prefers-reduced-motion: reduce) {
-  .stage-carmen, .stage-carmen img { transition: none; }
-  .stage-carmen.is-cheering { translate: none; }
+  .stage-carmen img { transition: none; }
 }
-[data-quiet-motion] .stage-carmen,
 [data-quiet-motion] .stage-carmen img { transition: none; }
-[data-quiet-motion] .stage-carmen.is-cheering { translate: none; }
 .stage .nav-button, .game-card .hint-button {
   justify-content: center;
   width: 44px;
