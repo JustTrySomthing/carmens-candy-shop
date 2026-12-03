@@ -62,12 +62,13 @@ const feedback = (() => {
     }
   }
 
-  function tone(frequency, at, volume, duration, overtone) {
+  function tone(frequency, at, volume, duration, overtone, bend = 1) {
     const end = at + duration;
     for (const [ratio, weight] of [[1, 1], [overtone, .16]]) {
       const wave = context.createOscillator();
       const envelope = context.createGain();
-      wave.frequency.value = frequency * ratio;
+      wave.frequency.setValueAtTime(frequency * ratio, at);
+      if (bend !== 1) wave.frequency.exponentialRampToValueAtTime(frequency * ratio * bend, end);
       envelope.gain.setValueAtTime(.0001, at);
       envelope.gain.exponentialRampToValueAtTime(volume * weight, at + .009);
       envelope.gain.exponentialRampToValueAtTime(.0001, end);
@@ -85,14 +86,26 @@ const feedback = (() => {
   }
 
   function clearSound(kind) {
+    if (!settings.muted && !document.hidden && context?.state === 'running') {
+      const now = context.currentTime + .006;
+      if (kind === 'rocket') {
+        tone(310, now, .045, .18, 2.41, 2.8);
+        tone(490, now + .12, .09, .28, 2.07, 1.7);
+        return;
+      }
+      if (kind === 'bomb') {
+        tone(180, now, .052, .13, 1.5, 1.38);
+        tone(122, now + .14, .13, .32, 2.91, .48);
+        tone(635, now + .16, .035, .19, 1.61, .67);
+        return;
+      }
+    }
     const notes = {
-      rocket: [392, 587.33, 880],
-      bomb: [196, 293.66, 493.88],
       rainbow: [392, 493.88, 587.33, 783.99, 987.77],
       combo: [392, 493.88, 587.33, 783.99],
       made: [523.25, 659.25, 783.99]
     }[kind];
-    chime(notes || scales.slice(0, 2), notes ? .087 : .071, .042);
+    chime(notes || scales.slice(0, 2), notes ? .087 : .071, kind === 'rainbow' ? .065 : .042);
   }
 
   function update(options) {
@@ -206,8 +219,10 @@ const feedback = (() => {
     brush.restore();
   }
 
-  const launchWindup = 140;
+  const launchWindup = 126;
   const launchTravel = 460;
+  const bombIgnition = 150;
+  const prismIgnition = 270;
 
   function beamImpact(beam, point) {
     const row = beam.axis === 'row';
@@ -354,7 +369,7 @@ const feedback = (() => {
       brush.strokeRect(inset, inset, width - inset * 2, height - inset * 2);
     }
 
-    const wave = (elapsed - (power ? 135 : 0)) / 730;
+    const wave = (elapsed - (style?.windup ?? 0)) / 730;
     if (style && wave >= 0 && wave < 1) {
       const { tint, reach, rays } = style;
       const pulse = Math.min(1, wave * 12) * (1 - wave) ** 2;
@@ -482,9 +497,12 @@ const feedback = (() => {
     for (const index of fired) {
       const special = pieces[index].special;
       if (special !== 'burst' && special !== 'rainbow') continue;
-      animate(cells[index].firstElementChild, [
-        { scale: .96 }, { scale: 1.14, offset: .64 }, { scale: 1.07 }
-      ], special === 'burst' ? 160 : 270, 'ease-out');
+      const frames = special === 'burst' ? [
+        { scale: .98 }, { scale: .8, offset: .6 }, { scale: 1.18 }
+      ] : [
+        { scale: .98, rotate: '-3deg' }, { scale: 1.1, rotate: '12deg', offset: .58 }, { scale: 1.04, rotate: '0deg' }
+      ];
+      animate(cells[index].firstElementChild, frames, special === 'burst' ? bombIgnition : prismIgnition, 'ease-out');
     }
     const impact = new Map();
     for (const index of all) {
@@ -492,8 +510,8 @@ const feedback = (() => {
       const distance = Math.hypot(point.x - cx, point.y - cy) / pitch;
       const beamTime = Math.min(...beams.map(beam => beamImpact(beam, point)));
       const bombTime = Math.min(...bombs.map(bomb =>
-        172 + Math.hypot(point.x - bomb.x, point.y - bomb.y) / pitch * 68));
-      const prismTime = 300 + Math.min(223, distance * 32);
+        bombIgnition + Math.hypot(point.x - bomb.x, point.y - bomb.y) / pitch * 59));
+      const prismTime = prismIgnition + Math.min(223, distance * 32);
       const burstTime = 236 + Math.min(320, distance * 46);
       const timing = effect === 'hammer' ? 212 : effect === 'paint' ? 224
         : Math.min(beamTime, bombTime, prism ? prismTime : Infinity, spectacle ? burstTime : Infinity);
@@ -507,8 +525,8 @@ const feedback = (() => {
       const paths = [];
       const style = effect === 'hammer' ? { tint: '#ffb4da', reach: 1.25, rays: true }
         : effect === 'paint' ? { tint: '#fbb4df', reach: 1.5, rays: true }
-        : prism ? { tint: '#ffe197', reach: 4.45, rays: true }
-        : bombs.length ? { tint: '#ff9cc8', reach: 2.85, rays: true }
+        : prism ? { tint: '#ffe197', reach: 4.45, rays: true, windup: 65 }
+        : bombs.length ? { tint: '#ff9cc8', reach: 2.85, rays: true, windup: bombIgnition }
         : power && !beams.length ? { tint: '#ffe4b8', reach: 1.65, rays: false } : null;
 
       // Cap the draw work while sampling across the whole board.
@@ -519,7 +537,7 @@ const feedback = (() => {
         const tint = palette[details.color || pieces[index].color] || '#ffecc0';
         const delay = impact.get(index);
         hits.push({ x, y, tint, delay });
-        if ((prism || spectacle) && i % (visibleHits > 12 ? 2 : 1) === 0 && delay >= (spectacle ? 230 : 300)) {
+        if ((prism || spectacle) && i % (visibleHits > 16 ? 2 : 1) === 0 && delay >= (spectacle ? 230 : prismIgnition)) {
           const spectrum = ['#ff92b5', '#ffd882', '#91edc3', '#9bddff', '#e2aaff'];
           paths.push({ cx, cy, x, y, delay, tint: rainbow || spectacle ? spectrum[i % spectrum.length] : '#ffd363',
             bend: i % 2 ? .25 : -.25 });

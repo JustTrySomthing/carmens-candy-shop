@@ -213,12 +213,16 @@ public final class MainActivity extends Activity {
         @JavascriptInterface
         public void pulse(String kind) {
             final int effect;
-            if ("tap".equals(kind)) {
+            if ("tap".equals(kind) || "rocket".equals(kind)) {
                 effect = HapticFeedbackConstants.CLOCK_TICK;
-            } else if ("match".equals(kind)) {
+            } else if ("match".equals(kind) || "made".equals(kind)) {
                 effect = HapticFeedbackConstants.KEYBOARD_TAP;
             } else if ("combo".equals(kind)) {
                 effect = HapticFeedbackConstants.CONTEXT_CLICK;
+            } else if ("bomb".equals(kind)) {
+                effect = HapticFeedbackConstants.LONG_PRESS;
+            } else if ("rainbow".equals(kind)) {
+                effect = Build.VERSION.SDK_INT >= 34 ? HapticFeedbackConstants.SEGMENT_TICK : HapticFeedbackConstants.VIRTUAL_KEY;
             } else if ("win".equals(kind)) {
                 effect = Build.VERSION.SDK_INT >= 30 ? HapticFeedbackConstants.CONFIRM : HapticFeedbackConstants.LONG_PRESS;
             } else if ("reject".equals(kind)) {

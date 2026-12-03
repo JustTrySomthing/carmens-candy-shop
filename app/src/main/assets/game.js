@@ -17,7 +17,7 @@ const labels = {
 const specials = { row: 'Soda Rocket', column: 'Soda Rocket', burst: 'Bonbon Bomb', rainbow: 'Rainbow Drop' };
 const directions = { row: 'across the row', column: 'down the column' };
 const boosterTypes = ['hammer', 'shuffle', 'star', 'paint'];
-const boosterNotes = { hammer: 'Tap a candy to clear its tile.', star: 'Tap a candy to clear that color.', paint: 'Tap a plain candy to grow a matching group.' };
+const boosterNotes = { hammer: 'Tap a tile to smash it.', star: 'Tap a color to preview the clear.', paint: 'Tap a tile to preview its new color.' };
 const saveKey = 'bonbon-alley-save-v1';
 let save = {
   current: 0, best: {}, attempts: {}, muted: false, streak: 0, supplies: 0,
@@ -39,8 +39,12 @@ let level;
 let selectedChapter = 0;
 let locked = false;
 let booster = null;
+const boosterTargets = new Map();
+let boosterSelection = null;
+let boosterPreview = null;
 let suggested = [];
 let touch = null;
+let pendingTap = null;
 let keyboardCell = 0;
 let coached = [];
 let checkpointSaved = false;
@@ -48,6 +52,8 @@ let rejection;
 let replayIndex;
 const cells = [];
 const pieceViews = new WeakMap();
+const pendingGoals = new Map();
+const goalFlights = new Set();
 
 function candy(piece) {
   const node = document.createElement('span');
@@ -66,6 +72,7 @@ function writeSave() {
 }
 
 function frostHint() {
+  if (state?.status === 'active' && state.opening && level.lesson) return level.lesson;
   return state?.status === 'active' && state.goal.frost > 0 && !save.tutorial.frost
     ? 'Clear a candy on ice to break the frosting.' : '';
 }
@@ -115,6 +122,16 @@ function renderBoard(drops = new Map()) {
   const movePieces = drops.size && feedback.motion();
   const falling = [];
   const pitch = movePieces ? cells[size].offsetTop - cells[0].offsetTop : 0;
+  const rewards = new Map();
+  const marks = new Map();
+  for (let index = 0; index < count; index++) {
+    if (state.board[index].special || rewards.has(index)) continue;
+    const plan = engine.popPlan(state.board, index);
+    if (!plan) continue;
+    const reward = plan.creations.get(index)?.special;
+    for (const member of plan.cells) rewards.set(member, reward);
+    if (reward) marks.set(index, reward);
+  }
   for (let i = 0; i < count; i++) {
     const tile = cells[i];
     const piece = state.board[i];
@@ -124,10 +141,14 @@ function renderBoard(drops = new Map()) {
     const effect = directions[piece.special] ? ', fires ' + directions[piece.special]
       : piece.special === 'rainbow' ? ', clears ' + labels[piece.color] : '';
     const position = (Math.floor(i / size) + 1) + ', column ' + (i % size + 1);
-    const name = flavor + effect + (glazed ? ', double frosting' : frosted ? ', frosted' : '') + ', row ' + position;
+    const reward = rewards.get(i);
+    const creates = reward ? ', makes a ' + specials[reward] + (directions[reward] ? ' that fires ' + directions[reward] : '') : '';
+    const name = flavor + effect + creates + (glazed ? ', double frosting' : frosted ? ', frosted' : '') + ', row ' + position;
     if (tile.getAttribute('aria-label') !== name) tile.setAttribute('aria-label', name);
     tile.classList.toggle('frost', frosted);
     tile.classList.toggle('glaze', glazed);
+    if (marks.has(i)) tile.dataset.creates = marks.get(i);
+    else delete tile.dataset.creates;
     if (tile.classList.contains('pop')) tile.style.removeProperty('--hit-delay');
     tile.classList.remove('pop', 'suggest');
 
@@ -159,7 +180,7 @@ function renderMoves() {
   moveText.parentElement.classList.toggle('low', state.moves <= 4);
 }
 
-function renderHUD(inFlight = new Map()) {
+function renderHUD() {
   renderMoves();
   const score = $('score');
   const points = state.score.toLocaleString('en-US');
@@ -181,7 +202,7 @@ function renderHUD(inFlight = new Map()) {
       target.append(icon, document.createElement('span'));
       targets.append(target);
     }
-    if (!inFlight.has(color)) updateGoalCounter(target, color, remaining);
+    if (!pendingGoals.has(color)) updateGoalCounter(target, color, remaining);
   }
   renderControls();
 }
@@ -255,14 +276,19 @@ function makeAttempt(config, seed = Math.floor(Math.random() * 4294967296), stre
     glaze: config.glaze?.slice() || [],
     charges: { hammer: 1, shuffle: 1, star: 1, paint: 1 },
     status: 'active',
-    groupsUntilSurprise: 4
+    groupsUntilSurprise: 4,
+    opening: Boolean(config.lesson)
   };
-  attempt.board = engine.createBoard(config.colors, boardRandom(attempt), config.mode);
-  if (config === levels[0] && !save.tutorial.tapCampaign) {
-    for (const index of [15, 16, 22, 23, 24]) attempt.board[index] = { color: 'berry', special: null };
-  }
+  attempt.board = engine.createBoard(config.colors, boardRandom(attempt), config.mode, config.opening);
+  const prepared = new Set(config.opening?.map(([index]) => index) || []);
+  const lessonSpecials = config.opening?.filter(([, , special]) => special).map(([index]) => index) || [];
   const bonuses = [[31, 'row'], [17, 'burst'], [24, 'rainbow']];
-  for (const [index, special] of bonuses.slice(0, streak)) attempt.board[index].special = special;
+  for (const [index, special] of bonuses.slice(0, streak)) {
+    const allowed = tile => !prepared.has(tile) && !attempt.board[tile].special
+      && !lessonSpecials.some(other => engine.adjacent(tile, other));
+    const place = allowed(index) ? index : attempt.board.findIndex((_, tile) => allowed(tile));
+    attempt.board[place].special = special;
+  }
   return attempt;
 }
 
@@ -286,8 +312,9 @@ function openLevel(index, retry = false) {
 }
 
 function displayStage() {
+  pendingTap = null;
   updateFocus(0);
-  booster = null;
+  selectBooster(null);
   hideHints();
   const district = chapters[Math.floor(levelIndex / 8)];
   $('stage').dataset.theme = district.theme;
@@ -298,6 +325,8 @@ function displayStage() {
   $('streak-chip').textContent = save.streak + ' win streak';
   note();
   feedback.resetEffects();
+  pendingGoals.clear();
+  goalFlights.clear();
   $('targets').replaceChildren();
   renderBoard();
   renderHUD();
@@ -312,7 +341,8 @@ function shouldCoach() {
 
 function updateCoach() {
   coached.forEach(i => cells[i].classList.remove('coached'));
-  coached = !booster && shouldCoach() ? engine.hint(state.board, 'pop') || [] : [];
+  const introductory = levelIndex === 0 && state.opening ? engine.popPlan(state.board, 15) : null;
+  coached = !booster && shouldCoach() ? (introductory ? [...introductory.cells] : engine.hint(state.board, 'pop') || []) : [];
   const show = coached.length > 0;
   $('coach-tip').hidden = !show;
   $('board-note').classList.toggle('has-coach', show);
@@ -367,6 +397,7 @@ function canAct() {
 
 function beginTurn() {
   locked = true;
+  state.opening = false;
   hideHints();
   renderControls();
 }
@@ -437,16 +468,14 @@ async function resolve(plan, bonus = null) {
   const sound = plan.combo || plan.effect ? 'combo' : special === undefined ? (creation ? 'made' : '')
     : { row: 'rocket', column: 'rocket', burst: 'bomb', rainbow: 'rainbow' }[state.board[special].special];
   feedback.clearSound(sound);
-  feedback.haptic(power ? 'combo' : 'match');
+  feedback.haptic(sound || 'match');
   note();
   const types = new Set([...cleared].filter(i => !plan.creations.has(i)).map(i => state.board[i].special));
   const rocket = types.has('row') || types.has('column') || Boolean(plan.beams?.length);
   const impacts = feedback.clearEffects(cleared, state.board, cells, {
     power, spectacle, effect: plan.effect, origin: plan.origin, creations: plan.creations, beams: plan.beams, rocket
   });
-  const arrival = feedback.collectGoals(collection.goals, cells, $('targets'), impacts, (target, color, count) => {
-    updateGoalCounter(target, color, Math.max(collection.remaining[color], Number(target.dataset.amount) - count));
-  });
+  flyOrder(collection.goals, impacts);
   feedback.dropDebris(collection.debris, cells, impacts, spectacle);
   for (const i of cleared) {
     cells[i].style.setProperty('--hit-delay', (impacts.get(i) || 0) + 'ms');
@@ -471,11 +500,9 @@ async function resolve(plan, bonus = null) {
     if (!caption) note();
   }
   state.score += points;
-  renderHUD(collection.goals);
-  const drops = engine.refill(state.board, level.colors, boardRandom(state), bonus);
-  await Promise.all([renderBoard(drops), arrival]);
-  // The counter is authoritative even if a visual animation was skipped.
   renderHUD();
+  const drops = engine.refill(state.board, level.colors, boardRandom(state), bonus);
+  await renderBoard(drops);
   if (bonus) {
     const tile = cells[state.board.indexOf(bonus)];
     const message = 'Surprise ' + specials[bonus.special] + '!';
@@ -493,10 +520,26 @@ async function resolve(plan, bonus = null) {
   }
   writeSave();
   if (state.status !== 'active') {
+    await Promise.all(goalFlights);
     await delay(spectacle ? 690 : power ? 320 : 180);
     endTurn();
     showResult(true);
   } else endTurn();
+}
+
+function flyOrder(collections, impacts) {
+  for (const [color, indices] of collections) {
+    pendingGoals.set(color, (pendingGoals.get(color) || 0) + indices.length);
+  }
+  const flight = feedback.collectGoals(collections, cells, $('targets'), impacts, (target, color, count) => {
+    if (!target.isConnected) return;
+    const pending = pendingGoals.get(color) - count;
+    if (pending) pendingGoals.set(color, pending);
+    else pendingGoals.delete(color);
+    updateGoalCounter(target, color, Math.max(0, Number(target.dataset.amount) - count));
+  });
+  goalFlights.add(flight);
+  flight.then(() => goalFlights.delete(flight));
 }
 
 function finishAttempt(won) {
@@ -549,7 +592,7 @@ async function reshuffle(usedBooster) {
 
 async function useShuffle() {
   feedback.unlock();
-  booster = null;
+  selectBooster(null);
   beginTurn();
   finishCoach();
   spend('shuffle');
@@ -560,16 +603,12 @@ async function useShuffle() {
   endTurn();
 }
 
-async function usePaint(index) {
-  const color = engine.paintColor(state.board, index);
-  if (!color) {
-    rejectTap(index, 'Choose a plain candy next to another color.');
-    return;
-  }
+async function usePaint(index, color) {
   beginTurn();
+  selectBooster(null);
   finishCoach();
   spend('paint');
-  booster = null;
+  renderControls();
   const impacts = feedback.clearEffects(new Set([index]), state.board, cells, {
     power: true, effect: 'paint', origin: index, color, creations: new Map()
   });
@@ -586,27 +625,73 @@ async function usePaint(index) {
   endTurn();
 }
 
-function useTargetedBooster(index) {
-  feedback.unlock();
-  const type = booster;
-  if (type === 'paint') return usePaint(index);
+function boosterTarget(type, index) {
   const piece = state.board[index];
-  if (type === 'star' && piece.special === 'rainbow') {
-    note('Choose a colored candy for Sugar Star.');
-    return;
+  if (type === 'paint') {
+    const color = engine.paintColor(state.board, index);
+    if (!color) return null;
+    const painted = state.board.slice();
+    painted[index] = { color, special: null };
+    return { color, affected: engine.popPlan(painted, index).cells };
   }
-  beginTurn();
-  finishCoach();
-  spend(type);
-  booster = null;
-  renderControls();
+  if (type === 'star' && piece.special === 'rainbow') return null;
   const affected = new Set([index]);
   if (type === 'star') {
     state.board.forEach((other, i) => {
       if (other.color === piece.color && other.special !== 'rainbow') affected.add(i);
     });
   }
-  resolve({ cells: affected, creations: new Map(), effect: type, origin: index });
+  const plan = { cells: affected, creations: new Map(), effect: type, origin: index };
+  return { plan, affected: engine.expand(state.board, plan) };
+}
+
+function showBoosterPreview(index = boosterSelection) {
+  if (boosterPreview === index) return;
+  if (boosterPreview !== null) {
+    cells[boosterPreview].classList.remove('power-origin');
+    for (const member of boosterTargets.get(boosterPreview).affected) cells[member].classList.remove('power-preview');
+  }
+  boosterPreview = index;
+  if (index === null) return;
+  cells[index].classList.add('power-origin');
+  for (const member of boosterTargets.get(index).affected) cells[member].classList.add('power-preview');
+}
+
+function selectBooster(type) {
+  showBoosterPreview(null);
+  boosterTargets.clear();
+  boosterSelection = null;
+  booster = type;
+  boardElement.classList.toggle('is-targeting', Boolean(type));
+  for (let index = 0; index < count; index++) {
+    const target = type && boosterTarget(type, index);
+    cells[index].classList.toggle('power-target', Boolean(target));
+    if (target) boosterTargets.set(index, target);
+  }
+}
+
+function useTargetedBooster(index) {
+  const type = booster;
+  const target = boosterTargets.get(index);
+  if (!target) {
+    note(type === 'paint' ? 'Choose a plain candy next to another color.' : 'Choose a colored candy for Sugar Star.');
+    return;
+  }
+  if (type !== 'hammer' && boosterSelection !== index) {
+    boosterSelection = index;
+    showBoosterPreview(index);
+    const label = type === 'paint' ? labels[target.color] : String(target.affected.size) + ' tiles highlighted';
+    note(label + ' · Tap again to use.', true);
+    feedback.haptic('tap');
+    return;
+  }
+  if (type === 'paint') return usePaint(index, target.color);
+  beginTurn();
+  selectBooster(null);
+  finishCoach();
+  spend(type);
+  renderControls();
+  resolve(target.plan);
 }
 
 function tap(index) {
@@ -818,13 +903,28 @@ for (let i = 0; i < count; i++) {
   tile.type = 'button';
   tile.tabIndex = i === 0 ? 0 : -1;
   tile.dataset.index = i;
-  tile.addEventListener('click', event => { if (event.detail === 0) tap(i); });
-  tile.addEventListener('focus', () => { updateFocus(i); });
+  tile.addEventListener('click', event => {
+    const activate = event.detail === 0 || pendingTap === i;
+    pendingTap = null;
+    if (activate) tap(i);
+  });
+  tile.addEventListener('focus', () => {
+    updateFocus(i);
+    if (tile.matches(':focus-visible') && boosterTargets.has(i)) showBoosterPreview(i);
+  });
   cells.push(tile);
   boardElement.append(tile);
 }
 
 boardElement.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && booster) {
+    event.preventDefault();
+    selectBooster(null);
+    updateCoach();
+    renderControls();
+    note();
+    return;
+  }
   const offsets = { ArrowUp: -size, ArrowDown: size, ArrowLeft: -1, ArrowRight: 1 };
   const offset = offsets[event.key];
   if (!offset) return;
@@ -836,11 +936,18 @@ boardElement.addEventListener('keydown', event => {
 boardElement.addEventListener('pointerdown', event => {
   const tile = event.target.closest('.cell');
   if (!tile || !event.isPrimary || event.button !== 0 || !canAct()) return;
+  pendingTap = null;
   const index = Number(tile.dataset.index);
-  const plan = !booster && engine.popPlan(state.board, index);
+  const plan = booster ? null : engine.popPlan(state.board, index);
   const group = plan ? [...plan.cells] : [];
-  touch = { id: event.pointerId, index, x: event.clientX, y: event.clientY, group };
+  const reward = plan?.creations.get(index)?.special;
+  touch = { id: event.pointerId, index, x: event.clientX, y: event.clientY, group, reward };
   group.forEach(i => cells[i].classList.add('press-group'));
+  if (reward) {
+    tile.dataset.preview = reward;
+    boardElement.classList.add('is-previewing-group');
+  }
+  if (boosterTargets.has(index)) showBoosterPreview(index);
   tile.setPointerCapture(event.pointerId);
 });
 
@@ -849,6 +956,11 @@ function clearPress(event) {
   const gesture = touch;
   touch = null;
   gesture.group.forEach(i => cells[i].classList.remove('press-group'));
+  if (gesture.reward) {
+    delete cells[gesture.index].dataset.preview;
+    boardElement.classList.remove('is-previewing-group');
+  }
+  showBoosterPreview();
   return gesture;
 }
 
@@ -856,18 +968,25 @@ boardElement.addEventListener('pointerup', event => {
   const gesture = clearPress(event);
   if (!gesture) return;
   const distance = Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y);
-  if (distance < Math.max(12, cells[gesture.index].offsetWidth * .4)) tap(gesture.index);
+  // Finish the tap on click so an immediate result dialog cannot receive the same gesture.
+  if (distance < Math.max(12, cells[gesture.index].offsetWidth * .4)) pendingTap = gesture.index;
 });
 
 boardElement.addEventListener('pointercancel', clearPress);
 boardElement.addEventListener('lostpointercapture', clearPress);
+boardElement.addEventListener('pointerover', event => {
+  if (event.pointerType === 'touch' || touch || !booster) return;
+  const index = Number(event.target.closest('.cell')?.dataset.index);
+  showBoosterPreview(boosterTargets.has(index) ? index : boosterSelection);
+});
+boardElement.addEventListener('pointerleave', () => { if (!touch) showBoosterPreview(); });
 
 $('hint-button').addEventListener('click', () => {
   if (state.status !== 'active') {
     showResult();
     return;
   }
-  booster = null;
+  selectBooster(null);
   hideHints();
   updateCoach();
   renderControls();
@@ -886,9 +1005,9 @@ for (const type of boosterTypes) {
       return;
     }
     hideHints();
-    booster = booster === type ? null : type;
+    selectBooster(booster === type ? null : type);
     updateCoach();
-    note(booster ? boosterNotes[booster] : undefined);
+    note(booster && !boosterTargets.size ? 'No tiles for this booster.' : booster ? boosterNotes[booster] : undefined);
     renderControls();
   });
 }
@@ -959,7 +1078,7 @@ window.Bonbon = {
       return true;
     }
     if (!locked && booster) {
-      booster = null;
+      selectBooster(null);
       updateCoach();
       renderControls();
       note();
