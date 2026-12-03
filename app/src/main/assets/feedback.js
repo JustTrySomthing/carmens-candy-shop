@@ -731,6 +731,73 @@ const feedback = (() => {
     setTimeout(() => swirl.remove(), 610);
   }
 
+  function sugarBurst(layer, x, y, colors, count, reach, wait = 0) {
+    if (!motion() || document.hidden || !layer.animate) return;
+    const burst = document.createElement('span');
+    burst.className = 'sugar-burst';
+    burst.style.left = x;
+    burst.style.top = y;
+    const ring = document.createElement('span');
+    ring.className = 'sugar-ring';
+    ring.style.color = colors[0];
+    const sparks = Array.from({ length: count }, (_, index) => {
+      const spark = document.createElement('span');
+      spark.className = 'sugar-spark';
+      spark.style.color = colors[index % colors.length];
+      return spark;
+    });
+    burst.append(ring, ...sparks);
+    layer.append(burst);
+    const duration = reach > 40 ? 790 : 470;
+    const expansion = reach / 12;
+    const animations = [animate(ring, [
+      { scale: .35, opacity: 0 },
+      { scale: expansion * .5, opacity: .86, offset: .24 },
+      { scale: expansion * .8, opacity: .48, offset: .56 },
+      { scale: expansion, opacity: 0 }
+    ], duration * .7, 'ease-out', wait)];
+    for (const [index, spark] of sparks.entries()) {
+      const angle = index * 360 / count - 90;
+      const distance = reach * (index % 3 === 0 ? .78 : 1);
+      const ray = 'rotate(' + angle + 'deg) translateX(';
+      animations.push(animate(spark, [
+        { transform: ray + '3px) scale(.3)', opacity: 0 },
+        { transform: ray + distance * .55 + 'px) scale(1)', opacity: 1, offset: .26 },
+        { transform: ray + distance * .84 + 'px) scale(.85)', opacity: .86, offset: .64 },
+        { transform: ray + distance + 'px) scale(.2)', opacity: 0 }
+      ], duration + (index % 3) * 38, 'linear', wait));
+    }
+    Promise.all(animations).then(() => burst.remove());
+  }
+
+  function goalFilled(check, flavor) {
+    if (!motion()) return;
+    const box = check.getBoundingClientRect();
+    const colors = ['#fff1b5', '#baffde', palette[flavor] || '#a6dcff'];
+    sugarBurst(document.getElementById('order-effects'), box.left + box.width / 2 + 'px',
+      box.top + box.height / 2 + 'px', colors, 6, 19);
+    animate(check, [{ scale: .74 }, { scale: 1.28, offset: .34 }, { scale: 1 }], 320);
+  }
+
+  function orderFilled(badge) {
+    if (!motion()) return;
+    const box = badge.getBoundingClientRect();
+    const layer = document.getElementById('order-effects');
+    const y = box.top + box.height / 2 + 'px';
+    sugarBurst(layer, (box.left - 9) + 'px', y, ['#ffe09f', '#fff5d4', '#f69dcc'], 7, 25);
+    sugarBurst(layer, (box.right + 9) + 'px', y, ['#ffe09f', '#fff5d4', '#9feecf'], 7, 25, 65);
+    animate(badge, [
+      { boxShadow: '0 0 0 0 #ffdb9840' },
+      { boxShadow: '0 0 15px 2px #ffe6aa90', offset: .3 },
+      { boxShadow: '0 0 0 0 #ffdb9800' }
+    ], 510);
+  }
+
+  function districtFireworks(layer) {
+    sugarBurst(layer, '20%', '53%', ['#ffe094', '#ffeef5', '#f7a0d4'], 10, 49, 110);
+    sugarBurst(layer, '81%', '63%', ['#fff1ae', '#a8f1d9', '#bea8ff'], 10, 44, 295);
+  }
+
   function celebrate(layer, count = 18) {
     if (!motion()) return;
     const colors = ['#f67aad', '#f9bd5e', '#b99aff', '#72dfbd', '#ffefb2'];
@@ -751,5 +818,5 @@ const feedback = (() => {
     syncMusic();
   });
 
-  return { update, motion, unlock, chime, cascadeSound, clearSound, haptic, animate, resetEffects, announce, scoreTick, collectGoals, dropDebris, clearEffects, shuffleEffects, celebrate };
+  return { update, motion, unlock, chime, cascadeSound, clearSound, haptic, animate, resetEffects, announce, scoreTick, collectGoals, dropDebris, clearEffects, shuffleEffects, goalFilled, orderFilled, districtFireworks, celebrate };
 })();

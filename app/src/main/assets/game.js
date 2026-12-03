@@ -229,7 +229,9 @@ function updateGoalCounter(target, color, remaining) {
   target.classList.toggle('complete', remaining === 0);
   target.style.setProperty('--filled', Math.min(1, 1 - remaining / level.goal[color]));
   target.lastElementChild.textContent = remaining ? remaining.toLocaleString('en-US') : '✓';
-  if (previous !== undefined && remaining < Number(previous)) {
+  if (previous !== undefined && remaining === 0) {
+    feedback.goalFilled(target.lastElementChild, color);
+  } else if (previous !== undefined && remaining < Number(previous)) {
     feedback.animate(target, [
       { transform: 'scale(1)' }, { transform: 'scale(1.16)', offset: .31 }, { transform: 'scale(1)' }
     ], 220);
@@ -607,7 +609,11 @@ async function resolve(plan, bonus = null) {
   if (celebrateCascade) feedback.announce('Sugar Cascade ×' + wave, cascadePoints);
   if (state.status !== 'active') {
     await Promise.all(goalFlights);
-    await delay(celebrateCascade || initial.spectacle ? 690 : wave || initial.power ? 320 : 180);
+    if (complete) {
+      cheerForMove();
+      feedback.orderFilled($('level-number'));
+    }
+    await delay(celebrateCascade || initial.spectacle ? 690 : complete ? 460 : wave || initial.power ? 320 : 180);
     endTurn();
     showResult(true);
   } else endTurn();
@@ -1007,7 +1013,10 @@ function showResult(celebrate = false) {
     : [element('span', 'result-retry-mark', '✧')]));
   const confetti = $('receipt-confetti');
   confetti.replaceChildren();
-  if (won && celebrate) feedback.celebrate(confetti, showCarmen ? 24 : 3 + stars * 5);
+  if (won && celebrate) {
+    feedback.celebrate(confetti, showCarmen ? 12 : 3 + stars * 5);
+    if (showCarmen) feedback.districtFireworks(confetti);
+  }
   const best = $('result-best');
   best.textContent = state.newRecord ? 'New personal best' : 'Personal best · ' + formatNumber(save.bestScores[levelIndex] || 0);
   $('result-summary').textContent = won ? stars + ' of 3 stars' : 'Try again to fill the rest of your order.';

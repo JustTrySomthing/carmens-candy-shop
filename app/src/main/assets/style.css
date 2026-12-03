@@ -1804,6 +1804,32 @@ dialog {
   aspect-ratio: .66;
   clip-path: polygon(18% 0, 74% 12%, 100% 39%, 61% 100%, 0 64%);
 }
+.sugar-burst {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.sugar-ring {
+  position: absolute;
+  opacity: 0;
+  inset: -12px auto auto -12px;
+  width: 24px;
+  height: 24px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+.sugar-spark {
+  position: absolute;
+  opacity: 0;
+  inset: -1.5px auto auto -5px;
+  width: 10px;
+  height: 3px;
+  border-radius: 50%;
+  background: linear-gradient(90deg, transparent, currentColor 40%, #fff9eb 88%, currentColor);
+  box-shadow: 0 0 4px currentColor;
+}
+.receipt-confetti .sugar-spark { width: 14px; height: 4px; inset: -2px auto auto -7px; }
 .score-tick {
   position: absolute;
   opacity: 0;
@@ -2029,7 +2055,7 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
     radial-gradient(ellipse at 50% 74%, #ffd09279, #863f6f36 41%, #241530a3 78%),
     linear-gradient(0deg, #402440cc, #3b1d4d17), var(--receipt-art) center 52% / cover, #452847;
 }
-#result-dialog.won .receipt-label { z-index: 2; font-size: 14px; padding: 5px 12px; }
+#result-dialog.won .receipt-label { z-index: 4; font-size: 14px; padding: 5px 12px; }
 .receipt-mascot {
   z-index: 1;
   position: relative;
