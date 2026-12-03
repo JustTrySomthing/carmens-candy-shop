@@ -86,12 +86,17 @@
     }));
   }
 
-  byTutorialId('play-tutorial').addEventListener('click', () => {
-    byTutorialId('settings-dialog').close();
+  function openTutorial() {
     step = 0;
     renderLesson();
     dialog.showModal();
+  }
+
+  byTutorialId('play-tutorial').addEventListener('click', () => {
+    byTutorialId('settings-dialog').close();
+    openTutorial();
   });
+  byTutorialId('welcome-tutorial').addEventListener('click', openTutorial);
   next.addEventListener('click', () => {
     if (step === lessons.length - 1) dialog.close();
     else {

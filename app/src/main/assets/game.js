@@ -11,6 +11,15 @@ const helpDialog = $('help-dialog');
 const replayDialog = $('replay-dialog');
 const progressDialog = $('progress-dialog');
 const settingsDialog = $('settings-dialog');
+const welcomeDialog = $('welcome-dialog');
+const stageCarmen = $('stage-carmen');
+const cheerArt = stageCarmen.querySelector('.carmen-cheer');
+let cheerArtReady = false;
+if (cheerArt.decode) cheerArt.decode().then(() => { cheerArtReady = true; }, () => {});
+else {
+  cheerArtReady = cheerArt.complete && cheerArt.naturalWidth > 0;
+  cheerArt.addEventListener('load', () => { cheerArtReady = true; }, { once: true });
+}
 const moveText = $('moves');
 const labels = {
   berry: 'Berry candy', lemon: 'Lemon candy', mint: 'Mint candy',
@@ -37,13 +46,13 @@ const newSave = () => ({
   current: 0, best: {}, attempts: {}, muted: false, streak: 0, supplies: 0,
   boosterStock: { hammer: 1, shuffle: 1, star: 1, paint: 1 }, boosterRewardProgress: 0, boosterPicks: 0, earlyStarChest: false,
   collected: {}, milestoneBoosters: {}, wordSearchHistory: [], winMessageHistory: {},
-  music: true, haptics: true, quietMotion: false, tutorial: {}, bestScores: {}
+  music: true, haptics: true, quietMotion: false, tutorial: { welcomePending: true }, bestScores: {}
 });
 let save = newSave();
 try {
   const saved = JSON.parse(localStorage.getItem(saveKey));
   if (saved && Number.isInteger(saved.current) && levels[saved.current] && saved.best && saved.attempts) {
-    save = { ...save, ...saved };
+    save = { ...save, ...saved, tutorial: saved.tutorial ?? {} };
     if (saved.earlyStarChest === undefined) save.earlyStarChest = totalStars(saved.best) >= 9;
     if (saved.boosterRewardProgress === undefined && saved.boosterPicks > 0) {
       // Introduce the new pacing without discarding choices already earned in an older save.
@@ -366,7 +375,7 @@ function displayStage() {
   document.documentElement.dataset.district = $('stage').dataset.theme;
   $('level-number').textContent = 'Level ' + formatNumber(levelIndex + 1);
   clearTimeout(carmenCheerTimer);
-  $('stage-carmen').classList.remove('is-cheering');
+  stageCarmen.classList.remove('is-cheering');
   $('streak-chip').hidden = save.streak === 0;
   $('streak-chip').textContent = save.streak + ' win streak';
   note();
@@ -379,6 +388,12 @@ function displayStage() {
   updateCoach();
   writeSave();
   if (state.status !== 'active') showResult();
+  else if (levelIndex === 0 && save.tutorial.welcomePending) {
+    if (splash.hidden) welcomeDialog.showModal();
+    else document.addEventListener('shop-ready', () => {
+      if (levelIndex === 0 && save.tutorial.welcomePending) welcomeDialog.showModal();
+    }, { once: true });
+  }
 }
 
 function shouldCoach() {
@@ -592,10 +607,10 @@ function describeOrderHint({ goals, finishes, plan }) {
 }
 
 function cheerForMove() {
-  const carmen = $('stage-carmen');
+  if (!cheerArtReady) return;
   clearTimeout(carmenCheerTimer);
-  carmen.classList.add('is-cheering');
-  carmenCheerTimer = setTimeout(() => carmen.classList.remove('is-cheering'), 1350);
+  stageCarmen.classList.add('is-cheering');
+  carmenCheerTimer = setTimeout(() => stageCarmen.classList.remove('is-cheering'), 1350);
 }
 
 async function clearWave(plan, bonus, wave) {
@@ -1278,6 +1293,14 @@ for (const type of boosterTypes) {
   $('booster-reward-options').append(choice);
 }
 
+welcomeDialog.addEventListener('cancel', event => event.preventDefault());
+for (const id of ['welcome-play', 'welcome-tutorial']) {
+  $(id).addEventListener('click', () => {
+    delete save.tutorial.welcomePending;
+    writeSave();
+    welcomeDialog.close();
+  });
+}
 $('settings-button').addEventListener('click', showSettings);
 $('sound-button').addEventListener('click', () => {
   save.muted = !save.muted;
@@ -1289,8 +1312,10 @@ $('resume-campaign').addEventListener('click', () => {
   openLevel(unlockedLevel());
 });
 replayDialog.addEventListener('close', () => {
-  if (replayDialog.returnValue === 'replay') openLevel(levelIndex, true);
-  else showSettings();
+  if (replayDialog.returnValue === 'replay') {
+    if (levelIndex === 0) save.tutorial.welcomePending = true;
+    openLevel(levelIndex, true);
+  } else showSettings();
 });
 progressDialog.addEventListener('close', () => {
   const action = progressAction;
@@ -1301,7 +1326,7 @@ progressDialog.addEventListener('close', () => {
 $('start-over').addEventListener('click', () => {
   confirmProgress(() => replaceProgress(newSave()), 'Start over from Level 1?',
     'This erases your saved levels, stars, boosters, and supplies on this device. Export a backup first if you want to keep them.',
-    'Erase progress and start over', true);
+    'Erase Progress and Start Over', true);
 });
 
 $('export-progress').addEventListener('click', () => {
@@ -1398,7 +1423,7 @@ window.Bonbon = {
     const dialog = document.querySelector('dialog[open]');
     if (dialog) {
       if (bonusDialog.open) closeWordBonus();
-      else if (dialog !== resultDialog || (!boosterRewardDue() && !state.wordSearchBonus)) dialog.close();
+      else if (dialog !== welcomeDialog && (dialog !== resultDialog || (!boosterRewardDue() && !state.wordSearchBonus))) dialog.close();
       return true;
     }
     if (!locked && booster) {
@@ -1426,11 +1451,11 @@ if (window.CarmenUpdates) {
     const busy = checking || downloading || verifying;
     check.disabled = busy;
     check.setAttribute('aria-busy', String(checking));
-    check.textContent = checking ? 'Checking…' : 'Check for update';
+    check.textContent = checking ? 'Checking…' : 'Check for Update';
     install.disabled = busy;
     install.setAttribute('aria-busy', String(downloading || verifying));
     install.textContent = downloading ? 'Downloading…' : verifying ? 'Preparing install…'
-      : readyToInstall ? 'Install update' : 'Download & install';
+      : readyToInstall ? 'Install Update' : 'Download & Install';
     status.textContent = message;
   }
 
