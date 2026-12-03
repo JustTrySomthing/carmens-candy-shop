@@ -12,14 +12,7 @@ const replayDialog = $('replay-dialog');
 const progressDialog = $('progress-dialog');
 const settingsDialog = $('settings-dialog');
 const welcomeDialog = $('welcome-dialog');
-const stageCarmen = $('stage-carmen');
-const cheerArt = stageCarmen.querySelector('.carmen-cheer');
-let cheerArtReady = false;
-if (cheerArt.decode) cheerArt.decode().then(() => { cheerArtReady = true; }, () => {});
-else {
-  cheerArtReady = cheerArt.complete && cheerArt.naturalWidth > 0;
-  cheerArt.addEventListener('load', () => { cheerArtReady = true; }, { once: true });
-}
+const carmenMotion = createCarmenMotion($('stage-carmen'), () => canAct() && !touch && !booster);
 const moveText = $('moves');
 const labels = {
   berry: 'Berry candy', lemon: 'Lemon candy', mint: 'Mint candy',
@@ -77,7 +70,6 @@ let suggested = [];
 let hintMarker;
 let touch = null;
 let pendingTap = null;
-let carmenCheerTimer;
 let keyboardCell = 0;
 let coached = [];
 let checkpointSaved = false;
@@ -377,8 +369,7 @@ function displayStage() {
   $('stage').dataset.theme = district.theme;
   document.documentElement.dataset.district = $('stage').dataset.theme;
   $('level-number').textContent = 'Level ' + formatNumber(levelIndex + 1);
-  clearTimeout(carmenCheerTimer);
-  stageCarmen.classList.remove('is-cheering');
+  carmenMotion.reset();
   $('streak-chip').hidden = save.streak === 0;
   $('streak-chip').textContent = save.streak + ' win streak';
   note();
@@ -518,6 +509,7 @@ function canAct() {
 
 function beginTurn() {
   locked = true;
+  carmenMotion.activity();
   state.opening = false;
   hideHints();
   renderControls();
@@ -526,6 +518,7 @@ function beginTurn() {
 function endTurn() {
   locked = false;
   renderControls();
+  carmenMotion.activity();
 }
 
 function tryPop(at) {
@@ -604,13 +597,6 @@ function describeOrderHint({ goals, finishes, plan }) {
   return 'Tap the highlighted candy.';
 }
 
-function cheerForMove() {
-  if (!cheerArtReady) return;
-  clearTimeout(carmenCheerTimer);
-  stageCarmen.classList.add('is-cheering');
-  carmenCheerTimer = setTimeout(() => stageCarmen.classList.remove('is-cheering'), 1350);
-}
-
 async function clearWave(plan, bonus, wave) {
   const cleared = engine.expand(state.board, plan);
   const special = [...cleared].find(i => !plan.creations.has(i) && state.board[i].special);
@@ -651,9 +637,7 @@ async function clearWave(plan, bonus, wave) {
     cells[i].classList.add('pop');
   }
   await delay(Math.max(0, ...impacts.values()) + 142);
-  if (activation || plan.combo || cleared.size >= 10 || wave === 2 || Object.values(collection.remaining).every(n => n === 0)) {
-    cheerForMove();
-  }
+  const cheer = Boolean(activation || plan.combo || cleared.size >= 10);
   if (spectacle) feedback.announce(caption || 'Sugar Storm', points);
   else feedback.scoreTick(points, $('score'));
   if (caption && !wave) note(caption, true);
@@ -688,7 +672,7 @@ async function clearWave(plan, bonus, wave) {
   const complete = Object.values(state.goal).every(n => n === 0);
   const limits = engine.cascadeLimits(levelIndex);
   const next = !complete && wave < limits.waves ? engine.cascadePlan(before, state.board, drops, limits.tiles) : null;
-  return { next, complete, spectacle, power, points, tiles: cleared.size };
+  return { next, complete, spectacle, power, points, cheer, tiles: cleared.size };
 }
 
 async function resolve(plan, bonus = null) {
@@ -697,13 +681,16 @@ async function resolve(plan, bonus = null) {
   let wave = 0;
   let cascadePoints = 0;
   let cascadeTiles = 0;
+  let cheer = initial.cheer;
   while (result.next) {
     result = await clearWave(result.next, null, ++wave);
     cascadePoints += result.points;
     cascadeTiles += result.tiles;
+    cheer ||= result.cheer;
   }
   const celebrateCascade = wave >= 3 || (wave >= 2 && cascadeTiles >= 15);
   const complete = result.complete;
+  const bigMove = wave >= 2 || initial.spectacle || (plan.combo && initial.tiles >= 12);
   if (state.moves === 0 || complete) {
     finishAttempt(complete);
   } else if (!engine.hint(state.board, level.mode)) {
@@ -713,14 +700,15 @@ async function resolve(plan, bonus = null) {
   if (celebrateCascade) feedback.announce('Sugar Cascade ×' + wave, cascadePoints);
   if (state.status !== 'active') {
     await Promise.all(goalFlights);
-    if (complete) {
-      cheerForMove();
-      feedback.orderFilled($('level-number'));
-    }
-    await delay(celebrateCascade || initial.spectacle ? 690 : complete ? 460 : wave || initial.power ? 320 : 180);
+    const reaction = (complete || cheer || bigMove) && carmenMotion.celebrate(bigMove);
+    if (complete) feedback.orderFilled($('level-number'));
+    await delay(reaction === 'fist' || celebrateCascade || initial.spectacle ? 690 : complete ? 460 : wave || initial.power ? 320 : 180);
     endTurn();
     showResult(true);
-  } else endTurn();
+  } else {
+    if (cheer || bigMove) carmenMotion.celebrate(bigMove);
+    endTurn();
+  }
 }
 
 function flyOrder(collections, impacts) {

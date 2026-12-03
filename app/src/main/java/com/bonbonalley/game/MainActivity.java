@@ -321,6 +321,7 @@ public final class MainActivity extends Activity {
                 case "/progress.js":
                 case "/tutorial.js":
                 case "/bonus.js":
+                case "/carmen-motion.js":
                 case "/game.js": mime = "text/javascript"; charset = "UTF-8"; break;
                 case "/bricolage.woff2":
                 case "/dm-sans.woff2": mime = "font/woff2"; break;
@@ -343,6 +344,8 @@ public final class MainActivity extends Activity {
                 case "/art-candy-paint.webp":
                 case "/carmen-mascot.webp":
                 case "/carmen-celebration.webp":
+                case "/carmen-think.webp":
+                case "/carmen-fist.webp":
                 case "/carmen-stage.webp":
                 case "/carmen-cheer.webp":
                 case "/carmen-logo.webp": mime = "image/webp"; break;
