@@ -589,7 +589,7 @@ dialog p { margin-top: 7px; color: var(--muted); font-size: 14px; line-height: 1
 .prize-row p { margin-top: 4px; font-size: 11px; }
 .prize-row progress { width: 100%; height: 7px; vertical-align: middle; accent-color: #a065c9; }
 .result-stars { animation: stars-in .38s cubic-bezier(.24, .65, .35, 1.35) both; }
-@keyframes stars-in { from { opacity: 0; transform: scale(.45) translateY(8px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+@keyframes stars-in { from { opacity: 0; transform: scale(.45) translateY(8px); } to { opacity: 1; transform: scale(1); } }
 
 @media (max-width: 700px) {
   .settings-nav { width: 38px; padding: 0; }
@@ -608,7 +608,7 @@ dialog p { margin-top: 7px; color: var(--muted); font-size: 14px; line-height: 1
   place-items: center;
   overflow: hidden;
   isolation: isolate;
-  background: #281536;
+  background: #302036;
   color: #fff3ed;
   transition: opacity .34s ease, visibility .34s;
 }
@@ -624,29 +624,34 @@ dialog p { margin-top: 7px; color: var(--muted); font-size: 14px; line-height: 1
 }
 @keyframes sky-arrives { from { opacity: .55; transform: scale(1.06); } to { opacity: 1; transform: scale(1); } }
 .splash-center {
+  position: relative;
   display: grid;
-  width: min(510px, calc(100vw - 36px), 64vh);
+  width: min(450px, 85vw, 58vh);
   place-items: center;
-  transform: translateY(-3vh);
 }
 .splash-logo {
   position: relative;
   display: grid;
   width: 100%;
+  aspect-ratio: 1;
   place-items: center;
-  animation: logo-arrives .8s cubic-bezier(.23, .84, .45, 1.12) both;
+  min-width: 0;
 }
 .splash-logo img {
   display: none;
   width: 100%;
   height: auto;
-  max-height: 64vh;
+  max-height: 58vh;
   object-fit: contain;
   filter: drop-shadow(0 12px 18px #1f0b2b91);
 }
-.splash.has-logo .splash-logo img { display: block; }
-.splash.has-logo .splash-fallback { display: none; }
+.splash.has-logo .splash-logo img {
+  display: block;
+  animation: logo-arrives .42s ease-out both;
+}
+.splash.image-failed .splash-fallback { display: block; }
 .splash-fallback {
+  display: none;
   color: #fff1cf;
   text-align: center;
   text-shadow: 0 4px #c95190, 0 9px #5c2a74, 0 13px 18px #2f1049;
@@ -655,35 +660,41 @@ dialog p { margin-top: 7px; color: var(--muted); font-size: 14px; line-height: 1
   padding: 21px 15px;
 }
 @keyframes logo-arrives {
-  from { opacity: 0; transform: scale(.78) translateY(20px); }
-  to { opacity: 1; transform: scale(1) translateY(0); }
+  from { opacity: 0; transform: scale(.97); }
+  to { opacity: 1; transform: scale(1); }
 }
 .splash-shine {
   position: absolute;
   inset: 0;
   opacity: 0;
-  background: linear-gradient(116deg, transparent 40%, #fff8dca3 48%, #fffdf4be 50%, transparent 58%);
+  background: linear-gradient(116deg, transparent 40%, #fff8dc40 48%, #fffdf465 50%, transparent 58%);
   background-size: 310% 100%;
   mask: url('carmen-mascot.webp') center / contain no-repeat;
 }
 .splash.has-logo .splash-shine { animation: shine-logo .64s .63s ease-out both; }
 @keyframes shine-logo { from { opacity: 1; background-position: 100% 0; } to { opacity: 0; background-position: 0 0; } }
 .splash-load {
+  position: absolute;
+  top: 100%;
+  justify-self: center;
   width: min(174px, 43vw);
   height: 5px;
-  margin-top: clamp(18px, 4vh, 34px);
+  margin-top: clamp(16px, 3.3vh, 28px);
   overflow: hidden;
   border-radius: 9px;
   background: #fff3ef49;
 }
 .splash-load span {
   display: block;
+  transform: scaleX(.08);
   width: 100%;
   height: 100%;
   transform-origin: left center;
   border-radius: inherit;
   background: linear-gradient(90deg, #f177af, #ffc8aa, #fff0a7);
-  animation: fill-tray 1.36s .08s cubic-bezier(.26, .59, .55, 1) both;
+}
+.splash.has-logo .splash-load span, .splash.image-failed .splash-load span {
+  animation: fill-tray 2.22s .08s cubic-bezier(.26, .59, .55, 1) both;
 }
 @keyframes fill-tray { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .splash-sparkles { position: absolute; inset: 0; pointer-events: none; }
