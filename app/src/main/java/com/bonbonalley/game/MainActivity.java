@@ -325,6 +325,7 @@ public final class MainActivity extends Activity {
                 case "/carmen-motion.js":
                 case "/game.js": mime = "text/javascript"; charset = "UTF-8"; break;
                 case "/bricolage.woff2":
+                case "/nunito-black.woff2":
                 case "/dm-sans.woff2": mime = "font/woff2"; break;
                 case "/alley.webp":
                 case "/pier.webp":

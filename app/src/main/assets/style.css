@@ -10,6 +10,12 @@
   font-weight: 400 800;
   font-display: swap;
 }
+@font-face {
+  font-family: 'Nunito Black';
+  src: url('nunito-black.woff2') format('woff2');
+  font-weight: 900;
+  font-display: swap;
+}
 
 :root {
   color-scheme: light;
@@ -1153,6 +1159,11 @@ dialog::backdrop { background: #22152eb3; }
 .result-stars { min-height: 47px; }
 .won .result-stars { position: relative; margin: -43px 0 6px; gap: 0; }
 #result-title { color: #61254e; font-size: clamp(26px, 7.5vw, 39px); line-height: 1.06; text-shadow: 0 1px #fff3dc; text-wrap: balance; }
+#result-dialog.won:not(.choosing-booster) #result-title {
+  font-family: 'Nunito Black', var(--heading);
+  font-weight: 900;
+  letter-spacing: -.025em;
+}
 #result-summary { color: #5f365c; font-weight: 700; }
 #result-main {
   background: linear-gradient(180deg, #a0457f, #732b64);
