@@ -313,7 +313,12 @@ function paintWords() {
   const marked = new Set([...found.values()].flat());
   letterButtons.forEach((node,index) => {
     node.classList.toggle('found', marked.has(index));
-    node.classList.toggle('hinted', wordClue.includes(index) && !marked.has(index));
+    const hinted = wordClue[0] === index;
+    if (node.classList.contains('hinted') !== hinted) {
+      node.classList.toggle('hinted', hinted);
+      if (hinted) node.setAttribute('aria-description', 'First letter hint');
+      else node.removeAttribute('aria-description');
+    }
   });
   wordChips.forEach((node,index) => node.classList.toggle('found', found.has(index) && !wordFlights.has(index)));
   metric.textContent = found.size + ' / ' + words.length;
@@ -429,7 +434,7 @@ function resetWords(saved) {
   renderWordGrid(saved);
   found = new Map(saved?.found);
   wordStart = null;
-  wordClue = saved?.wordClue ?? [];
+  wordClue = saved?.wordClue?.slice(0, 1) ?? [];
   misses = saved?.misses ?? 0;
   wordHints = saved?.wordHints ?? 0;
   byId('rule-finish').textContent = completionBoosters + ' boosters for finishing';
@@ -497,9 +502,9 @@ function hintWord() {
   if (!next) return;
   wordHints++;
   wordStart = null;
-  wordClue = next.slots.slice(0,2);
+  wordClue = [next.slots[0]];
   statusText.classList.remove('found-word');
-  statusText.textContent = 'The first two letters of ' + next.word + ' are marked.';
+  statusText.textContent = 'The first letter of ' + next.word + ' is marked.';
   paintWords();
   saveRound();
 }

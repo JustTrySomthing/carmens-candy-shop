@@ -78,7 +78,8 @@ h1[tabindex]:focus{outline:none}
 .letter span{position:relative;z-index:2;pointer-events:none;text-shadow:0 1px 2px #271427}
 .letter.trace{position:relative;z-index:2;background:linear-gradient(155deg,#ffe6ab,#efae86);border-color:#fff3cb;color:#502945}
 .letter.trace span{text-shadow:none}
-.letter.hinted{outline:2px solid #ffe48e;outline-offset:-2px;box-shadow:inset 0 0 9px #ffcc7680}
+.letter.hinted{position:relative}
+.letter.hinted::after{content:'';position:absolute;inset:0;z-index:2;border:2px solid #ffe4a5b0;border-radius:inherit;box-shadow:inset 0 0 7px #ffd08b45;pointer-events:none}
 .letter:focus-visible{position:relative;z-index:3;outline-offset:0}
 .trail-layer{position:absolute;inset:0;z-index:1;pointer-events:none}
 .trail{position:absolute;height:var(--trail-size);transform-origin:left center;transform:translateY(-50%) rotate(var(--angle));pointer-events:none}
@@ -94,10 +95,12 @@ h1[tabindex]:focus{outline:none}
 .flying-word-letter{position:absolute;translate:-50% -50%;color:#fff7dc;font-family:var(--heading);font-style:normal;font-weight:800;line-height:1;text-shadow:0 1px 2px #26182d,0 0 8px var(--ink)}
 .hint{min-width:60px;background:linear-gradient(155deg,#644353,#483249);border-color:#e0b18c96}
 @media(prefers-reduced-motion:no-preference){
+  .letter.hinted::after{animation:hint-pulse 1.55s ease-in-out 3}
   .trail.fresh::before{animation:trail-reveal .33s cubic-bezier(.2,.75,.2,1) both}
   .word-list li.just-found,.progress span.just-found{animation:find-reveal .45s cubic-bezier(.2,.78,.24,1) both}
   .find-spark{position:absolute;width:5px;height:5px;border-radius:1px;background:var(--ink);box-shadow:0 0 6px var(--ink);animation:find-spark .52s ease-out both}
 }
+@keyframes hint-pulse{0%,100%{opacity:1}50%{opacity:.42}}
 @keyframes trail-reveal{from{opacity:.45;scale:.54 .38;transform-origin:left center}to{opacity:1;scale:1 1;transform-origin:left center}}
 @keyframes find-reveal{0%{filter:brightness(1.85);scale:.92}42%{scale:1.06}100%{filter:brightness(1);scale:1}}
 @keyframes find-spark{from{opacity:1;transform:translate(-50%,-50%) rotate(30deg)}to{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(95deg) scale(.4)}}
@@ -146,3 +149,4 @@ h1[tabindex]:focus{outline:none}
   .goal-rule{justify-self:start;text-align:left}
 }
 [data-quiet-motion] .panel,[data-quiet-motion] .panel *{animation:none!important}
+[data-quiet-motion] .letter.hinted::after{animation:none}
