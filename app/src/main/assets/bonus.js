@@ -8,6 +8,9 @@ const completionBoosters = 3;
 const cleanSolveBoosters = 4;
 let level = milestoneStep;
 let campaignEnd = Infinity;
+let practice = false;
+let practiceWordIndex = 0;
+let wordRandom = Math.random;
 const formatLevel = number => number.toLocaleString('en-US');
 
 function hasNextLevel() {
@@ -121,7 +124,7 @@ let wordChips = [];
 
 function shuffle(items) {
   for (let i=items.length-1;i>0;i--) {
-    const j=Math.floor(Math.random()*(i+1));
+    const j=Math.floor(wordRandom()*(i+1));
     [items[i],items[j]]=[items[j],items[i]];
   }
   return items;
@@ -141,7 +144,7 @@ function chooseWords() {
       const mixed = fresh.filter(({theme})=>themes[theme]<2);
       const choices = mixed.length ? mixed : fresh.length ? fresh : eligible;
       const unseen = choices.find(({word})=>!lastUsed.has(word));
-      const selected = unseen ?? choices[Math.floor(Math.random()*Math.min(12,choices.length))];
+      const selected = unseen ?? choices[Math.floor(wordRandom()*Math.min(12,choices.length))];
       chosen.push(selected.word);
       themes[selected.theme]++;
     }
@@ -155,7 +158,7 @@ function rememberWords(words) {
 }
 
 function fillUnused(cells) {
-  return cells.map(letter=>letter||alphabet[Math.floor(Math.random()*alphabet.length)]);
+  return cells.map(letter=>letter||alphabet[Math.floor(wordRandom()*alphabet.length)]);
 }
 
 function hasSinglePath(cells,word) {
@@ -214,7 +217,7 @@ function placeWords(chosen) {
         if (routes.length) break;
       }
       if (!routes.length) break;
-      const slots=routes[Math.floor(Math.random()*routes.length)];
+      const slots=routes[Math.floor(wordRandom()*routes.length)];
       slots.forEach((slot,i)=>{cells[slot]=word[i];});
       entries.push({word,slots});
     }
@@ -241,16 +244,16 @@ function placeOnTemplate(chosen) {
 function makeTemplatePuzzle(chosen) {
   // These routes fit the maximum length in each slot with no intersections.
   const routes = [[1,9,9],[0,9,9],[8,8,7],[11,10,7],[74,1,7],[65,1,5],[3,1,5],[26,9,5]];
-  const transpose = Math.random()<.5;
+  const transpose = wordRandom()<.5;
   const cells = Array(letters*letters).fill('');
   const entries = chosen.map((word,index)=>{
     const [start,step,capacity] = routes[index];
-    const inset = Math.floor(Math.random()*(capacity-word.length+1));
+    const inset = Math.floor(wordRandom()*(capacity-word.length+1));
     const slots = Array.from(word,(_,i)=>{
       const slot = start+(inset+i)*step;
       return transpose ? slot%letters*letters+Math.floor(slot/letters) : slot;
     });
-    if (index<wordCount-2 && Math.random()<.5) slots.reverse();
+    if (index<wordCount-2 && wordRandom()<.5) slots.reverse();
     slots.forEach((slot,i)=>{cells[slot]=word[i];});
     return {word,slots};
   });
@@ -438,8 +441,8 @@ function resetWords(saved) {
   wordClue = saved?.wordClue?.slice(0, 1) ?? [];
   misses = saved?.misses ?? 0;
   wordHints = saved?.wordHints ?? 0;
-  byId('rule-finish').textContent = completionBoosters + ' boosters for finishing';
-  byId('rule-clean').textContent = cleanSolveBoosters + ' with no hints and up to 2 misses';
+  byId('rule-finish').textContent = practice ? 'Puzzle ' + formatLevel(practiceWordIndex + 1) : completionBoosters + ' boosters for finishing';
+  byId('rule-clean').textContent = practice ? '' : cleanSolveBoosters + ' with no hints and up to 2 misses';
   progress.replaceChildren(...words.map((_,index)=>{
     const pip = document.createElement('span');
     if (index<found.size) pip.className = 'filled';
@@ -608,7 +611,7 @@ wireWordBoard();
 function completeRound(clean) {
   byId('hint').disabled = true;
   byId('restart').disabled = true;
-  byId('round-skip').disabled = true;
+  byId('round-skip').disabled = !practice;
   wordBoard.classList.add('completed');
   statusText.textContent = 'Every word found!';
   finishTimer = setTimeout(() => {
@@ -629,7 +632,7 @@ function finish(clean) {
   byId('bank').textContent = 'Claim ' + earned + ' boosters';
   showPanel('reward');
   fireworks('reward-fireworks','reward');
-  renderReward();
+  if (!practice) renderReward();
   byId('reward-title').focus({ preventScroll: true });
 }
 
@@ -740,12 +743,24 @@ function fireworks(canvasId = 'fireworks',panelId = 'milestone') {
   fireFrame=requestAnimationFrame(draw);
 }
 
-function openMilestone({number,totalLevels,round,quiet = false,history = []}) {
+function openMilestone({number,totalLevels,round,quiet = false,history = [],practice: isPractice = false, wordIndex = 0}) {
   campaignEnd = totalLevels ?? Infinity;
   wordHistory = history.filter(word=>bankWords.has(word));
   document.documentElement.toggleAttribute('data-quiet-motion',quiet);
   selections = round?.selections ?? [];
   results = undefined;
+  practice = isPractice;
+  if (practice) {
+    practiceWordIndex = wordIndex;
+    let seed = Math.imul(wordIndex + 1, 0x9e3779b1) ^ 0x6cf282a9;
+    wordRandom = () => ((seed = Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+    for (const id of ['reward-amount-line','reward-instruction','booster-choices','campaign-reward-footer']) byId(id).hidden = true;
+    byId('round-skip').textContent = 'Exit practice';
+    byId('practice-finish').hidden = false;
+    byId('round-reset-practice').hidden = false;
+    play();
+    return;
+  }
   milestone(number,true);
   if (round) {
     play(round);
@@ -757,8 +772,30 @@ function openMilestone({number,totalLevels,round,quiet = false,history = []}) {
 
 byId('start').addEventListener('click',()=>play());
 byId('skip').addEventListener('click',()=>host.complete(null));
-byId('round-skip').addEventListener('click',()=>host.complete(null));
-byId('restart').addEventListener('click',()=>play());
+const practiceExit = byId('practice-exit-dialog');
+const practiceHost = window.parent.CarmenBonusPractice;
+byId('round-skip').addEventListener('click',()=>{
+  if (practice) practiceExit.showModal();
+  else host.complete(null);
+});
+for (const id of ['round-reset-practice','reward-reset-practice']) {
+  byId(id).addEventListener('click',()=>practiceHost.reset());
+}
+byId('practice-next').addEventListener('click',()=>practiceHost.next());
+byId('practice-exit').addEventListener('click',()=>practiceHost.exit());
+byId('practice-confirm-exit').addEventListener('click',()=>practiceHost.exit());
+window.bonusPracticeBack = () => {
+  if (practiceExit.open) practiceExit.close();
+  else if (!byId('round').hidden) practiceExit.showModal();
+  else return false;
+  return true;
+};
+function replayPuzzle() {
+  play({grid,words});
+}
+
+byId('practice-replay').addEventListener('click',replayPuzzle);
+byId('restart').addEventListener('click',()=>practice ? replayPuzzle() : play());
 byId('hint').addEventListener('click',hintWord);
 byId('bank').addEventListener('click',()=>{
   if (!results || results.claimed || selections.length!==results.earned) return;

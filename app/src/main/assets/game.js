@@ -1101,26 +1101,165 @@ function showResult(celebrate = false) {
   }
 }
 
-function openBonus() {
-  clearTimeout(bonusRevealTimer);
-  if (bonusDialog.open || state.status !== 'won' || boosterRewardDue() ||
-      !(state.wordSearchBonus || state.candyCatchBonus)) return;
-  const isCatch = Boolean(state.candyCatchBonus);
-  const name = isCatch ? 'Candy Catch' : 'Word Search';
-  bonusDialog.setAttribute('aria-label', name + ' bonus');
-  bonusFrame.title = name + ' bonus';
-  bonusFrame.src = isCatch ? 'candy-catch/index.html' : 'bonus.html';
-  bonusDialog.showModal();
+const practiceKey = 'carmen-bonus-practice-v1';
+const recipeCount = window.CandyCatchCatalog.recipes.length;
+const practice = {shown:false, recipe:0, wordIndex:0, words:[]};
+const practiceResetDialog = $('practice-reset-dialog');
+let practiceMode;
+let practiceLoading = false;
+
+try {
+  const savedPractice = JSON.parse(localStorage.getItem(practiceKey));
+  if (savedPractice) {
+    practice.shown = savedPractice.shown === true;
+    if (Number.isInteger(savedPractice.recipe) && savedPractice.recipe >= 0 && savedPractice.recipe < recipeCount) {
+      practice.recipe = savedPractice.recipe;
+    }
+    if (Number.isSafeInteger(savedPractice.wordIndex) && savedPractice.wordIndex >= 0) {
+      practice.wordIndex = savedPractice.wordIndex;
+    }
+    if (Array.isArray(savedPractice.words)) {
+      practice.words = savedPractice.words.filter(word => typeof word === 'string').slice(-312);
+    }
+  }
+} catch {
+  // Practice remains available for the current session when storage is unavailable.
 }
 
+function savePractice() {
+  try { localStorage.setItem(practiceKey, JSON.stringify(practice)); } catch {}
+}
+
+function renderPracticeButtons() {
+  $('settings-practice').hidden = !practice.shown;
+  $('settings-hold').setAttribute('aria-expanded', String(practice.shown));
+}
+
+function togglePracticeButtons() {
+  practice.shown = !practice.shown;
+  renderPracticeButtons();
+  savePractice();
+}
+
+const settingsHold = $('settings-hold');
+let settingsPress;
+
+function cancelSettingsPress() {
+  if (!settingsPress) return;
+  clearTimeout(settingsPress.timer);
+  settingsPress = undefined;
+}
+
+settingsHold.addEventListener('pointerdown', event => {
+  if (!event.isPrimary || event.button !== 0) return;
+  cancelSettingsPress();
+  settingsHold.setPointerCapture(event.pointerId);
+  const {pointerId, clientX, clientY} = event;
+  const timer = setTimeout(() => {
+    settingsPress = undefined;
+    if (settingsDialog.open) togglePracticeButtons();
+  }, 650);
+  settingsPress = {pointerId, clientX, clientY, timer};
+});
+settingsHold.addEventListener('pointermove', event => {
+  if (settingsPress?.pointerId === event.pointerId &&
+      Math.hypot(event.clientX - settingsPress.clientX, event.clientY - settingsPress.clientY) > 10) {
+    cancelSettingsPress();
+  }
+});
+for (const event of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) {
+  settingsHold.addEventListener(event, cancelSettingsPress);
+}
+settingsDialog.addEventListener('close', cancelSettingsPress);
+settingsHold.addEventListener('contextmenu', event => event.preventDefault());
+settingsHold.addEventListener('click', event => {
+  if (event.detail === 0 && !event.pointerType) togglePracticeButtons();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) cancelSettingsPress();
+});
+renderPracticeButtons();
+
+function loadBonus(isCatch, mode) {
+  const name = (isCatch ? 'Candy Catch' : 'Word Search') + ' ' + mode;
+  bonusDialog.setAttribute('aria-label', name);
+  bonusFrame.title = name;
+  if (!bonusDialog.open) bonusDialog.showModal();
+  bonusFrame.src = isCatch ? 'candy-catch/index.html' : 'bonus.html';
+}
+
+function openBonus() {
+  clearTimeout(bonusRevealTimer);
+  if (bonusDialog.open || settingsDialog.open || state.status !== 'won' || boosterRewardDue() ||
+      !(state.wordSearchBonus || state.candyCatchBonus)) return;
+  loadBonus(Boolean(state.candyCatchBonus), 'bonus');
+}
+
+function openPractice(mode) {
+  if (!settingsDialog.open || !practice.shown || bonusDialog.open) return;
+  practiceMode = mode;
+  practiceLoading = true;
+  loadBonus(mode === 'catch', 'practice');
+}
+
+$('practice-word').addEventListener('click', () => openPractice('word'));
+$('practice-catch').addEventListener('click', () => openPractice('catch'));
+
+function canChangePractice() {
+  return bonusDialog.open && practiceMode && !practiceLoading;
+}
+
+function reloadPractice() {
+  practiceLoading = true;
+  savePractice();
+  loadBonus(practiceMode === 'catch', 'practice');
+}
+
+window.CarmenBonusPractice = {
+  next() {
+    if (!canChangePractice()) return;
+    if (practiceMode === 'catch') practice.recipe = (practice.recipe + 1) % recipeCount;
+    else practice.wordIndex = (practice.wordIndex + 1) % Number.MAX_SAFE_INTEGER;
+    reloadPractice();
+  },
+  reset() {
+    if (!canChangePractice() || practiceResetDialog.open) return;
+    $('practice-reset-copy').textContent = practiceMode === 'catch'
+      ? 'Return to Recipe 1 in Candy Catch practice.'
+      : 'Return to Puzzle 1 in Word Search practice.';
+    practiceResetDialog.showModal();
+  },
+  exit() {
+    if (bonusDialog.open && practiceMode) closeBonus();
+  }
+};
+
+$('practice-reset-confirm').addEventListener('click', () => {
+  if (!practiceResetDialog.open) return;
+  practiceResetDialog.close();
+  if (!canChangePractice()) return;
+  if (practiceMode === 'catch') practice.recipe = 0;
+  else {
+    practice.wordIndex = 0;
+    practice.words = [];
+  }
+  reloadPractice();
+});
+
 function closeBonus() {
+  const lastPractice = practiceMode;
+  practiceMode = undefined;
+  practiceLoading = false;
+  if (practiceResetDialog.open) practiceResetDialog.close();
   bonusDialog.close();
   bonusFrame.removeAttribute('src');
-  $('result-main').focus();
+  $(lastPractice ? 'practice-' + lastPractice : 'result-main').focus();
 }
 
 function backFromBonus() {
-  if (!state.candyCatchBonus || !bonusFrame.contentWindow?.candyCatchBack?.()) closeBonus();
+  if (practiceMode) {
+    if (!bonusFrame.contentWindow?.bonusPracticeBack?.()) closeBonus();
+  } else if (!state.candyCatchBonus || !bonusFrame.contentWindow?.candyCatchBack?.()) closeBonus();
 }
 
 function advanceFromBonus(milestone) {
@@ -1138,6 +1277,11 @@ bonusDialog.addEventListener('cancel', event => {
 
 window.CarmenCatch = {
   getRound() {
+    if (practiceMode === 'catch' && bonusDialog.open) {
+      practiceLoading = false;
+      return {practice:true, recipeCount, milestone:10 + practice.recipe * bonusInterval,
+        quiet:save.quietMotion, muted:save.muted || save.soundEffects === false};
+    }
     const pending = state.candyCatchBonus;
     if (bonusDialog.open && pending) return {milestone: levelIndex + 1,
       result: pending.result, bankedMoves: 0, quiet: save.quietMotion,
@@ -1145,14 +1289,14 @@ window.CarmenCatch = {
   },
   recordResult(mistakes) {
     const pending = state.candyCatchBonus;
-    if (!bonusDialog.open || !pending || pending.result !== undefined ||
+    if (!bonusDialog.open || practiceMode || !pending || pending.result !== undefined ||
         !Number.isSafeInteger(mistakes) || mistakes < 0) return;
     pending.result = mistakes;
     writeSave();
   },
   complete(picks) {
     const pending = state.candyCatchBonus;
-    if (!bonusDialog.open || state.status !== 'won' || !pending) return false;
+    if (!bonusDialog.open || practiceMode || state.status !== 'won' || !pending) return false;
     const milestone = levelIndex + 1;
     const rewards = save.candyCatchRewards ??= {};
     if (picks !== null) {
@@ -1176,18 +1320,31 @@ window.CarmenCatch = {
 
 window.CarmenBonus = {
   getRound() {
+    if (practiceMode === 'word' && bonusDialog.open) {
+      practiceLoading = false;
+      return {practice:true, number:bonusInterval, wordIndex:practice.wordIndex, quiet:save.quietMotion,
+        history:practice.wordIndex === 0 ? [] : practice.words};
+    }
     const round = state.wordSearchBonus?.round;
     return {number:levelIndex+1,totalLevels:levels.length,round:round && JSON.parse(JSON.stringify(round)),quiet:save.quietMotion,
       history:save.wordSearchHistory,greeting:state.winMessage};
   },
   saveRound(round,history) {
-    if (!bonusDialog.open || !state.wordSearchBonus) return;
+    if (!bonusDialog.open) return;
+    if (practiceMode === 'word') {
+      if (practice.words !== history) {
+        practice.words = history;
+        savePractice();
+      }
+      return;
+    }
+    if (practiceMode || !state.wordSearchBonus) return;
     state.wordSearchBonus.round = round;
     save.wordSearchHistory = history;
     writeSave();
   },
   complete(picks) {
-    if (!bonusDialog.open || state.status!=='won' || !state.wordSearchBonus) return;
+    if (!bonusDialog.open || practiceMode || state.status!=='won' || !state.wordSearchBonus) return;
     const milestone = levelIndex+1;
     if (picks!==null) {
       const round = state.wordSearchBonus.round;
@@ -1512,7 +1669,8 @@ window.Bonbon = {
   back() {
     const dialog = document.querySelector('dialog[open]');
     if (dialog) {
-      if (bonusDialog.open) backFromBonus();
+      if (practiceResetDialog.open) practiceResetDialog.close();
+      else if (bonusDialog.open) backFromBonus();
       else if (dialog !== welcomeDialog && (dialog !== resultDialog || (!boosterRewardDue() && !state.wordSearchBonus && !state.candyCatchBonus))) dialog.close();
       return true;
     }

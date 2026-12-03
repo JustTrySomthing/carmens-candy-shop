@@ -2278,3 +2278,47 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
   background: #623e60;
   font: 800 11px/1 var(--heading);
 }
+
+#settings-hold {
+  border: 0;
+  padding: 0;
+  color: inherit;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: start;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.settings-heading-actions { display: flex; align-items: center; gap: 5px; }
+#settings-practice button { color: inherit; font: 800 16px/1 var(--heading); }
+#settings-dialog .dialog-heading:has(#settings-practice:not([hidden])) h2 {
+  font-size: clamp(24px, 8.5vw, 38px);
+}
+@media (max-width: 410px) {
+  #settings-dialog .dialog-heading:has(#settings-practice:not([hidden])) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  #settings-dialog .dialog-heading:has(#settings-practice:not([hidden])) #settings-unmute {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin: 0;
+  }
+}
+@media (max-width: 340px) {
+  .settings-heading-actions { grid-column: 2; grid-row: 1; gap: 4px; }
+}
+@media (max-width: 320px) {
+  #settings-dialog .dialog-heading:has(#settings-practice:not([hidden])) { gap: 5px; }
+  #settings-dialog .dialog-heading:has(#settings-practice:not([hidden])) h2 {
+    font-size: clamp(18px, 7vw, 24px);
+  }
+}
+
+#practice-reset-dialog { width: min(90%, 410px); }
+#practice-reset-dialog p { margin: 8px 0 14px; }
+.practice-reset-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.practice-reset-actions button { margin: 0; }

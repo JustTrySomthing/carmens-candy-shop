@@ -51,7 +51,10 @@
         <span id="status" role="status"></span>
         <button type="button" class="small-button hint" id="hint">Hint</button>
       </div>
-      <div class="round-exit"><button id="round-skip" type="button" class="small-button">Skip bonus round</button></div>
+      <div class="round-exit">
+        <button id="round-reset-practice" type="button" class="small-button" hidden>Start from beginning</button>
+        <button id="round-skip" type="button" class="small-button">Skip bonus round</button>
+      </div>
     </section>
 
     <section class="reward panel" id="reward" aria-labelledby="reward-title" hidden>
@@ -60,17 +63,31 @@
         <div class="reward-art" aria-hidden="true"><span></span><span></span><span></span></div>
         <h1 id="reward-title" tabindex="-1">Word search complete!</h1>
         <p id="reward-summary"></p>
-        <p class="reward-amount"><strong id="reward-amount"></strong> boosters earned</p>
+        <p class="reward-amount" id="reward-amount-line"><strong id="reward-amount"></strong> boosters earned</p>
       </div>
       <p class="reward-instruction" id="reward-instruction"></p>
       <div id="booster-choices" class="booster-choices" aria-label="Choose boosters"></div>
-      <div class="reward-footer">
+      <div id="campaign-reward-footer" class="reward-footer">
         <span id="reward-selection" role="status"></span>
         <button type="button" id="bank" class="primary" disabled>Claim and continue</button>
+      </div>
+      <div id="practice-finish" class="reward-footer" hidden>
+        <button type="button" id="practice-next" class="primary">Next puzzle</button>
+        <button type="button" id="practice-replay" class="small-button">Replay puzzle</button>
+        <button type="button" id="reward-reset-practice" class="small-button">Start from beginning</button>
+        <button type="button" id="practice-exit" class="small-button">Exit practice</button>
       </div>
     </section>
 
   </main>
+  <dialog id="practice-exit-dialog" class="panel practice-dialog" aria-labelledby="practice-exit-title">
+    <h2 id="practice-exit-title">Exit Word Search?</h2>
+    <p>You’ll return to Settings.</p>
+    <form method="dialog">
+      <button type="submit" class="primary" autofocus>Keep playing</button>
+      <button type="button" id="practice-confirm-exit" class="small-button">Exit practice</button>
+    </form>
+  </dialog>
   <div id="word-flights" aria-hidden="true"></div>
 </body>
 </html>

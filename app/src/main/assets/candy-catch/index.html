@@ -23,8 +23,9 @@
       <p class="bonus-eyebrow">BONUS GAME</p>
       <h1 id="welcome-title" tabindex="-1">Candy Catch</h1>
       <p class="intro-line">Catch ingredients to make candy.</p>
-      <p class="reward-teaser">Earn boosters or extra moves.</p>
+      <p class="reward-teaser" id="reward-teaser">Earn boosters or extra moves.</p>
       <button type="button" class="primary" id="start">Play</button>
+      <button type="button" class="quiet" id="welcome-reset-practice" hidden>Start from beginning</button>
       <button type="button" class="quiet" id="skip">Skip bonus round</button>
     </div>
   </section>
@@ -83,6 +84,12 @@
           <button type="button" id="claim" class="primary">Claim rewards</button>
         </div>
       </div>
+      <div id="practice-actions" hidden>
+        <button type="button" id="practice-next" class="primary">Next recipe</button>
+        <button type="button" id="practice-retry" class="secondary">Replay recipe</button>
+        <button type="button" id="result-reset-practice" class="quiet">Start from beginning</button>
+        <button type="button" id="practice-exit" class="quiet">Exit practice</button>
+      </div>
       <div id="retry-actions" hidden>
         <button type="button" id="retry" class="primary">Try recipe again</button>
         <button type="button" id="result-skip" class="quiet"></button>
@@ -113,6 +120,7 @@
     <button id="pause-resume" type="button" class="primary" autofocus>Resume</button>
     <div id="pause-options" class="pause-actions">
       <button id="pause-restart" type="button" class="secondary">Restart recipe</button>
+      <button id="pause-reset-practice" type="button" class="quiet" hidden>Start from beginning</button>
       <button id="pause-skip" type="button" class="quiet">Skip bonus round</button>
     </div>
     <button id="confirm-option" type="button" class="secondary" hidden></button>

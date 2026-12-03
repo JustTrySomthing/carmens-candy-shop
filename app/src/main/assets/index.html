@@ -230,9 +230,15 @@
 
   <dialog id="settings-dialog" aria-labelledby="settings-title">
     <div class="dialog-heading">
-      <h2 id="settings-title">Settings</h2>
+      <h2 id="settings-title"><button id="settings-hold" type="button" aria-expanded="false" aria-controls="settings-practice">Settings</button></h2>
       <button type="button" class="secondary-button" id="settings-unmute" aria-label="Unmute all game audio" hidden>Unmute</button>
-      <button type="button" class="close-button" aria-label="Close settings" data-close><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
+      <div class="settings-heading-actions">
+        <div id="settings-practice" class="settings-heading-actions" hidden>
+          <button type="button" class="close-button" id="practice-word" aria-label="Play Word Search practice">W</button>
+          <button type="button" class="close-button" id="practice-catch" aria-label="Play Candy Catch practice">C</button>
+        </div>
+        <button type="button" class="close-button" aria-label="Close settings" data-close><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
+      </div>
     </div>
     <div class="settings-panels">
       <div class="settings-preferences">
@@ -373,6 +379,14 @@
   </dialog>
   <dialog id="bonus-dialog" aria-label="Bonus game">
     <iframe id="bonus-frame" title="Bonus game"></iframe>
+  </dialog>
+  <dialog id="practice-reset-dialog" aria-labelledby="practice-reset-title">
+    <h2 id="practice-reset-title">Start from beginning?</h2>
+    <p id="practice-reset-copy"></p>
+    <div class="practice-reset-actions">
+      <button type="button" class="secondary-button" data-close autofocus>Cancel</button>
+      <button type="button" class="primary-button" id="practice-reset-confirm">Start over</button>
+    </div>
   </dialog>
 </body>
 </html>

@@ -165,3 +165,5 @@ h1[tabindex]:focus{outline:none}
   .brief-body{gap:7px;padding-block:9px}
   #brief-ingredients .ingredient img{height:26px}
 }
+
+#practice-actions{display:grid;gap:7px}
