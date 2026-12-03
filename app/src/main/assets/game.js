@@ -6,6 +6,7 @@ const $ = id => document.getElementById(id);
 const boardElement = $('board');
 const mapDialog = $('map-dialog');
 const resultDialog = $('result-dialog');
+const boosterRewardDialog = $('booster-reward-dialog');
 const helpDialog = $('help-dialog');
 const rewardsDialog = $('rewards-dialog');
 const replayDialog = $('replay-dialog');
@@ -16,17 +17,13 @@ const labels = {
 };
 const specials = { row: 'Soda Rocket', column: 'Soda Rocket', burst: 'Bonbon Bomb', rainbow: 'Rainbow Drop' };
 const directions = { row: 'across the row', column: 'down the column' };
-const boosterUnlocks = {
-  hammer: { name: 'Hammer', after: 6 },
-  shuffle: { name: 'Shuffle', after: 12 },
-  star: { name: 'Sugar Star', after: 18 },
-  paint: { name: 'Candy Paint', after: 22 }
-};
-const boosterTypes = Object.keys(boosterUnlocks);
+const boosterNames = { hammer: 'Hammer', shuffle: 'Shuffle', star: 'Sugar Star', paint: 'Candy Paint' };
+const boosterTypes = Object.keys(boosterNames);
 const boosterNotes = { hammer: 'Tap a tile to smash it.', star: 'Tap a color to preview the clear.', paint: 'Tap a tile to preview its new color.' };
 const saveKey = 'bonbon-alley-save-v1';
 let save = {
   current: 0, best: {}, attempts: {}, muted: false, streak: 0, supplies: 0,
+  boosterStock: { hammer: 1, shuffle: 1, star: 1, paint: 1 }, boosterPicks: 0,
   collected: {},
   music: true, haptics: true, quietMotion: false, tutorial: {}, bestScores: {}
 };
@@ -48,7 +45,7 @@ let booster = null;
 const boosterTargets = new Map();
 let boosterSelection = null;
 let boosterPreview = null;
-let boosterMessageTimer;
+let returnFromBoosterReward;
 let suggested = [];
 let touch = null;
 let pendingTap = null;
@@ -86,8 +83,7 @@ function frostHint() {
 
 function note(message = frostHint(), emphasis = false) {
   clearRejection();
-  clearTimeout(boosterMessageTimer);
-  $('board-status').classList.remove('show-booster-message', 'show-order-hint');
+  $('board-status').classList.remove('show-order-hint');
   const line = $('board-note');
   line.removeAttribute('aria-label');
   line.textContent = message;
@@ -231,48 +227,34 @@ function updateGoalCounter(target, color, remaining) {
   }
 }
 
-function boosterUnlocked(type, cleared = unlockedLevel()) {
-  return cleared >= boosterUnlocks[type].after;
-}
-
-function canUse(type, cleared = unlockedLevel()) {
-  return boosterUnlocked(type, cleared) && (state.charges[type] > 0 || save.supplies > 0);
+function canUse(type) {
+  return save.boosterStock[type] > 0 || save.supplies > 0;
 }
 
 function spend(type) {
-  if (state.charges[type] > 0) state.charges[type]--;
+  if (save.boosterStock[type] > 0) save.boosterStock[type]--;
   else save.supplies--;
 }
 
 function renderControls() {
-  const cleared = unlockedLevel();
   for (const type of boosterTypes) {
     const button = $(type);
-    const { name, after } = boosterUnlocks[type];
-    const isLocked = !boosterUnlocked(type, cleared);
-    const available = canUse(type, cleared);
+    const stock = save.boosterStock[type];
+    const available = canUse(type);
+    button.disabled = locked || state.status !== 'active' || !available;
     const charge = button.querySelector('.charge');
-    const count = state.charges[type] || (available ? '+' : '0');
-    button.disabled = locked || state.status !== 'active' || (!isLocked && !available);
-    button.toggleAttribute('data-locked', isLocked);
-    charge.hidden = isLocked;
-    charge.textContent = count;
-    button.querySelector('.booster-lock').hidden = !isLocked;
-    button.querySelector('.booster-unlock-level').hidden = !isLocked;
-    button.setAttribute('aria-label', isLocked ? name + ', locked. Clear Level ' + after + ' to unlock.'
-      : name + (count === '+' ? ', uses one supply' : ', ' + count + (count === 1 ? ' charge' : ' charges')));
-    if (isLocked) button.removeAttribute('aria-pressed');
-    else if (type !== 'shuffle') button.setAttribute('aria-pressed', booster === type);
+    charge.textContent = stock || (available ? '+' : '0');
+    charge.classList.toggle('has-many', stock >= 10);
+    button.setAttribute('aria-label', boosterNames[type] + (!stock && available
+      ? ', uses one supply' : ', ' + stock + (stock === 1 ? ' charge' : ' charges')));
+    if (type !== 'shuffle') button.setAttribute('aria-pressed', booster === type);
   }
   $('hint-button').disabled = locked;
   $('hint-text').textContent = state.status === 'active' ? 'Hint' : 'Result';
   $('hint-button').title = state.status === 'active' ? 'Find a move for your order' : 'Show the level result';
-  for (const id of ['map-button', 'help-button', 'settings-button', 'supplies-button', 'coach-skip']) {
+  for (const id of ['map-button', 'help-button', 'settings-button', 'coach-skip']) {
     $(id).disabled = locked;
   }
-  const share = $('supplies-button');
-  share.hidden = save.supplies === 0;
-  share.textContent = save.supplies + (save.supplies === 1 ? ' supply' : ' supplies');
   boardElement.setAttribute('aria-busy', locked);
 }
 
@@ -297,7 +279,6 @@ function makeAttempt(config, seed = Math.floor(Math.random() * 4294967296), stre
     goal: { ...config.goal },
     frost: config.frost?.slice() || [],
     glaze: config.glaze?.slice() || [],
-    charges: { hammer: 1, shuffle: 1, star: 1, paint: 1 },
     status: 'active',
     groupsUntilSurprise: 4,
     opening: Boolean(config.lesson)
@@ -325,8 +306,6 @@ function openLevel(index, retry = false) {
   }
   state = save.attempts[index];
   state.glaze ||= [];
-  state.charges.paint ??= state.charges.sweep ?? 1;
-  delete state.charges.sweep;
   state.groupsUntilSurprise ??= 4;
   if (state.status === 'active' && !engine.hint(state.board, 'pop')) {
     state.board = engine.shuffledBoard(state.board, level.colors, boardRandom(state), 'pop');
@@ -597,6 +576,7 @@ function flyOrder(collections, impacts) {
 }
 
 function finishAttempt(won) {
+  const previousStars = save.best[levelIndex] || 0;
   state.status = won ? 'won' : 'lost';
   state.districtMilestone = won && !save.best[levelIndex] && (levelIndex + 1) % 8 === 0;
   if (won) {
@@ -606,10 +586,8 @@ function finishAttempt(won) {
   }
   if (!save.best[levelIndex]) save.streak = won ? Math.min(3, save.streak + 1) : 0;
   if (won) {
-    const before = unlockedLevel();
-    save.best[levelIndex] = Math.max(save.best[levelIndex] || 0, state.stars);
-    const after = unlockedLevel();
-    state.earnedBoosters = boosterTypes.filter(type => !boosterUnlocked(type, before) && boosterUnlocked(type, after));
+    save.best[levelIndex] = Math.max(previousStars, state.stars);
+    save.boosterPicks += Number(previousStars === 0) + Number(state.stars === 3 && previousStars < 3);
     state.newRecord = state.score > (save.bestScores[levelIndex] || 0);
     save.bestScores[levelIndex] = Math.max(save.bestScores[levelIndex] || 0, state.score);
   }
@@ -835,9 +813,6 @@ function renderMap() {
       for (let i = 0; i < 3; i++) stars.append(element('i', i < save.best[index] ? 'earned' : ''));
       stars.setAttribute('aria-label', save.best[index] + ' of 3 stars');
       text.append(stars);
-    } else {
-      const reward = Object.values(boosterUnlocks).find(({ after }) => after === index + 1);
-      if (reward) text.append(element('span', 'map-unlock-reward', 'Unlocks ' + reward.name));
     }
     tile.append(marker, text);
     if (tile.disabled) marker.append(icon('lock'));
@@ -864,6 +839,8 @@ function earnedRewards() {
 function renderPrizes() {
   const content = $('reward-content');
   content.replaceChildren();
+  $('claim-booster-rewards').hidden = save.boosterPicks === 0;
+  $('claim-booster-rewards').textContent = boosterRewardLabel();
   const wallet = element('div', 'reward-wallet');
   const info = element('div', '');
   info.append(element('strong', '', save.supplies + (save.supplies === 1 ? ' supply' : ' supplies')),
@@ -918,6 +895,37 @@ function showRewards() {
   rewardsDialog.showModal();
 }
 
+function boosterRewardLabel() {
+  return save.boosterPicks === 1 ? 'Choose 1 booster' : 'Choose ' + formatNumber(save.boosterPicks) + ' boosters';
+}
+
+function renderBoosterReward() {
+  $('booster-reward-title').textContent = boosterRewardLabel();
+  const options = $('booster-reward-options');
+  for (const [index, type] of boosterTypes.entries()) {
+    const button = options.children[index];
+    const stock = save.boosterStock[type];
+    button.querySelector('.reward-stock').textContent = formatNumber(stock) + ' saved';
+    button.setAttribute('aria-label', 'Add ' + boosterNames[type] + ', ' + formatNumber(stock) + ' saved');
+  }
+}
+
+function showBoosterReward(returnTo, currentDialog) {
+  if (!save.boosterPicks) return;
+  returnFromBoosterReward = returnTo;
+  currentDialog.close();
+  renderBoosterReward();
+  boosterRewardDialog.showModal();
+}
+
+function renderResultActions() {
+  const won = state.status === 'won';
+  const reward = $('result-booster-reward');
+  reward.hidden = !won || !save.boosterPicks;
+  reward.textContent = boosterRewardLabel();
+  $('result-main').textContent = !won ? 'Try again' : levelIndex + 1 < levels.length ? 'Next level' : 'Play level again';
+}
+
 function showResult(celebrate = false) {
   if (!$('splash').hidden) {
     document.addEventListener('shop-ready', () => showResult(celebrate), { once: true });
@@ -952,11 +960,7 @@ function showResult(celebrate = false) {
   if (showCarmen && !last) {
     $('result-summary').textContent += ' · ' + chapters[(levelIndex + 1) / 8].name + ' unlocked';
   }
-  const earned = boosterTypes.filter(type => won && state.earnedBoosters?.includes(type));
-  const unlock = $('result-unlock');
-  unlock.hidden = earned.length === 0;
-  unlock.textContent = earned.length ? earned.map(type => boosterUnlocks[type].name).join(', ') + ' unlocked!' : '';
-  $('result-main').textContent = won && !last ? 'Next level' : won ? 'Play level again' : 'Try again';
+  renderResultActions();
   $('result-continue').hidden = won || state.continued || save.supplies < 2;
   resultDialog.showModal();
 }
@@ -1092,24 +1096,8 @@ $('hint-button').addEventListener('click', () => {
 
 for (const type of boosterTypes) {
   const button = $(type);
-  const { name, after } = boosterUnlocks[type];
-  const lock = element('span', 'booster-lock charge');
-  lock.setAttribute('aria-hidden', 'true');
-  lock.append(icon('lock'));
-  button.querySelector('.booster-icon').append(lock);
-  button.append(element('span', 'booster-unlock-level', 'Clear Lv ' + after));
   button.addEventListener('click', () => {
-    if (!canAct()) return;
-    if (!boosterUnlocked(type)) {
-      selectBooster(null);
-      updateCoach();
-      renderControls();
-      note('Clear Level ' + after + ' to unlock ' + name + '.', true);
-      $('board-status').classList.add('show-booster-message');
-      boosterMessageTimer = setTimeout(note, 3200);
-      return;
-    }
-    if (!canUse(type)) return;
+    if (!canAct() || !canUse(type)) return;
     if (type === 'shuffle') {
       useShuffle();
       return;
@@ -1120,6 +1108,22 @@ for (const type of boosterTypes) {
     note(booster && !boosterTargets.size ? 'No tiles for this booster.' : booster ? boosterNotes[booster] : undefined);
     renderControls();
   });
+  const choice = action(boosterNames[type], 'booster reward-booster', () => {
+    if (!boosterRewardDialog.open || !save.boosterPicks) return;
+    save.boosterPicks--;
+    save.boosterStock[type]++;
+    writeSave();
+    renderControls();
+    feedback.chime([523.25, 659.25], .065);
+    if (save.boosterPicks) renderBoosterReward();
+    else boosterRewardDialog.close();
+  });
+  choice.dataset.booster = type;
+  const art = element('span', 'booster-icon');
+  art.setAttribute('aria-hidden', 'true');
+  choice.prepend(art);
+  choice.append(element('span', 'reward-stock'));
+  $('booster-reward-options').append(choice);
 }
 
 $('settings-button').addEventListener('click', showSettings);
@@ -1145,7 +1149,12 @@ $('star-rewards-button').addEventListener('click', () => {
   $('settings-dialog').close();
   showRewards();
 });
-$('supplies-button').addEventListener('click', showRewards);
+$('claim-booster-rewards').addEventListener('click', () => showBoosterReward(showRewards, rewardsDialog));
+boosterRewardDialog.addEventListener('close', () => {
+  const returnTo = returnFromBoosterReward;
+  returnFromBoosterReward = undefined;
+  returnTo?.();
+});
 $('help-button').addEventListener('click', () => {
   $('settings-dialog').close();
   helpDialog.showModal();
@@ -1154,6 +1163,10 @@ helpDialog.addEventListener('close', showSettings);
 document.querySelectorAll('[data-close]').forEach(button => {
   button.addEventListener('click', () => button.closest('dialog').close());
 });
+$('result-booster-reward').addEventListener('click', () => showBoosterReward(() => {
+  renderResultActions();
+  resultDialog.showModal();
+}, resultDialog));
 $('result-main').addEventListener('click', () => {
   resultDialog.close();
   const next = state.status === 'won' && levelIndex < levels.length - 1;

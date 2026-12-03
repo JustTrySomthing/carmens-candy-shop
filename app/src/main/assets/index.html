@@ -98,23 +98,18 @@
     </section>
 
     <section class="boosters card" aria-label="Boosters">
-      <button type="button" class="supplies-button" id="supplies-button" title="Open prize shelf" hidden></button>
       <div class="booster-list">
         <button type="button" class="booster hammer" id="hammer" aria-pressed="false" title="Clear one tile">
           <span class="booster-icon"><svg class="icon" aria-hidden="true"><use href="#i-hammer"></use></svg><span class="charge">1</span></span>
-          <span>Hammer</span>
         </button>
         <button type="button" class="booster shuffle" id="shuffle" title="Shuffle the board">
           <span class="booster-icon"><svg class="icon" aria-hidden="true"><use href="#i-shuffle"></use></svg><span class="charge">1</span></span>
-          <span>Shuffle</span>
         </button>
         <button type="button" class="booster burst" id="star" aria-pressed="false" title="Clear all candies of one color">
           <span class="booster-icon"><svg class="icon" aria-hidden="true"><use href="#i-spark"></use></svg><span class="charge">1</span></span>
-          <span>Sugar Star</span>
         </button>
         <button type="button" class="booster paint" id="paint" aria-pressed="false" title="Recolor a candy to grow a group">
           <span class="booster-icon"><svg class="icon" aria-hidden="true"><use href="#i-spark"></use></svg><span class="charge">1</span></span>
-          <span>Candy Paint</span>
         </button>
       </div>
     </section>
@@ -137,7 +132,16 @@
       <div><h2 id="rewards-title">Star rewards</h2><p>Earn stars in levels to unlock supplies.</p></div>
       <button type="button" class="close-button" aria-label="Close rewards" data-close><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
     </div>
+    <button type="button" class="primary-button" id="claim-booster-rewards" hidden></button>
     <div id="reward-content" class="event-content"></div>
+  </dialog>
+
+  <dialog id="booster-reward-dialog" aria-labelledby="booster-reward-title" aria-describedby="booster-reward-description">
+    <div class="dialog-heading">
+      <div><h2 id="booster-reward-title" aria-live="polite"></h2><p id="booster-reward-description">Save your picks for any level.</p></div>
+      <button type="button" class="close-button" aria-label="Choose later" data-close><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
+    </div>
+    <div id="booster-reward-options" class="booster-reward-options"></div>
   </dialog>
 
   <dialog id="help-dialog" aria-labelledby="help-title">
@@ -156,8 +160,8 @@
       <li>The icy blue squares are frosting. Clear the candy on a square to remove one layer. A square with a double rim takes two clears.</li>
       <li>With Sugar Star or Candy Paint selected, tap a tile to preview and tap it again to use the booster. Tap the booster again to cancel.</li>
       <li>Candy Paint recolors a plain candy to join its largest neighboring group without spending a move.</li>
-      <li>Clear levels to unlock boosters. Check the level map or tap a padlock to see what you need.</li>
-      <li>Each unlocked booster gives you a free charge per attempt. Earn extra supplies from Star rewards in Settings.</li>
+      <li>Start with one of each booster and save unused boosters for later levels.</li>
+      <li>Choose a booster when you first clear a level and earn another choice the first time you reach three stars.</li>
       <li>Finish with at least four moves left for two stars, or eight for three.</li>
     </ul>
     <button type="button" class="primary-button" data-close>Got it</button>
@@ -216,7 +220,7 @@
       <div class="result-stars" id="result-stars" aria-hidden="true"></div>
       <h2 id="result-title"></h2>
       <p id="result-summary"></p>
-      <p id="result-unlock" hidden></p>
+      <button type="button" class="secondary-button" id="result-booster-reward" hidden></button>
       <dl class="result-totals" id="result-totals" hidden>
         <div><dt>Score</dt><dd id="result-score"></dd></div>
         <div><dt>Moves left</dt><dd id="result-moves"></dd></div>

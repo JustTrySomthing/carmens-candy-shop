@@ -466,15 +466,6 @@ dialog p { margin-top: 7px; color: var(--muted); font-size: 14px; line-height: 1
   border-radius: 50%;
   background: #dc4e89;
 }
-.supplies-button {
-  background: #f6e9fc;
-  border: 1px solid #ecdcef;
-  border-radius: 15px;
-  padding: 4px 7px;
-  color: #6a4980;
-  font-size: 11px;
-  font-weight: 800;
-}
 .booster-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .cell.glaze {
   border-color: #6896ce;
@@ -974,12 +965,12 @@ body::before {
   border-color: var(--frame-edge);
   box-shadow: inset 0 1px #ffeaff3b, 0 6px 15px #1d10264a;
 }
-.game-card .hint-button, .boosters .supplies-button {
+.game-card .hint-button {
   color: #fff3ed;
   background: #f8e3ff20;
   border-color: #f4dbfaa0;
 }
-.game-card .hint-button:hover, .boosters .supplies-button:hover {
+.game-card .hint-button:hover {
   background: #f8e3ff35;
 }
 .score .icon { color: #efbd85; }
@@ -1125,10 +1116,10 @@ dialog::backdrop { background: #22152eb3; }
   scale: .94;
   filter: brightness(1.12) drop-shadow(0 1px 2px #1f102b);
 }
-#hammer, .booster-strike.hammer { --booster-art: var(--hammer-art); }
-#shuffle { --booster-art: var(--shuffle-art); }
-#star, .booster-strike.star { --booster-art: var(--sugar-art); }
-#paint, .booster-strike.paint { --booster-art: url('art-candy-paint.webp'); }
+#hammer, .booster-strike.hammer, [data-booster="hammer"] { --booster-art: var(--hammer-art); }
+#shuffle, [data-booster="shuffle"] { --booster-art: var(--shuffle-art); }
+#star, .booster-strike.star, [data-booster="star"] { --booster-art: var(--sugar-art); }
+#paint, .booster-strike.paint, [data-booster="paint"] { --booster-art: url('art-candy-paint.webp'); }
 .booster-icon {
   isolation: isolate;
   background: linear-gradient(145deg, #fff3ecda, var(--tile));
@@ -1526,7 +1517,7 @@ body {
 .board-status {
   display: grid;
   grid-template: "message" minmax(0, 1fr) / minmax(0, 1fr);
-  block-size: 36px;
+  block-size: 32px;
   margin-top: 4px;
 }
 .board-status > * { grid-area: message; min-width: 0; min-height: 0; margin: 0; }
@@ -1546,8 +1537,8 @@ body {
   background: linear-gradient(90deg, transparent, #702a4c77, transparent);
 }
 .board-status.is-rejected .coach-tip { visibility: hidden; }
-.board-status:is(.show-booster-message, .show-order-hint) .board-note { clip-path: none; }
-.board-status:is(.show-booster-message, .show-order-hint, .show-blast-preview) .coach-tip { visibility: hidden; }
+.board-status.show-order-hint .board-note { clip-path: none; }
+.board-status:is(.show-order-hint, .show-blast-preview) .coach-tip { visibility: hidden; }
 .board-status.show-blast-preview #board-note { visibility: hidden; }
 .board-status.show-order-hint #board-note,
 .board-status .blast-preview-note {
@@ -1579,10 +1570,9 @@ body {
   pointer-events: none;
   content: '';
 }
-.boosters { padding: 17px 12px 8px; border-radius: 18px; }
-.boosters > .supplies-button { display: block; margin: 0 0 7px auto; }
+.boosters { padding: 6px 10px; border-radius: 18px; }
 .booster-list { margin-top: 0; gap: 4px; }
-.booster { min-height: 49px; padding: 0 2px 2px; }
+.booster-list .booster { min-height: 44px; padding: 0 2px; align-content: center; }
 .booster-icon { width: 38px; height: 34px; border-radius: 11px; }
 .booster-icon::before { transition: transform .18s cubic-bezier(.18,.78,.24,1); }
 .replay-settings { margin-top: 6px; padding-top: 10px; border-top: 1px solid #eddfef; }
@@ -1611,15 +1601,16 @@ dialog {
   .layout {
     align-self: center;
     height: min(100%, calc(min(100vw, 580px) + 290px));
+    padding-inline: max(5px, env(safe-area-inset-left)) max(5px, env(safe-area-inset-right));
   }
+  .game-card { padding-inline: 4px; }
 }
 @media (max-height: 540px) and (max-width: 700px) {
   .layout { gap: 4px; padding-block: 4px; }
   .game-card { padding: 3px 4px; }
   .board-status { block-size: 31px; margin-top: 3px; }
   .board-status .coach-tip button { min-height: 24px; }
-  .boosters { padding: 13px 8px 6px; }
-  .booster { min-height: 45px; }
+  .boosters { padding-inline: 8px; }
 }
 
 /* Warm enamel controls frame the candy and leave the artwork visible around the board. */
@@ -1697,25 +1688,7 @@ dialog {
 }
 .booster-icon::before { inset: -13% -11% -7%; }
 .booster[aria-pressed="true"] .booster-icon::before { filter: drop-shadow(0 0 5px #ffe8b9); }
-.booster[data-locked] .booster-icon::before {
-  filter: saturate(.55) brightness(.78) drop-shadow(0 2px 2px #291631a6);
-}
-.booster .booster-lock {
-  background: #38243d;
-  color: #ffe9bd;
-  border-color: #efca90;
-}
-.booster-lock .icon {
-  display: block;
-  width: 10px;
-  height: 10px;
-}
-.booster-unlock-level {
-  margin-top: -4px;
-  color: #ffdda9;
-  font-size: 11px;
-  line-height: 1.1;
-}
+.booster .charge.has-many { width: auto; min-width: 20px; padding-inline: 3px; }
 #order-effects { position: fixed; inset: 0; z-index: 25; overflow: hidden; pointer-events: none; }
 .order-flight {
   position: absolute;
@@ -2009,17 +1982,40 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
 #result-dialog.celebrating[open] .victory-star.earned:nth-child(3) { animation-delay: .49s; }
 #result-dialog .result-content { padding-inline: 18px; }
 #result-dialog.won #result-summary { margin: 4px 0 9px; font-size: 12px; }
-#result-dialog #result-unlock {
+#booster-reward-dialog {
+  background: linear-gradient(158deg, #fff1d9, #f2d7e7);
+}
+.booster-reward-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.booster-reward-options .reward-booster {
+  min-height: 98px;
+  justify-items: center;
+  align-content: center;
+  gap: 5px;
+  padding: 9px 5px;
+  border-color: #b489a4;
+  background: linear-gradient(155deg, #643954, #432643);
+  color: #fff5e6;
+  font-size: 14px;
+  white-space: normal;
+}
+.booster-reward-options .reward-booster:is(:hover, :focus-visible) {
+  background: linear-gradient(155deg, #7d496e, #563657);
+}
+.reward-stock { color: #f4d4a8; font-size: 11px; }
+#claim-booster-rewards { margin: 0 0 10px; }
+#result-dialog #result-booster-reward {
+  min-height: 40px;
   margin: 0 0 9px;
-  padding: 4px 8px;
-  border: 1px solid #c28f66;
-  border-radius: 8px;
-  background: #f7ddb6;
-  color: #592d46;
-  font-size: 12px;
+  border-color: #c28f66;
+  background: linear-gradient(160deg, #ffecc6, #f0cea9);
+  color: #552a43;
+  font-size: 13px;
   font-weight: 800;
 }
-.map-unlock-reward { color: #ffe2ab; font-size: 11px; }
 .result-totals {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
