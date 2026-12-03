@@ -368,7 +368,7 @@ function displayStage() {
   const district = chapters[chapterIndexAt(levelIndex)];
   $('stage').dataset.theme = district.theme;
   document.documentElement.dataset.district = $('stage').dataset.theme;
-  $('level-number').textContent = 'Level ' + formatNumber(levelIndex + 1);
+  $('level-value').textContent = formatNumber(levelIndex + 1);
   carmenMotion.reset();
   $('streak-chip').hidden = save.streak === 0;
   $('streak-chip').textContent = save.streak + ' win streak';
