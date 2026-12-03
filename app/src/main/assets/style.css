@@ -1546,8 +1546,18 @@ body {
   background: linear-gradient(90deg, transparent, #702a4c77, transparent);
 }
 .board-status.is-rejected .coach-tip { visibility: hidden; }
-.board-status.show-booster-message .board-note { clip-path: none; }
-.board-status.show-booster-message .coach-tip { visibility: hidden; }
+.board-status:is(.show-booster-message, .show-order-hint) .board-note { clip-path: none; }
+.board-status:is(.show-booster-message, .show-order-hint, .show-blast-preview) .coach-tip { visibility: hidden; }
+.board-status.show-blast-preview #board-note { visibility: hidden; }
+.board-status.show-order-hint #board-note,
+.board-status .blast-preview-note {
+  font-size: 12px;
+}
+.board-status .blast-preview-note {
+  color: #fff1d4;
+  border-radius: 9px;
+  background: #21162caa;
+}
 .board .cell.rejected {
   outline: 2px solid #ffb7c4;
   outline-offset: -2px;
@@ -1652,11 +1662,19 @@ dialog {
 #board .cell[data-creates="burst"] { --reward-art: var(--bonbon-bomb-art); }
 #board .cell[data-creates="rainbow"] { --reward-art: var(--rainbow-drop-art); }
 #board.is-previewing-group .cell:not(.press-group, .rejected)::after,
-#board:is(.is-targeting, .tiles-moving) .cell:not(.rejected)::after { content: none; }
+#board:is(.is-targeting, .tiles-moving, .is-previewing-blast) .cell:not(.rejected)::after { content: none; }
 #board .cell.press-group {
   outline: 1px solid #ffe1a3;
   outline-offset: -2px;
   box-shadow: inset 0 0 7px #ffc9715e;
+}
+#board .cell.blast-preview {
+  outline: 2px solid #ffdc9ec9;
+  outline-offset: -2px;
+}
+#board .cell.blast-source {
+  outline-color: #fff6d6;
+  background-color: #8c629d;
 }
 #board.is-targeting .cell:not(.power-target, .power-preview) .candy { opacity: .43; }
 #board.is-targeting .cell.power-target { outline: 1px dashed #ffdfa68c; outline-offset: -3px; }

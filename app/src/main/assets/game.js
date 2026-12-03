@@ -87,7 +87,7 @@ function frostHint() {
 function note(message = frostHint(), emphasis = false) {
   clearRejection();
   clearTimeout(boosterMessageTimer);
-  $('board-status').classList.remove('show-booster-message');
+  $('board-status').classList.remove('show-booster-message', 'show-order-hint');
   const line = $('board-note');
   line.removeAttribute('aria-label');
   line.textContent = message;
@@ -266,7 +266,7 @@ function renderControls() {
   }
   $('hint-button').disabled = locked;
   $('hint-text').textContent = state.status === 'active' ? 'Hint' : 'Result';
-  $('hint-button').title = state.status === 'active' ? 'Show a possible move' : 'Show the level result';
+  $('hint-button').title = state.status === 'active' ? 'Find a move for your order' : 'Show the level result';
   for (const id of ['map-button', 'help-button', 'settings-button', 'supplies-button', 'coach-skip']) {
     $(id).disabled = locked;
   }
@@ -473,6 +473,37 @@ function planCollections(cleared, creations) {
     if (state.frost.includes(index)) add('frost', index);
   }
   return { remaining, goals, debris };
+}
+
+function orderHint() {
+  let best;
+  for (let index = 0; index < count; index++) {
+    const plan = engine.popPlan(state.board, index);
+    if (!plan) continue;
+    const hits = engine.expand(state.board, plan);
+    const { goals, remaining } = planCollections(hits, plan.creations);
+    const finishes = Object.values(remaining).every(value => value === 0);
+    let value = (finishes ? 1000 : 0) + hits.size * .08 + plan.creations.size * 2;
+    for (const [color, indices] of goals) {
+      value += indices.length * (color === 'frost' ? 9 : 6);
+      if (!remaining[color]) value += 3;
+    }
+    if (!best || value > best.value) best = { index, plan, goals, value, finishes };
+  }
+  return best;
+}
+
+function describeOrderHint({ goals, finishes, plan }) {
+  if (finishes) return 'This move fills your order.';
+  const frost = goals.get('frost')?.length || 0;
+  const candies = [...goals].reduce((total, [color, indices]) => total + (color === 'frost' ? 0 : indices.length), 0);
+  const details = [];
+  if (candies) details.push('Collects ' + candies + (candies === 1 ? ' candy' : ' candies'));
+  if (frost) details.push('Cracks ' + frost + (frost === 1 ? ' frosting layer' : ' frosting layers'));
+  if (details.length) return details.join(' · ') + '.';
+  const reward = plan.creations.values().next().value;
+  if (reward) return 'Makes a ' + specials[reward.special] + '.';
+  return 'Tap the highlighted candy.';
 }
 
 async function resolve(plan, bonus = null) {
@@ -972,31 +1003,59 @@ boardElement.addEventListener('pointerdown', event => {
   pendingTap = null;
   const index = Number(tile.dataset.index);
   const plan = booster ? null : engine.popPlan(state.board, index);
-  const group = plan ? [...plan.cells] : [];
-  const reward = plan?.creations.get(index)?.special;
-  touch = { id: event.pointerId, index, x: event.clientX, y: event.clientY, group, reward };
-  group.forEach(i => cells[i].classList.add('press-group'));
-  if (reward) boardElement.classList.add('is-previewing-group');
+  const piece = state.board[index];
+  const blast = plan && piece.special;
+  const group = plan ? [...(blast ? engine.expand(state.board, plan) : plan.cells)] : [];
+  const reward = plan?.creations.has(index);
+  touch = { id: event.pointerId, index, x: event.clientX, y: event.clientY, group, reward, blast };
+  if (blast) {
+    const name = plan.combo || specials[blast];
+    $('blast-preview-note').textContent = name + ' · Hits ' + group.length + ' tiles';
+    showBlastPreview(touch, true);
+  } else {
+    group.forEach(i => cells[i].classList.add('press-group'));
+    if (reward) boardElement.classList.add('is-previewing-group');
+  }
   if (boosterTargets.has(index)) showBoosterPreview(index);
   tile.setPointerCapture(event.pointerId);
 });
 
+function showBlastPreview(gesture, visible) {
+  if (gesture.previewVisible === visible) return;
+  gesture.previewVisible = visible;
+  boardElement.classList.toggle('is-previewing-blast', visible);
+  $('board-status').classList.toggle('show-blast-preview', visible);
+  $('blast-preview-note').hidden = !visible;
+  cells[gesture.index].classList.toggle('blast-source', visible);
+  for (const i of gesture.group) cells[i].classList.toggle('blast-preview', visible);
+}
+
+function isTap(event, gesture) {
+  const distance = Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y);
+  return distance < Math.max(12, cells[gesture.index].offsetWidth * .4);
+}
+
 function clearPress(event) {
-  if (touch?.id !== event.pointerId) return null;
+  if (!touch || touch.id !== event.pointerId) return null;
   const gesture = touch;
   touch = null;
-  gesture.group.forEach(i => cells[i].classList.remove('press-group'));
-  if (gesture.reward) boardElement.classList.remove('is-previewing-group');
+  if (gesture.blast) showBlastPreview(gesture, false);
+  else {
+    gesture.group.forEach(i => cells[i].classList.remove('press-group'));
+    if (gesture.reward) boardElement.classList.remove('is-previewing-group');
+  }
   showBoosterPreview();
   return gesture;
 }
 
+boardElement.addEventListener('pointermove', event => {
+  if (touch?.blast && touch.id === event.pointerId) showBlastPreview(touch, isTap(event, touch));
+});
 boardElement.addEventListener('pointerup', event => {
   const gesture = clearPress(event);
   if (!gesture) return;
-  const distance = Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y);
   // Finish the tap on click so an immediate result dialog cannot receive the same gesture.
-  if (distance < Math.max(12, cells[gesture.index].offsetWidth * .4)) pendingTap = gesture.index;
+  if (isTap(event, gesture)) pendingTap = gesture.index;
 });
 
 boardElement.addEventListener('pointercancel', clearPress);
@@ -1017,11 +1076,18 @@ $('hint-button').addEventListener('click', () => {
   hideHints();
   updateCoach();
   renderControls();
-  suggested = engine.hint(state.board, level.mode) || [];
+  const hint = orderHint();
+  if (!hint) {
+    note('No matching group available.');
+    return;
+  }
+  suggested = state.board[hint.index].special ? [hint.index] : [...hint.plan.cells];
   suggested.forEach(i => cells[i].classList.add('suggest'));
-  const positions = suggested.map(i => 'row ' + (Math.floor(i / size) + 1) + ', column ' + (i % size + 1));
-  note(suggested.length > 1 ? 'Tap a highlighted candy.' : 'Tap the highlighted special.');
-  if (positions.length) $('board-note').setAttribute('aria-label', 'Tap ' + positions[0]);
+  const message = describeOrderHint(hint);
+  note(message, true);
+  $('board-status').classList.add('show-order-hint');
+  const position = 'row ' + (Math.floor(hint.index / size) + 1) + ', column ' + (hint.index % size + 1);
+  $('board-note').setAttribute('aria-label', 'Tap ' + position + '. ' + message);
 });
 
 for (const type of boosterTypes) {
