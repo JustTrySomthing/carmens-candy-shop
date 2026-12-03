@@ -2072,6 +2072,15 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
 .settings-actions button { min-width: 0; margin: 0; padding: 8px 10px; font-size: 13px; line-height: 1.25; }
 #settings-dialog .reset-entry { border-color: #e89aaf76; color: #ffd1db; }
 #settings-dialog :is(#resume-campaign, #install-update) { grid-column: 1 / -1; }
+.update-heading-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.update-heading-row h3 { margin: 0; }
+#settings-dialog .update-heading-row .setting-list { padding-block: 0; }
 #update-settings .settings-actions { margin-top: 10px; }
 #update-permission { display: grid; align-content: center; justify-items: center; gap: 3px; }
 #update-permission-note { color: #e0c8dd; font-size: 11px; font-weight: 650; }
