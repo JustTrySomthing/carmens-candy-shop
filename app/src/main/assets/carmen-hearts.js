@@ -8,7 +8,7 @@ function createCarmenHearts(portrait, canPlay) {
   if (!ctx || typeof Path2D === 'undefined') return { cancel() {} };
 
   const holdTime = 600;
-  const releaseDelay = 1000;
+  const releaseDelay = 500;
   const duration = 2000;
   const shades = [
     ['#ffd9e1', '#f889a4', '#a52e68'],

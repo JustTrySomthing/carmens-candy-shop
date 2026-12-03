@@ -386,9 +386,6 @@ function displayStage() {
   updateFocus(0);
   selectBooster(null);
   hideHints();
-  const district = chapters[chapterIndexAt(levelIndex)];
-  $('stage').dataset.theme = district.theme;
-  document.documentElement.dataset.district = $('stage').dataset.theme;
   $('level-value').textContent = formatNumber(levelIndex + 1);
   carmenMotion.reset();
   note();
@@ -1021,7 +1018,6 @@ function showResult(celebrate = false) {
   const won = state.status === 'won';
   const last = levelIndex + 1 === levels.length;
   const stars = won ? state.stars : 0;
-  $('receipt-cover').dataset.theme = $('stage').dataset.theme;
   $('receipt-label').textContent = 'Level ' + formatNumber(levelIndex + 1);
   resultDialog.classList.toggle('won', won);
   resultDialog.classList.toggle('celebrating', won && celebrate && feedback.motion());
