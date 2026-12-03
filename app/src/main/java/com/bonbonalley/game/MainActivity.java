@@ -316,6 +316,7 @@ public final class MainActivity extends Activity {
                 case "/bonus.css": mime = "text/css"; charset = "UTF-8"; break;
                 case "/startup.js":
                 case "/campaign.js":
+                case "/campaign-expansion.js":
                 case "/engine.js":
                 case "/feedback.js":
                 case "/progress.js":
