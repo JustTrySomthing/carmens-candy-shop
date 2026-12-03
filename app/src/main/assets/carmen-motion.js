@@ -59,6 +59,7 @@ function createCarmenMotion(stage, canIdle) {
 
   const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
   const durations = { blink: 550, think: 2850, fist: 1540 };
+  const blinkSway = [[0, 0], [220, -1.2], [450, .95], [680, -.65], [890, .4], [1150, 0]];
   const clamp = value => Math.max(0, Math.min(value, 1));
   const ease = value => { const t = clamp(value); return t * t * (3 - 2 * t); };
   const arc = (t, a, b, c, d) => ease((t - a) / (b - a)) * (1 - ease((t - c) / (d - c)));
@@ -69,7 +70,7 @@ function createCarmenMotion(stage, canIdle) {
   let idleTimer;
   const idleCycle = [
     { at: 4000, kind: 'blink' },
-    { at: 9000, kind: 'blink' },
+    { at: 9000, kind: 'blink', sway: true },
     { at: 14000, kind: 'think' }
   ];
   const activePointers = new Set();
@@ -112,7 +113,15 @@ function createCarmenMotion(stage, canIdle) {
     pose.forearm.style.opacity = visible;
   }
 
-  function renderPose(kind, elapsed, strength) {
+  function blinkSwayAngle(elapsed) {
+    const next = blinkSway.findIndex(([at]) => at >= elapsed);
+    if (next <= 0) return 0;
+    const [start, from] = blinkSway[next - 1];
+    const [end, to] = blinkSway[next];
+    return mix(from, to, ease((elapsed - start) / (end - start)));
+  }
+
+  function renderPose(kind, elapsed, strength, sway) {
     const pose = poses[kind];
     if (kind === 'blink') {
       const close = arc(elapsed, 320, 410, 440, 540) * strength;
@@ -120,6 +129,7 @@ function createCarmenMotion(stage, canIdle) {
         lid.style.opacity = close > 0 ? '1' : '0';
         lid.style.transform = `scaleY(${close})`;
       }
+      if (sway) stage.style.rotate = `${blinkSwayAngle(elapsed) * strength}deg`;
       return;
     }
     if (kind === 'think') {
@@ -157,6 +167,7 @@ function createCarmenMotion(stage, canIdle) {
     for (const layer of poses[reaction?.kind]?.layers ?? []) layer.setAttribute('hidden', '');
     base.style.removeProperty('transform');
     stage.style.removeProperty('translate');
+    stage.style.removeProperty('rotate');
     delete stage.dataset.reaction;
     reaction = null;
   }
@@ -167,7 +178,7 @@ function createCarmenMotion(stage, canIdle) {
     scheduleIdle();
   }
 
-  function play(kind) {
+  function play(kind, { sway = false } = {}) {
     stop();
     const pose = reaction = { kind, started: performance.now(), release: null };
     stage.dataset.reaction = kind;
@@ -175,15 +186,16 @@ function createCarmenMotion(stage, canIdle) {
       thumbTimer = setTimeout(finishPose, 1350);
       return;
     }
-    renderPose(kind, 0, 1);
+    const duration = sway ? blinkSway.at(-1)[0] : durations[kind];
+    renderPose(kind, 0, 1, sway);
     for (const layer of poses[kind].layers) layer.removeAttribute('hidden');
     function step(now) {
       if (reaction !== pose) return;
       if (!headerVisible() || !feedback.motion()) return finishPose();
       const elapsed = pose.release ? pose.release.elapsed : now - pose.started;
       const strength = pose.release ? 1 - ease((now - pose.release.at) / 150) : 1;
-      if (elapsed >= durations[kind] || strength <= 0) return finishPose();
-      renderPose(kind, elapsed, strength);
+      if (elapsed >= duration || strength <= 0) return finishPose();
+      renderPose(kind, elapsed, strength, sway);
       animationFrame = requestAnimationFrame(step);
     }
     animationFrame = requestAnimationFrame(step);
@@ -206,7 +218,7 @@ function createCarmenMotion(stage, canIdle) {
       if (!canPlayIdle()) return;
       idleIndex++;
       if (next.kind === 'think' && !spritesReady.think) finishPose();
-      else play(next.kind);
+      else play(next.kind, next);
     }, Math.max(1, idleSince + next.at - performance.now()));
   }
 

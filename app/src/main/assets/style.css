@@ -1244,6 +1244,7 @@ body {
   bottom: -15px;
   width: min(calc(var(--carmen-size) + 6px), 100%);
   aspect-ratio: 1;
+  transform-origin: 50% 90%;
   filter: drop-shadow(0 2px 2px #22152db3);
   padding: 0;
   border: 0;
