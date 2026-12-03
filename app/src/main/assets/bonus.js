@@ -28,6 +28,7 @@ const boosters = [
   ['Candy Paint','art-candy-paint.webp']
 ];
 const wordBoard = byId('word-board');
+const wordList = byId('word-list');
 const metric = byId('metric');
 const trailColors = ['#ffc183','#a9e7ff','#ffafd8','#a2f4d0','#d1b5ff','#ffd98a','#ffa7a7','#b6e8a5'];
 const trailLayer = document.createElement('div');
@@ -280,16 +281,38 @@ function renderWordGrid(saved) {
   wordBoard.replaceChildren(...letterButtons,trailLayer);
   wordChips=words.map(({word},index)=>{
     const item=document.createElement('li');
+    const check=document.createElement('span');
+    check.className='word-check';
+    check.setAttribute('aria-hidden','true');
     const name=document.createElement('span');
-    name.className = 'word-name';
-    name.textContent = word;
-    item.style.setProperty('--word-length',word.length);
-    item.append(name);
+    name.className='word-name';
+    name.textContent=word;
+    item.append(check,name);
     item.style.setProperty('--ink',trailColors[index]);
     return item;
   });
-  byId('word-list').replaceChildren(...wordChips);
+  wordList.replaceChildren(...wordChips);
+  fitWordLabels();
 }
+
+function fitWordLabels() {
+  if (!wordList.clientWidth) return;
+  const labels=wordChips.map(chip=>chip.querySelector('.word-name'));
+  for (const label of labels) label.style.fontSize='';
+  const sizes=labels.map((label,index)=>{
+    const chip=wordChips[index];
+    const style=getComputedStyle(chip);
+    const available=chip.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight)-1;
+    const width=label.scrollWidth;
+    return width>available ? parseFloat(style.fontSize)*available/width : null;
+  });
+  labels.forEach((label,index)=>{
+    if (sizes[index]!==null) label.style.fontSize=sizes[index]+'px';
+  });
+}
+
+new ResizeObserver(fitWordLabels).observe(wordList);
+document.fonts.ready.then(fitWordLabels);
 
 let found = new Map();
 let wordStart = null;
@@ -447,6 +470,8 @@ function resetWords(saved) {
   if (practice) {
     byId('practice-puzzle-number').textContent = 'Find all ' + wordCount + ' words';
     byId('practice-options-title').textContent = 'Puzzle ' + formatLevel(practiceWordIndex + 1);
+    byId('practice-replay').textContent = practiceWordIndex === 0 ? 'Start from beginning' : 'Replay this puzzle';
+    byId('practice-reset').hidden = practiceWordIndex === 0;
   }
   progress.replaceChildren(...words.map((_,index)=>{
     const pip = document.createElement('span');
