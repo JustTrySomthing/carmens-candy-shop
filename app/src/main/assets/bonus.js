@@ -6,15 +6,16 @@ const host = window.CarmenBonusPreview ?? window.parent.CarmenBonus;
 const milestoneStep = 20;
 const completionBoosters = 3;
 const cleanSolveBoosters = 4;
-const campaignEnd = 1000;
 let level = milestoneStep;
+let campaignEnd = Infinity;
+const formatLevel = number => number.toLocaleString('en-US');
 
 function hasNextLevel() {
   return level < campaignEnd;
 }
 
 function nextRange() {
-  return (level+1) + '–' + (level+milestoneStep);
+  return formatLevel(level + 1) + '–' + formatLevel(Math.min(level + milestoneStep, campaignEnd));
 }
 
 const boosters = [
@@ -59,7 +60,7 @@ function milestone(selected, focus = false) {
   clearTimeout(finishTimer);
   finishTimer = undefined;
   level = selected;
-  byId('milestone-title').textContent = 'Level ' + level + ' complete';
+  byId('milestone-title').textContent = 'Level ' + formatLevel(level) + ' complete';
   byId('milestone-description').textContent = hasNextLevel()
     ? 'Play a Word Search bonus round to earn boosters for Levels ' + nextRange() + '.'
     : 'Celebrate with one last Word Search bonus round.';
@@ -741,7 +742,8 @@ function fireworks(canvasId = 'fireworks',panelId = 'milestone') {
   fireFrame=requestAnimationFrame(draw);
 }
 
-function openMilestone({number,round,quiet = false,history = [],greeting = 'Amazing job!'}) {
+function openMilestone({number,totalLevels,round,quiet = false,history = [],greeting = 'Amazing job!'}) {
+  campaignEnd = totalLevels ?? Infinity;
   byId('milestone-greeting').textContent = greeting;
   wordHistory = history.filter(word=>bankWords.has(word));
   document.documentElement.toggleAttribute('data-quiet-motion',quiet);

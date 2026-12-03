@@ -91,6 +91,12 @@ function candy(piece) {
 
 function storeSave(value) {
   try {
+    // Keep stars and scores without retaining finished boards.
+    const current = String(value.current);
+    for (const [index, attempt] of Object.entries(value.attempts)) {
+      if (index !== current && attempt?.status === 'won' && value.best[index] &&
+          !attempt.boosterRewardDue && !attempt.wordSearchBonus) delete value.attempts[index];
+    }
     localStorage.setItem(saveKey, JSON.stringify(value));
     return true;
   } catch {
@@ -1067,7 +1073,7 @@ bonusDialog.addEventListener('cancel', event => {
 window.CarmenBonus = {
   getRound() {
     const round = state.wordSearchBonus?.round;
-    return {number:levelIndex+1,round:round && JSON.parse(JSON.stringify(round)),quiet:save.quietMotion,
+    return {number:levelIndex+1,totalLevels:levels.length,round:round && JSON.parse(JSON.stringify(round)),quiet:save.quietMotion,
       history:save.wordSearchHistory,greeting:state.winMessage};
   },
   saveRound(round,history) {

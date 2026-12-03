@@ -93,7 +93,8 @@
   });
 
   const additionalDistricts = typeof module !== 'undefined' && module.exports
-    ? require('./campaign.js') : root.BonbonDistricts;
+    ? [...require('./campaign.js'), ...require('./campaign-expansion.js')]
+    : [...root.BonbonDistricts, ...root.BonbonExpansion];
   for (const [name, theme, story, stops] of additionalDistricts) {
     const start = levels.length;
     for (const [shortName, moves, goal, palette, design, opening] of stops) {
