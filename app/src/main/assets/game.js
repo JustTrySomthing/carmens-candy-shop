@@ -477,6 +477,7 @@ async function resolve(plan, bonus = null) {
 
 function finishAttempt(won) {
   state.status = won ? 'won' : 'lost';
+  state.districtMilestone = won && !save.best[levelIndex] && (levelIndex + 1) % 8 === 0;
   if (won) {
     state.stars = 1 + Number(state.moves >= 4) + Number(state.moves >= 8);
     feedback.chime([523.25, 659.25, 783.99, 1046.5], .087, .083);
@@ -635,6 +636,8 @@ function renderMap() {
   const next = unlockedLevel();
   const stars = Object.values(save.best).reduce((sum, value) => sum + value, 0);
   $('map-progress').textContent = next + ' of ' + levels.length + ' levels cleared · ' + stars + ' stars';
+  $('map-route-progress').max = levels.length;
+  $('map-route-progress').value = next;
   chapters.forEach((district, index) => {
     const button = action(district.name, '', () => {
       selectedChapter = index;
@@ -663,6 +666,7 @@ function renderMap() {
     const text = element('span', 'map-stop-text');
     text.append(element('b', '', config.name));
     if (save.best[index]) {
+      tile.classList.add('cleared');
       const stars = element('small', 'mini-stars');
       for (let i = 0; i < 3; i++) stars.append(element('i', i < save.best[index] ? 'earned' : ''));
       stars.setAttribute('aria-label', save.best[index] + ' of 3 stars');
@@ -715,11 +719,21 @@ function renderPrizes() {
       writeSave();
       renderControls();
       renderPrizes();
+      const largeChest = prize.target >= 45;
       const toast = element('div', 'prize-toast', '+' + prize.supplies + ' supplies added');
+      if (largeChest) {
+        const carmen = element('img', 'prize-mascot');
+        carmen.src = 'carmen-celebration.webp';
+        carmen.alt = '';
+        carmen.width = 64;
+        carmen.height = 64;
+        toast.classList.add('prize-celebration');
+        toast.prepend(carmen);
+      }
       toast.setAttribute('role', 'status');
       rewardsDialog.querySelector('.prize-toast')?.remove();
       $('reward-content').before(toast);
-      setTimeout(() => toast.remove(), 2200);
+      setTimeout(() => toast.remove(), largeChest ? 3600 : 2200);
       feedback.haptic('win');
       feedback.unlock();
       feedback.chime([523.25, 659.25, 783.99, 1046.5], .082, .082);
@@ -748,19 +762,27 @@ function showResult(celebrate = false) {
   $('receipt-cover').dataset.theme = $('stage').dataset.theme;
   $('receipt-label').textContent = level.name;
   resultDialog.classList.toggle('won', won);
+  resultDialog.classList.toggle('celebrating', won && celebrate && feedback.motion());
+  const showCarmen = won && celebrate && state.districtMilestone;
+  resultDialog.classList.toggle('has-carmen', Boolean(showCarmen));
+  resultDialog.dataset.stars = stars;
+  $('receipt-mascot').hidden = !showCarmen;
+  $('result-totals').hidden = !won;
+  $('result-score').textContent = formatNumber(state.score);
+  $('result-moves').textContent = formatNumber(state.moves);
   const award = $('result-stars');
   award.replaceChildren(...(won
     ? Array.from({ length: 3 }, (_, i) => element('span', 'victory-star' + (i < stars ? ' earned' : '')))
     : [element('span', 'result-retry-mark', '✧')]));
   const confetti = $('receipt-confetti');
   confetti.replaceChildren();
-  if (won && celebrate) feedback.celebrate(confetti);
+  if (won && celebrate) feedback.celebrate(confetti, showCarmen ? 24 : 3 + stars * 5);
   const best = $('result-best');
   best.hidden = !won || !save.bestScores[levelIndex];
   best.textContent = state.newRecord ? 'New personal best' : 'Personal best · ' + formatNumber(save.bestScores[levelIndex] || 0);
   $('result-title').textContent = won ? (last ? 'Showcase complete!' : 'Order filled!') : 'Out of moves';
-  $('result-summary').textContent = won ? stars + ' of 3 stars · ' + formatNumber(state.score) + ' points' : 'Try again to fill the rest of your order.';
-  if (won && !last && (levelIndex + 1) % 8 === 0) {
+  $('result-summary').textContent = won ? stars + ' of 3 stars' : 'Try again to fill the rest of your order.';
+  if (showCarmen && !last) {
     $('result-summary').textContent += ' · ' + chapters[(levelIndex + 1) / 8].name + ' unlocked';
   }
   $('result-main').textContent = won && !last ? 'Next level' : won ? 'Play level again' : 'Try again';

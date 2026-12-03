@@ -118,6 +118,7 @@
       <div><h2 id="map-title">Alley map</h2><p id="map-progress"></p></div>
       <button type="button" class="close-button" aria-label="Close levels" data-close><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
     </div>
+    <progress class="map-route-progress" id="map-route-progress" aria-label="Campaign completion"></progress>
     <div class="switcher" id="chapter-list" aria-label="Campaign districts"></div>
     <div class="chapter-banner" id="chapter-banner" data-theme="market"><h3 id="chapter-name"></h3><p id="chapter-story"></p></div>
     <div class="level-list" id="level-list"></div>
@@ -198,11 +199,16 @@
     <div class="receipt-cover" id="receipt-cover" data-theme="market">
       <div class="receipt-confetti" id="receipt-confetti" aria-hidden="true"></div>
       <div class="receipt-label" id="receipt-label"></div>
+      <img class="receipt-mascot" id="receipt-mascot" src="carmen-celebration.webp" alt="" width="448" height="448" loading="lazy" decoding="async" hidden>
     </div>
     <div class="result-content">
       <div class="result-stars" id="result-stars" aria-hidden="true"></div>
       <h2 id="result-title"></h2>
       <p id="result-summary"></p>
+      <dl class="result-totals" id="result-totals" hidden>
+        <div><dt>Score</dt><dd id="result-score"></dd></div>
+        <div><dt>Moves left</dt><dd id="result-moves"></dd></div>
+      </dl>
       <p class="receipt-best" id="result-best" hidden></p>
       <button type="button" class="primary-button" id="result-main"></button>
       <button type="button" class="secondary-button" id="result-continue" hidden>Spend 2 supplies for 3 moves</button>

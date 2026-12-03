@@ -588,10 +588,10 @@ const feedback = (() => {
     setTimeout(() => swirl.remove(), 610);
   }
 
-  function celebrate(layer) {
+  function celebrate(layer, count = 18) {
     if (!motion()) return;
     const colors = ['#f67aad', '#f9bd5e', '#b99aff', '#72dfbd', '#ffefb2'];
-    for (let i = 0; i < 18; i++) {
+    for (let i = 0; i < count; i++) {
       const piece = document.createElement('i');
       piece.style.setProperty('--x', (9 + (i * 43) % 82) + '%');
       piece.style.setProperty('--drift', ((i * 17) % 54 - 27) + 'px');

@@ -1760,3 +1760,164 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
 @media (prefers-reduced-motion: reduce) {
   #check-update[aria-busy="true"]::before { animation: none; }
 }
+
+/* The shop's plum enamel, cream lettering, and gold trim continue into its menus. */
+#map-dialog, #settings-dialog {
+  --muted: #e0c8dd;
+  color: #fff3e5;
+  border-color: #c799a9;
+  background: radial-gradient(ellipse at 16% 0, #673d5b, #38233f 48%, #2a1b35);
+  box-shadow: inset 0 1px #fff0d836, 0 18px 60px #160d24a8;
+}
+:is(#map-dialog, #settings-dialog) h2 { color: #fff0d2; }
+:is(#map-dialog, #settings-dialog) .close-button {
+  color: #fff1df;
+  border-color: #e4b6d188;
+  background: #fbd5ef21;
+}
+:is(#map-dialog, #settings-dialog) button:focus-visible,
+#settings-dialog input:focus-visible { outline-color: #ffd799; }
+.map-route-progress {
+  display: block;
+  appearance: none;
+  width: 100%;
+  height: 5px;
+  margin: -4px 0 13px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 8px;
+  accent-color: #ffd59d;
+  background: #1e132c;
+}
+.map-route-progress::-webkit-progress-bar { background: #1e132c; }
+.map-route-progress::-webkit-progress-value { border-radius: 8px; background: linear-gradient(90deg, #c77a9f, #ffda9a); }
+.map-route-progress::-moz-progress-bar { border-radius: 8px; background: linear-gradient(90deg, #c77a9f, #ffda9a); }
+#map-dialog .switcher { border-color: #d7a7c74b; background: #26182f90; }
+#map-dialog .switcher button { color: #e9d0e7; transition: background-color .16s ease; }
+#map-dialog .switcher button[aria-pressed="true"] {
+  color: #562543;
+  background: linear-gradient(160deg, #fff1d2, #f1c5af);
+  border-color: #ffe2b4;
+  box-shadow: inset 0 1px #fff9ef88;
+}
+#map-dialog .chapter-banner {
+  min-height: 105px;
+  border: 1px solid #efc5b374;
+  box-shadow: inset 0 1px #ffebce38, 0 3px 6px #23142f7a;
+}
+#level-list .level-tile.cleared:not([aria-current="true"]) { border-color: #e4b981af; }
+#settings-dialog .setting-list {
+  margin-bottom: 10px;
+  padding: 0 11px;
+  border: 1px solid #e6b5d354;
+  border-radius: 15px;
+  background: #27162b65;
+}
+#settings-dialog .setting-list label { border-color: #f5d8ec26; }
+#settings-dialog .setting-list label:first-child { border-top: 0; }
+#settings-dialog .setting-list input { border-color: #d7b0d185; background: #604760; }
+#settings-dialog .setting-list input:checked { border-color: #ffe4b7; background: #dc9d73; }
+#settings-dialog .setting-list input:checked::after { background: #fff5dc; }
+#settings-dialog :is(.update-settings, .replay-settings) { border-color: #ecc3dc45; }
+#settings-dialog :is(.update-settings, .replay-settings) h3 { color: #ffe3bb; }
+#settings-dialog .secondary-button { border-color: #dcaac983; color: #fff1e4; background: #f3c6ea14; }
+#settings-dialog button.secondary-button:hover { background: #f3c6ea2e; }
+#settings-dialog #check-update { border-color: #e7afd074; }
+#settings-dialog input:checked { accent-color: #ffcb91; }
+
+/* A compact illustrated receipt keeps the next action visible on a phone. */
+#result-dialog {
+  background: radial-gradient(ellipse at 50% 32%, #fff2da, #f8e0ed 68%, #efd1e4);
+}
+#result-dialog.won .receipt-cover {
+  --win-spark: #ecb1ce88;
+  min-height: clamp(105px, 25dvh, 143px);
+  align-items: start;
+  padding: 12px 14px;
+  border-bottom-color: #e9bf81;
+  background:
+    radial-gradient(ellipse at 50% 80%, var(--win-spark), #3f294929 50%, #25142b9c 92%),
+    linear-gradient(0deg, #3d2147b8, #29173c55), var(--receipt-art) center 52% / cover, #452847;
+}
+#result-dialog[data-stars="2"] .receipt-cover { --win-spark: #a9e5c893; }
+#result-dialog[data-stars="3"] .receipt-cover { --win-spark: #ffc66baf; }
+#result-dialog.has-carmen .receipt-cover {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 4px;
+  padding: 11px 14px 0;
+  border-bottom-color: #e9bf81;
+  background:
+    radial-gradient(ellipse at 50% 74%, #ffd09279, #863f6f36 41%, #241530a3 78%),
+    linear-gradient(0deg, #402440cc, #3b1d4d17), var(--receipt-art) center 52% / cover, #452847;
+}
+#result-dialog.won .receipt-label { z-index: 2; font-size: 14px; padding: 5px 12px; }
+.receipt-mascot {
+  z-index: 1;
+  position: relative;
+  display: block;
+  align-self: end;
+  justify-self: center;
+  width: min(70%, 173px, 37dvh);
+  height: auto;
+  filter: drop-shadow(0 4px 8px #30183a9c);
+}
+#result-dialog.has-carmen.celebrating[open] .receipt-mascot { animation: receipt-carmen .48s cubic-bezier(.16,.7,.35,1) both; }
+@keyframes receipt-carmen {
+  from { opacity: 0; transform: translateY(11px) scale(.94); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+#result-dialog .receipt-confetti { z-index: 3; }
+#result-dialog.celebrating .receipt-confetti i { animation-duration: 1.7s; }
+@keyframes receipt-confetti {
+  from { opacity: .95; transform: translate(0,-12px) rotate(0); }
+  76% { opacity: .95; }
+  to { opacity: 0; transform: translate(var(--drift),205px) rotate(284deg); }
+}
+#result-dialog.won .result-stars { z-index: 4; margin: -30px 0 1px; gap: 2px; }
+#result-dialog[data-stars="1"] .victory-star.earned { filter: drop-shadow(0 2px 3px #864d528a); }
+#result-dialog[data-stars="2"] .victory-star.earned { filter: drop-shadow(0 2px 4px #699e8280); }
+.prize-toast.prize-celebration {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 13px 4px 4px;
+  background: linear-gradient(145deg, #8b466b, #482545);
+  color: #fff2d6;
+}
+.prize-mascot { width: 64px; height: 64px; object-fit: contain; }
+#result-dialog .victory-star { width: 48px; height: 48px; animation: none; }
+#result-dialog .victory-star:nth-child(2) { width: 61px; height: 61px; }
+#result-dialog.celebrating[open] .victory-star.earned {
+  animation: stars-in .52s cubic-bezier(.24,.65,.35,1.35) both;
+  animation-delay: .27s;
+}
+#result-dialog.celebrating[open] .victory-star.earned:nth-child(2) { animation-delay: .38s; }
+#result-dialog.celebrating[open] .victory-star.earned:nth-child(3) { animation-delay: .49s; }
+#result-dialog .result-content { padding-inline: 18px; }
+#result-dialog.won #result-summary { margin: 4px 0 9px; font-size: 12px; }
+.result-totals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 11px;
+  color: #622c53;
+}
+.result-totals div {
+  padding: 7px 4px;
+  border: 1px solid #d9adc7;
+  border-radius: 11px;
+  background: linear-gradient(160deg, #fff2de, #f6ddeb);
+}
+.result-totals dt { margin-bottom: 3px; font-size: 11px; font-weight: 800; }
+.result-totals dd {
+  margin: 0;
+  font: 800 20px/1 var(--heading);
+  font-variant-numeric: tabular-nums;
+}
+#result-dialog .receipt-best { margin: 0 0 11px; }
+#result-dialog .secondary-button { border-color: #d5a9cb; }
+@media (max-height: 540px) {
+  #result-dialog.won .receipt-mascot { width: min(58%, 139px, 35dvh); }
+  #result-dialog .result-content { padding-inline: 13px; }
+}
