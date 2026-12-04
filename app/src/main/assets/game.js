@@ -104,7 +104,7 @@ const coinSound = fanfare => feedback.chime(fanfare
   ? [783.99, 1046.5, 1318.51, 1567.98] : [1046.5, 1318.51], .065, .042);
 const walletMotion = () => feedback.motion();
 const boardWallet = makeCoinWallet($('board-wallet'), {
-  open: openCoinShop, label:'Shop', read: () => ({balance:save.coins}),
+  read: () => ({balance:save.coins}),
   sound: coinSound, motion: walletMotion
 });
 const shopWallet = makeCoinWallet($('shop-wallet'), {
@@ -178,6 +178,7 @@ for (const [type, name, detail, price, asset] of shopGoods) {
   $('shop-items').append(row);
 }
 $('shop-close').addEventListener('click', () => coinShopDialog.close());
+$('board-shop').addEventListener('click', openCoinShop);
 coinShopDialog.addEventListener('close', () => {
   resumeBonusFromShop?.();
   resumeBonusFromShop = undefined;
@@ -550,6 +551,7 @@ function openLevel(index, retry = false) {
     save.attempts[index] = makeAttempt(index, undefined, streak);
   }
   state = save.attempts[index];
+  state.goal = engine.mergeOrderGoal(state.goal, level.orderMerge);
   state.glaze ||= [];
   state.groupsUntilSurprise ??= firstSurprise(index);
   if (state.status === 'active' && !engine.hint(state.board, 'pop')) {
@@ -935,7 +937,7 @@ async function resolve(plan, bonus = null, plainGroup = false) {
     await Promise.all(goalFlights);
     const reaction = (complete || cheer || bigMove) && carmenMotion.celebrate(bigMove);
     if (complete) {
-      feedback.orderFilled($('level-number'));
+      feedback.orderFilled($('order-heading'));
       feedback.animate($('order-progress'), [
         { filter: 'brightness(1)' }, { filter: 'brightness(1.34)', offset: .38 }, { filter: 'brightness(1)' }
       ], 420, 'ease-out');

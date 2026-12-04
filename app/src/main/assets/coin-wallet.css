@@ -24,7 +24,7 @@
 }
 .candy-coin::after {
   position: relative;
-  content: 'C';
+  content: '$';
   font: 900 calc(var(--coin-size) * .53)/1 system-ui,sans-serif;
   text-shadow: 0 1px #fff1a299;
 }

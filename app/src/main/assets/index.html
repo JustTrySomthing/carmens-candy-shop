@@ -72,16 +72,7 @@
     <div class="play-hud card">
       <section class="stage" id="stage" data-theme="market" aria-labelledby="level-number">
         <canvas class="carmen-heart-field" aria-hidden="true" hidden></canvas>
-        <div class="stage-counter">
-          <button id="bonus-move" type="button" aria-label="Use one extra move" hidden>
-            <span id="bonus-move-count" aria-hidden="true"></span>
-          </button>
-          <h1 id="level-number" class="level-number">Level <span id="level-value">1</span></h1>
-          <div class="move-box">
-            <strong id="moves">20</strong>
-            <span>Moves</span>
-          </div>
-        </div>
+        <h1 id="level-number" class="stage-level-label">Level <span id="level-value">1</span></h1>
         <div class="stage-copy">
           <button class="stage-carmen" id="stage-carmen" type="button" aria-label="Carmen">
             <img class="carmen-base" src="carmen-stage.webp" alt="" width="192" height="192" draggable="false">
@@ -89,25 +80,32 @@
             <span class="carmen-heart-shine" aria-hidden="true"></span>
           </button>
         </div>
-        <div class="stage-shop">
-          <div class="stage-nav">
-            <button class="nav-button sound-nav" id="sound-button" type="button" aria-label="Mute game audio" aria-pressed="false" title="Mute game audio">
-              <svg class="icon" aria-hidden="true"><use href="#i-sound"></use></svg>
-            </button>
-            <button class="nav-button settings-nav" id="settings-button" type="button" aria-label="Settings" title="Settings">
-              <svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg><i id="update-dot" class="reward-dot" hidden></i>
-            </button>
+        <div class="stage-counter">
+          <div class="move-box">
+            <span>Moves</span>
+            <strong id="moves">20</strong>
           </div>
-          <div id="board-wallet"></div>
+          <button id="bonus-move" type="button" aria-label="Use one extra move" hidden>
+            <span id="bonus-move-count" aria-hidden="true"></span>
+          </button>
         </div>
-      </section>
-
-      <section class="order" aria-labelledby="order-heading">
-        <div class="order-themes">
+        <section class="stage-order" aria-labelledby="order-heading">
           <h2 id="order-heading">Your order</h2>
           <div id="targets" class="targets" aria-label="Level goals"></div>
-        </div>
+        </section>
       </section>
+      <div class="stage-toolbar">
+        <div id="board-wallet"></div>
+        <button class="stage-shop-button" id="board-shop" type="button" aria-haspopup="dialog">Shop</button>
+        <div class="stage-nav">
+          <button class="nav-button settings-nav" id="settings-button" type="button" aria-label="Settings" title="Settings">
+            <svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg><i id="update-dot" class="reward-dot" hidden></i>
+          </button>
+          <button class="nav-button sound-nav" id="sound-button" type="button" aria-label="Mute game audio" aria-pressed="false" title="Mute game audio">
+            <svg class="icon" aria-hidden="true"><use href="#i-sound"></use></svg>
+          </button>
+        </div>
+      </div>
     </div>
 
     <section class="game-card card" aria-label="Candy blast board">

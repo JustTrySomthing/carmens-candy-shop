@@ -57,14 +57,14 @@ const progressBackup = (() => {
       Object.values(stock).reduce((total, amount) => total + amount, 0) <= 3;
     const attempt = (key, entry) => {
       if (!levelKey(key) || !isObject(entry)) return false;
-      const goal = levels[Number(key)].goal;
+      const {goal, orderMerge} = levels[Number(key)];
       return ['active', 'won', 'lost'].includes(entry.status) && number(entry.moves) &&
         (entry.score === undefined || number(entry.score)) &&
         (entry.status !== 'won' || number(entry.stars, 3) && entry.stars > 0) &&
         (entry.seed === undefined || number(entry.seed, 4294967295)) &&
         (entry.groupsUntilSurprise === undefined || number(entry.groupsUntilSurprise, 30)) &&
         tiles(entry.frost, count) && (entry.glaze === undefined || tiles(entry.glaze, count)) &&
-        record(entry.goal, (name, remaining) => Object.keys(goal).includes(name) && number(remaining)) &&
+        record(entry.goal, (name, remaining) => (Object.hasOwn(goal, name) || orderMerge?.removed.includes(name)) && number(remaining)) &&
         Object.keys(goal).every(name => Object.keys(entry.goal).includes(name)) &&
         Array.isArray(entry.board) && entry.board.length === count &&
         entry.board.every(piece => isObject(piece) && colors.includes(piece.color) && (piece.coin === undefined || typeof piece.coin === 'boolean') &&

@@ -67,6 +67,17 @@
     { name: 'Peppermint Pier', theme: 'pier', story: 'Fill orders for the boardwalk with candy rockets and bonbon bombs.' },
     { name: 'Starlight Square', theme: 'square', story: 'Supply the night festival and win the confectioners’ showcase.' }
   ];
+  function mergeOrderGoal(goal, merge) {
+    if (!merge || !merge.removed.some(color => Object.hasOwn(goal, color))) return goal;
+    const result = { ...goal };
+    const remaining = merge.removed.reduce((total, color) => total + (result[color] ?? 0), 0);
+    for (const color of merge.removed) delete result[color];
+    merge.recipients.forEach((color, index) => {
+      result[color] += Math.floor((remaining + merge.recipients.length - 1 - index) / merge.recipients.length);
+    });
+    return result;
+  }
+
   function districtLevel(name, moves, goal, colors, design = '') {
     const frost = [], glaze = [];
     design.replace(/\s/g, '').split('').forEach((tile, i) => {
@@ -74,7 +85,15 @@
       if (tile === 'g') glaze.push(i);
     });
     if (frost.length) goal = { ...goal, frost: frost.length + glaze.length };
-    return { name, moves, goal, colors, mode: 'pop', frost, glaze };
+    const level = { name, moves, goal, colors, mode: 'pop', frost, glaze };
+    const candyTargets = Object.keys(goal).filter(color => color !== 'frost');
+    if (Object.keys(goal).length > 3) {
+      // Keep the obstacle target and transfer the smallest candy quota evenly.
+      const removed = candyTargets.slice().sort((a, b) => goal[a] - goal[b]).slice(0, Object.keys(goal).length - 3);
+      level.orderMerge = { removed, recipients: candyTargets.filter(color => !removed.includes(color)) };
+      level.goal = mergeOrderGoal(goal, level.orderMerge);
+    }
+    return level;
   }
   levels.push(
     districtLevel('Boardwalk Opening', 13, { mint: 20, berry: 17 }, 4),
@@ -516,7 +535,7 @@
     return drops;
   }
 
-  const engine = { size, count, colors, levels, chapters, chapterIndexAt, adjacent, swap, runs, hint, createBoard, shuffledBoard, matchPlan, swapPlan, popPlan, groupPlan, paintColor, expand, refill, cascadeLimits, cascadePlan, specialRoute, surpriseSpecial, atomicCenter, atomicRadius };
+  const engine = { size, count, colors, levels, chapters, chapterIndexAt, adjacent, swap, runs, hint, createBoard, shuffledBoard, matchPlan, swapPlan, popPlan, groupPlan, paintColor, expand, refill, cascadeLimits, cascadePlan, specialRoute, surpriseSpecial, atomicCenter, atomicRadius, mergeOrderGoal };
   if (typeof module !== 'undefined' && module.exports) module.exports = engine;
   else root.BonbonEngine = engine;
 })(globalThis);
