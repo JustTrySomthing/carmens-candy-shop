@@ -560,6 +560,19 @@ function applyOptions() {
   writeSave();
 }
 
+function toggleMute() {
+  save.muted = !save.muted;
+  applyOptions();
+}
+
+window.CarmenBonusAudio = {
+  getSettings: () => ({ muted: save.muted, soundEffects: save.soundEffects }),
+  toggleMute() {
+    toggleMute();
+    return this.getSettings();
+  }
+};
+
 function canAct() {
   return !locked && state.status === 'active';
 }
@@ -1280,12 +1293,11 @@ window.CarmenCatch = {
     if (practiceMode === 'catch' && bonusDialog.open) {
       practiceLoading = false;
       return {practice:true, recipeCount, milestone:10 + practice.recipe * bonusInterval,
-        quiet:save.quietMotion, muted:save.muted || save.soundEffects === false};
+        quiet:save.quietMotion};
     }
     const pending = state.candyCatchBonus;
     if (bonusDialog.open && pending) return {milestone: levelIndex + 1,
-      result: pending.result, bankedMoves: 0, quiet: save.quietMotion,
-      muted: save.muted || save.soundEffects === false};
+      result: pending.result, bankedMoves: 0, quiet: save.quietMotion};
   },
   recordResult(mistakes) {
     const pending = state.candyCatchBonus;
@@ -1543,10 +1555,7 @@ for (const id of ['welcome-play', 'welcome-tutorial']) {
   });
 }
 $('settings-button').addEventListener('click', showSettings);
-$('sound-button').addEventListener('click', () => {
-  save.muted = !save.muted;
-  applyOptions();
-});
+$('sound-button').addEventListener('click', toggleMute);
 $('settings-unmute').addEventListener('click', () => {
   save.muted = false;
   applyOptions();

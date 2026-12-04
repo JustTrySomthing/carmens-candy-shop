@@ -36,8 +36,9 @@ let waves=[];
 let pointerId;
 let heldKeys=new Set();
 let phase='idle';
-let muted=roundInfo.muted;
+let effectsMuted;
 let audio;
+let effectsOutput;
 let arena={width:0,height:0,potWidth:0,potHeight:0,potTop:0,rim:0,size:0,x:0,target:0,initial:false};
 let lastLane=-1;
 let mouthKick=0;
@@ -70,14 +71,18 @@ function show(id){
 }
 
 function audioReady(){
-  if(muted) return;
+  if(effectsMuted) return;
   try{
-    audio??=new AudioContext();
+    if(!audio){
+      audio=new AudioContext();
+      effectsOutput=audio.createGain();
+      effectsOutput.connect(audio.destination);
+    }
     if(audio.state==='suspended') audio.resume().catch(()=>{});
   }catch{}
 }
 function chime(kind){
-  if(muted||!audio||audio.state!=='running') return;
+  if(effectsMuted||!audio||audio.state!=='running') return;
   const tones={needed:[587,784],finished:[523,659,784,1047],wrong:[177,145],tick:[440],start:[660,880],pick:[698,932]}[kind];
   tones.forEach((hz,index)=>{
     const node=audio.createOscillator();
@@ -88,7 +93,7 @@ function chime(kind){
     gain.gain.setValueAtTime(.001,start);
     gain.gain.exponentialRampToValueAtTime(kind==='wrong'?.065:.095,start+.015);
     gain.gain.exponentialRampToValueAtTime(.001,start+.17);
-    node.connect(gain).connect(audio.destination);
+    node.connect(gain).connect(effectsOutput);
     node.start(start);
     node.stop(start+.18);
   });
@@ -528,12 +533,6 @@ $('confirm-option').addEventListener('click',event=>{
   }else leaveBonus();
 });
 $('quit').addEventListener('click',()=>pause('skip'));
-$('sound').addEventListener('click',()=>{
-  muted=!muted;
-  $('sound').setAttribute('aria-pressed',String(muted));
-  $('sound').setAttribute('aria-label',muted?'Unmute sound':'Mute sound');
-  if(!muted) audioReady();
-});
 
 function celebrate(){
   const canvas=$('celebration');
@@ -665,8 +664,11 @@ $('result-replay').addEventListener('click',()=>{
   status.hidden=false;
   status.textContent='Couldn’t save. Try again.';
 });
-$('sound').setAttribute('aria-pressed',String(muted));
-$('sound').setAttribute('aria-label',muted?'Unmute sound':'Mute sound');
+bindBonusMute($('sound'),({muted,soundEffects})=>{
+  effectsMuted=muted||soundEffects===false;
+  if(effectsOutput) effectsOutput.gain.value=effectsMuted?0:1;
+  if(!effectsMuted&&phase==='round') audioReady();
+});
 if(roundInfo.result!==undefined){
   batch=rules.create(recipe);
   for(const id of Object.keys(batch.remaining)) batch.remaining[id]=0;

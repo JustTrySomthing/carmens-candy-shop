@@ -24,8 +24,8 @@ h1[tabindex]:focus{outline:none}
 .quiet:hover{text-decoration:underline}
 .icon-button{width:44px;padding:0;display:grid;place-items:center}
 .icon-button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.icon-button .slash{display:none}
-.icon-button[aria-pressed="true"] .slash{display:block}
+#sound .speaker-off,#sound[aria-pressed="true"] .speaker-on{display:none}
+#sound[aria-pressed="true"] .speaker-off{display:block}
 .welcome-art{position:relative;isolation:isolate;display:grid;place-items:end center;height:clamp(210px,43dvh,345px);overflow:hidden;border-bottom:1px solid #efc08c;background:radial-gradient(ellipse at 46% 71%,#ffcb8c71,transparent 65%),linear-gradient(#402443a8,#5733475c),url(assets/alley.webp) center 48% / cover}
 .milestone{position:absolute;z-index:2;top:13px;left:50%;translate:-50%;width:max-content;max-width:calc(100% - 24px);padding:7px 13px;text-align:center;border:1px solid #ffe2a3;border-radius:999px;background:linear-gradient(145deg,#704461,#3a2548);box-shadow:0 3px 10px #261a38a8;color:#ffe5b0;font:800 clamp(17px,5vw,24px)/1.1 var(--display)}
 .gift-carmen{position:absolute;bottom:-7%;left:22%;width:min(63%,315px,40dvh);height:auto;filter:drop-shadow(0 4px 12px #391a36be)}
@@ -41,7 +41,9 @@ h1[tabindex]:focus{outline:none}
 .recipe-head{padding:9px 10px 7px;background:linear-gradient(146deg,#523454,#382640);position:relative;z-index:2;border-bottom:1px solid #e6ac786e}
 .recipe-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;align-items:center;margin-bottom:8px}
 .recipe-heading h1{min-width:0;overflow-wrap:anywhere;font-size:clamp(20px,6.1vw,31px);color:#ffdfad;line-height:1.05;text-wrap:balance}
-.round-actions{display:flex;gap:5px}
+.round-actions{display:flex;gap:6px}
+.round-actions .icon-button{width:38px;height:38px;min-height:38px;border-radius:9px}
+.round-actions svg{width:19px;height:19px}
 .ingredients{display:grid;grid-template-columns:repeat(var(--ingredient-count,3),minmax(0,1fr));gap:5px;list-style:none;padding:0}
 .ingredient{position:relative;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:center;justify-items:center;column-gap:2px;row-gap:1px;padding:4px 4px 5px;border:1px solid #e7bfdb68;border-radius:10px;background:linear-gradient(160deg,#815477,#4b2d54);box-shadow:inset 0 1px #ffe9e625;color:#fff4e5}
 .ingredient img{width:min(100%,37px);height:34px;object-fit:contain;filter:drop-shadow(0 2px 2px #28182d)}
@@ -199,16 +201,7 @@ h1[tabindex]:focus{outline:none}
 }
 
 #practice-actions{display:grid}
-#pause .practice-gear-icon{display:none}
-[data-practice] #pause svg:first-child{display:none}
-[data-practice] #pause{
-  position:relative;isolation:isolate;background:transparent;box-shadow:none;border:0
-}
-[data-practice] #pause::before{
-  content:'';position:absolute;inset:3px;z-index:-1;border:1px solid #f6d4f15b;
-  border-radius:9px;background:linear-gradient(155deg,#f1d0ed2e,#bd91ce1a);
-  box-shadow:inset 0 1px #fff3ec25
-}
+#pause .practice-gear-icon,[data-practice] #pause svg:first-child{display:none}
 [data-practice] #pause .practice-gear-icon,.practice-gear .practice-gear-icon{display:block;width:19px;height:19px}
 .practice-gear{
   position:absolute;top:8px;inset-inline-end:8px;z-index:3;

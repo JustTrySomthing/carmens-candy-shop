@@ -827,6 +827,7 @@ byId('practice-replay').addEventListener('click',()=>{
   play({grid,words});
 });
 byId('restart').addEventListener('click',()=>practice ? practiceOptions.showModal() : play());
+bindBonusMute(byId('sound'));
 byId('hint').addEventListener('click',hintWord);
 byId('bank').addEventListener('click',()=>{
   if (!results || results.claimed || selections.length!==results.earned) return;
