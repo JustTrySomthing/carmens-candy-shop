@@ -11,6 +11,7 @@ const layer=$('drops');
 const fx=$('catch-effects');
 const pot=$('catch-pot');
 const potMistake=$('pot-mistake');
+const counterMiss=$('counter-miss');
 const pauseDialog=$('pause-dialog');
 const recipeDialog=$('recipe-dialog');
 const motion={get matches(){return roundInfo.quiet||matchMedia('(prefers-reduced-motion: reduce)').matches;}};
@@ -225,6 +226,7 @@ function stopRound(){
   layer.replaceChildren();
   for(const flight of document.querySelectorAll('.ingredient-flight,.miss-pip')) flight.remove();
   for(const animation of potMistake.getAnimations()) animation.cancel();
+  for(const animation of counterMiss.getAnimations()) animation.cancel();
   if(arena.width) context.clearRect(0,0,arena.width,arena.height);
 }
 
@@ -286,11 +288,21 @@ function setFeedback(message){
   statusUntil=activeTime+2.2;
 }
 
+function flashMistake(surface){
+  for(const animation of surface.getAnimations()) animation.cancel();
+  surface.animate([
+    {opacity:0},
+    {opacity:motion.matches ? .38 : .72,offset:.2},
+    {opacity:0}
+  ],{duration:280,easing:'ease-out'});
+}
+
 function missedIngredient(item){
   if(!rules.missIngredient(batch,item.ingredient)) return;
   updateRecipe();
   const {shortLabel}=rules.ingredients[item.ingredient];
   setFeedback('Missed '+shortLabel+' · +1');
+  flashMistake(counterMiss);
   if(motion.matches) return;
   const {card}=goalCells.get(item.ingredient);
   card.animate([{filter:'brightness(1.35)'},{filter:'brightness(1)'}],{duration:330});
@@ -336,12 +348,7 @@ function impact(item,type){
     goalCells.get(item.ingredient).card.animate([{filter:'brightness(1.4)'},{filter:'brightness(1)'}],{duration:430});
   }
   if(bad){
-    for(const animation of potMistake.getAnimations()) animation.cancel();
-    potMistake.animate([
-      {opacity:0},
-      {opacity:motion.matches ? .38 : .72,offset:.2},
-      {opacity:0}
-    ],{duration:280,easing:'ease-out'});
+    flashMistake(potMistake);
     setFeedback(type==='wrong'?entry.shortLabel+' isn’t needed.':'Extra '+entry.shortLabel.toLowerCase()+'!');
     chime('wrong');
   }else{

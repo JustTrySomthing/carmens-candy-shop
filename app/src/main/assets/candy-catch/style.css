@@ -68,6 +68,7 @@ h1[tabindex]:focus{outline:none}
 .field{position:relative;isolation:isolate;min-height:0;overflow:hidden;touch-action:none;user-select:none;background:linear-gradient(180deg,#281831c7,#22162cf2 86%),url(assets/alley.webp) center 54% / cover,#2e213c}
 .lane-lines{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 9%,#f9d69f28,transparent 65%),repeating-linear-gradient(90deg,transparent 0 calc(20% - 1px),#ffe1c319 calc(20% - 1px) 20%);mask-image:linear-gradient(#000,transparent 88%)}
 .counter-surface{position:absolute;inset:auto 0 0;height:70px;border-top:1px solid #ecae8561;background:linear-gradient(180deg,#92586c93,#402638 80%),repeating-linear-gradient(95deg,#7e4c5b 0 49px,#a56973 50px 51px,#774352 52px 99px);box-shadow:0 -5px 15px #2b1933aa}
+#counter-miss{position:absolute;inset:-1px 0 0;opacity:0;pointer-events:none;background:linear-gradient(180deg,#ff5972,#bd2539 72%,#9b2339);box-shadow:inset 0 1px #ffa0a4}
 .drops,.catch-pot,#catch-effects{pointer-events:none}
 .drops,#catch-effects{position:absolute;inset:0;width:100%;height:100%}
 .drops .item{position:absolute;left:0;top:0;z-index:1;display:grid;place-items:center;will-change:transform;filter:drop-shadow(0 3px 4px #170d24bf)}
