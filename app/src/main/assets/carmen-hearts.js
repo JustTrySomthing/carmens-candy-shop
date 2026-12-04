@@ -7,8 +7,6 @@ function createCarmenHearts(portrait, canPlay) {
   const ctx = canvas.getContext('2d');
   if (!ctx || typeof Path2D === 'undefined') return { cancel() {} };
 
-  const holdTime = 600;
-  const releaseDelay = 500;
   const duration = 2000;
   const shades = [
     ['#ffd9e1', '#f889a4', '#a52e68'],
@@ -39,7 +37,6 @@ function createCarmenHearts(portrait, canPlay) {
   shape.bezierCurveTo(.54, .09, .13, .35, 0, .44);
   shape.closePath();
 
-  let gesture;
   let timer;
   let frame;
   let shine;
@@ -135,7 +132,6 @@ function createCarmenHearts(portrait, canPlay) {
   }
 
   function cancel() {
-    gesture = undefined;
     clearTimeout(timer);
     cancelAnimationFrame(frame);
     shine?.cancel();
@@ -144,8 +140,7 @@ function createCarmenHearts(portrait, canPlay) {
   }
 
   function start() {
-    timer = undefined;
-    if (!canPlay()) return;
+    if (!canvas.hidden || !canPlay()) return;
     prepareCanvas();
     canvas.hidden = false;
     if (!feedback.motion()) {
@@ -169,35 +164,8 @@ function createCarmenHearts(portrait, canPlay) {
     frame = requestAnimationFrame(step);
   }
 
-  function queue() {
-    if (timer === undefined && canvas.hidden && canPlay()) timer = setTimeout(start, releaseDelay);
-  }
-
-  portrait.addEventListener('pointerdown', event => {
-    if (!event.isPrimary || event.button !== 0 || timer !== undefined || !canvas.hidden || !canPlay()) return;
-    gesture = { id: event.pointerId, time: performance.now(), x: event.clientX, y: event.clientY };
-    portrait.setPointerCapture(event.pointerId);
-  });
-  portrait.addEventListener('pointermove', event => {
-    if (gesture?.id === event.pointerId && Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) > 16) {
-      gesture = undefined;
-    }
-  });
-  portrait.addEventListener('pointerup', event => {
-    if (gesture?.id !== event.pointerId) return;
-    const held = performance.now() - gesture.time >= holdTime;
-    gesture = undefined;
-    if (held) queue();
-  });
-  for (const eventName of ['pointercancel', 'lostpointercapture']) {
-    portrait.addEventListener(eventName, event => {
-      if (gesture?.id === event.pointerId) gesture = undefined;
-    });
-  }
   portrait.addEventListener('contextmenu', event => event.preventDefault());
-  portrait.addEventListener('click', event => {
-    if (event.detail === 0) queue();
-  });
+  portrait.addEventListener('click', start);
   document.addEventListener('pointerdown', event => {
     if (!portrait.contains(event.target)) cancel();
   });

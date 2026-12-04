@@ -423,6 +423,7 @@ function openLevel(index, retry = false) {
 }
 
 function displayStage() {
+  clearPress();
   pendingTap = null;
   updateFocus(0);
   selectBooster(null);
@@ -578,6 +579,7 @@ function canAct() {
 }
 
 function beginTurn() {
+  clearPress();
   locked = true;
   carmenMotion.activity();
   state.opening = false;
@@ -1388,7 +1390,7 @@ for (let i = 0; i < count; i++) {
   tile.tabIndex = i === 0 ? 0 : -1;
   tile.dataset.index = i;
   tile.addEventListener('click', event => {
-    const activate = event.detail === 0 || pendingTap === i;
+    const activate = (event.detail === 0 && !event.pointerType) || pendingTap === i;
     pendingTap = null;
     if (activate) tap(i);
   });
@@ -1419,7 +1421,7 @@ boardElement.addEventListener('keydown', event => {
 
 boardElement.addEventListener('pointerdown', event => {
   const tile = event.target.closest('.cell');
-  if (!tile || !event.isPrimary || event.button !== 0 || !canAct()) return;
+  if (!tile || touch || !event.isPrimary || event.button !== 0 || !canAct()) return;
   pendingTap = null;
   const index = Number(tile.dataset.index);
   const plan = booster ? null : engine.popPlan(state.board, index);
@@ -1427,18 +1429,38 @@ boardElement.addEventListener('pointerdown', event => {
   const blast = plan && piece.special;
   const group = plan ? [...(blast ? engine.expand(state.board, plan) : plan.cells)] : [];
   const reward = plan?.creations.has(index);
-  touch = { id: event.pointerId, index, x: event.clientX, y: event.clientY, group, reward, blast };
+  const gesture = { id: event.pointerId, index, x: event.clientX, y: event.clientY, group, reward, blast };
+  touch = gesture;
   if (blast) {
     const name = plan.combo || specials[blast];
     $('blast-preview-note').textContent = name + ' · ' + group.length + ' tiles';
-    showBlastPreview(touch, true);
-  } else {
-    group.forEach(i => cells[i].classList.add('press-group'));
-    if (reward) boardElement.classList.add('is-previewing-group');
   }
+  showPressPreview(gesture, true);
   if (boosterTargets.has(index)) showBoosterPreview(index);
   tile.setPointerCapture(event.pointerId);
+  gesture.holdTimer = setTimeout(() => showMatchingCandies(gesture, piece), 360);
 });
+
+function showPressPreview(gesture, visible) {
+  if (gesture.blast) return showBlastPreview(gesture, visible);
+  for (const index of gesture.group) cells[index].classList.toggle('press-group', visible);
+  if (gesture.reward) boardElement.classList.toggle('is-previewing-group', visible);
+}
+
+function showMatchingCandies(gesture, piece) {
+  if (touch !== gesture || !canAct() || state.board[gesture.index] !== piece) return;
+  showPressPreview(gesture, false);
+  showBoosterPreview(null);
+  boardElement.classList.add('is-inspecting-color');
+  gesture.matches = [];
+  state.board.forEach((candidate, index) => {
+    const matches = piece.special ? specials[candidate.special] === specials[piece.special]
+      : !candidate.special && candidate.color === piece.color;
+    if (!matches) return;
+    gesture.matches.push(index);
+    cells[index].classList.add('color-match');
+  });
+}
 
 function showBlastPreview(gesture, visible) {
   if (gesture.previewVisible === visible) return;
@@ -1456,30 +1478,39 @@ function isTap(event, gesture) {
 }
 
 function clearPress(event) {
-  if (!touch || touch.id !== event.pointerId) return null;
+  if (!touch || (event && touch.id !== event.pointerId)) return null;
   const gesture = touch;
   touch = null;
-  if (gesture.blast) showBlastPreview(gesture, false);
-  else {
-    gesture.group.forEach(i => cells[i].classList.remove('press-group'));
-    if (gesture.reward) boardElement.classList.remove('is-previewing-group');
+  clearTimeout(gesture.holdTimer);
+  showPressPreview(gesture, false);
+  if (gesture.matches) {
+    boardElement.classList.remove('is-inspecting-color');
+    for (const index of gesture.matches) cells[index].classList.remove('color-match');
   }
   showBoosterPreview();
   return gesture;
 }
 
 boardElement.addEventListener('pointermove', event => {
-  if (touch?.blast && touch.id === event.pointerId) showBlastPreview(touch, isTap(event, touch));
+  if (!touch || touch.id !== event.pointerId || touch.matches) return;
+  if (!isTap(event, touch)) {
+    clearTimeout(touch.holdTimer);
+    touch.dragged = true;
+  }
+  if (touch.blast) showBlastPreview(touch, !touch.dragged);
 });
 boardElement.addEventListener('pointerup', event => {
   const gesture = clearPress(event);
   if (!gesture) return;
   // Finish the tap on click so an immediate result dialog cannot receive the same gesture.
-  if (isTap(event, gesture)) pendingTap = gesture.index;
+  if (!gesture.matches && !gesture.dragged && isTap(event, gesture)) pendingTap = gesture.index;
 });
 
 boardElement.addEventListener('pointercancel', clearPress);
 boardElement.addEventListener('lostpointercapture', clearPress);
+boardElement.addEventListener('contextmenu', event => event.preventDefault());
+window.addEventListener('blur', () => clearPress());
+document.addEventListener('visibilitychange', () => { if (document.hidden) clearPress(); });
 boardElement.addEventListener('pointerover', event => {
   if (event.pointerType === 'touch' || touch || !booster) return;
   const index = Number(event.target.closest('.cell')?.dataset.index);
