@@ -108,11 +108,12 @@ const feedback = (() => {
         return;
       }
       if (kind === 'atomic') {
-        const strike = now + atomicDetonation / 1000;
+        const strike = now + (motion() ? atomicDetonation / 1000 : .08);
         tone(210, now + .09, .044, .20, 2.13, 2.3);
         tone(96, strike, .145, .43, 2.6, .46);
         tone(346, strike + .025, .071, .32, 2.91, .76);
         tone(780, strike + .065, .041, .25, 2.01, 1.28);
+        if (motion()) tone(131, strike + atomicEcho / 1000, .065, .32, 2.02, .64);
         return;
       }
       if (kind === 'bomb') {
@@ -297,11 +298,17 @@ const feedback = (() => {
   const bounceCycle = bounceTravel + bounceRest;
   const bounceWindup = 105;
   const bounceLanding = step => bounceWindup + bounceTravel + step * bounceCycle;
-  const atomicWindup = 135;
-  const atomicLift = 150;
-  const atomicDetonation = atomicWindup + atomicLift;
-  const atomicWaveSpeed = .009;
-  const atomicDuration = 1130;
+  const atomicDetonation = 930;
+  const atomicEcho = 290;
+  const atomicWaveSpeed = .00402;
+  const atomicDuration = 1320;
+  const atomicArt = {};
+  const atomicClips = new Map();
+  for (const color of Object.keys(palette)) {
+    const image = new Image();
+    image.src = 'art-' + color + '.webp';
+    atomicArt[color] = image;
+  }
   const bouncingArt = new Image();
   bouncingArt.src = 'art-bouncing-bonbon.webp';
 
@@ -491,96 +498,168 @@ const feedback = (() => {
     brush.restore();
   }
 
-  function drawJawbreaker(from, center, elapsed, pitch) {
-    const flight = (elapsed - atomicWindup) / atomicLift;
-    const hotGold = '#ffe78c';
-    if (flight < 0) {
-      const charge = Math.min(1, elapsed / atomicWindup);
-      const glow = pitch * (.31 + charge * .57);
-      brush.globalAlpha = charge * .68;
-      brush.drawImage(hitTexture('#ff9863'), from.x - glow, from.y - glow, glow * 2, glow * 2);
-      for (let i = 0; i < 6; i++) {
-        const angle = i * Math.PI / 3 + charge;
-        const radius = pitch * (1.04 - charge * .72);
-        shimmer(from.x + Math.cos(angle) * radius, from.y + Math.sin(angle) * radius,
-          pitch * .13, hotGold, charge, angle, true);
-      }
-      return;
-    }
-    if (flight < 1) {
-      const tip = from.y + (center.y - from.y) * (1 - (1 - flight) ** 1.8);
-      for (let i = 0; i < 5; i++) {
-        const streak = i / 5;
-        shimmer(from.x, tip + (from.y - tip) * streak,
-          pitch * (.28 - streak * .19), i % 2 ? '#ff8564' : hotGold, 1 - streak, flight * 2, !i);
-      }
-      return;
-    }
+  function chargeJawbreaker(candy, pitch, delay) {
+    const frames = Array.from({ length: 57 }, (_, i) => {
+      const elapsed = i / 56 * atomicDetonation / 1000;
+      const lift = 1 - (1 - Math.max(0, Math.min(1, (elapsed - .07) / .32))) ** 3;
+      const tension = Math.max(0, Math.min(1, (elapsed - .24) / .45));
+      const swell = Math.max(0, (elapsed - .42) / .51) ** 1.7;
+      const tremor = elapsed * (42 + 29 * elapsed);
+      return {
+        translate: `${Math.sin(tremor) * tension * pitch * .058}px ${pitch * (-.25 * lift + Math.sin(tremor * 1.39) * tension * .04)}px`,
+        rotate: `${Math.sin(tremor) * tension * .097}rad`,
+        scale: 1 + .37 * swell + Math.sin(tremor * 1.23) * .027 * tension
+      };
+    });
+    animate(candy, frames, atomicDetonation, 'linear', delay);
+  }
 
-    const age = elapsed - atomicDetonation;
-    const phase = age / atomicDuration;
-    if (phase >= 1) return;
-    const { x, y } = center;
-    const flash = Math.max(0, 1 - age / 405);
-    const wave = pitch * Math.max(.22, age * atomicWaveSpeed);
-    const reach = Math.min(pitch * 6.5, pitch * (1.45 + age * .013));
-    const flare = brush.createRadialGradient(x, y, 0, x, y, reach);
-    flare.addColorStop(0, '#fffbe7');
-    flare.addColorStop(.27, '#ffe187');
-    flare.addColorStop(.63, '#ff713b9c');
-    flare.addColorStop(1, '#ff3f2300');
-    brush.fillStyle = flare;
-    brush.globalAlpha = flash * .64;
-    brush.fillRect(x - reach, y - reach, reach * 2, reach * 2);
+  function atomicGlow(x, y, radius, tint, alpha) {
+    brush.globalAlpha = alpha;
+    brush.drawImage(hitTexture(tint), x - radius, y - radius, radius * 2, radius * 2);
+  }
+
+  function atomicRing(x, y, radius, tint, alpha, thickness) {
+    if (radius <= 0 || alpha <= 0) return;
     brush.beginPath();
-    for (let i = 0; i < 20; i++) {
-      const angle = i * Math.PI / 10 + .12;
-      const spread = .020 + (i % 4) * .021;
-      const length = reach * (.73 + (i % 5) * .078);
-      brush.moveTo(x, y);
-      brush.lineTo(x + Math.cos(angle - spread) * length, y + Math.sin(angle - spread) * length);
-      brush.lineTo(x + Math.cos(angle + spread) * length, y + Math.sin(angle + spread) * length);
-      brush.closePath();
-    }
-    brush.globalAlpha = flash * .95;
-    brush.fill();
+    brush.arc(x, y, radius, 0, Math.PI * 2);
+    brush.strokeStyle = tint;
+    brush.globalAlpha = alpha;
+    brush.lineWidth = thickness;
+    brush.stroke();
+  }
 
-    const pulse = Math.max(0, 1 - age / 680);
-    if (pulse) {
-      brush.beginPath();
-      brush.arc(x, y, wave, 0, Math.PI * 2);
-      brush.strokeStyle = '#ff4b34';
-      brush.globalAlpha = pulse * .44;
-      brush.lineWidth = pitch * (.38 + phase * .26);
-      brush.stroke();
-      brush.strokeStyle = '#ff9c48';
-      brush.globalAlpha = pulse * .92;
-      brush.lineWidth = pitch * .14;
-      brush.stroke();
-      brush.strokeStyle = '#fff4c8';
-      brush.lineWidth = pitch * .049;
-      brush.stroke();
-    }
-    const echo = (age - 100) / 775;
-    if (echo >= 0 && echo < 1) {
-      brush.globalAlpha = (1 - echo) ** 1.65 * .78;
-      brush.strokeStyle = '#ffc163';
-      brush.lineWidth = pitch * (.080 - echo * .053);
-      brush.beginPath();
-      brush.arc(x, y, pitch * (.31 + echo * 5.12), 0, Math.PI * 2);
-      brush.stroke();
+  function drawJawbreaker({ x, y }, elapsed, pitch) {
+    const age = elapsed - atomicDetonation;
+    brush.save();
+    if (age < 0) {
+      const charge = elapsed / atomicDetonation;
+      atomicGlow(x, y, pitch * (.44 + charge * .82), '#ff7943', charge * .56);
+      atomicRing(x, y, pitch * (.27 + charge ** 2 * .39), '#fff2ce', charge ** 2 * .4, pitch * .035);
+      atomicGlow(x, y - pitch * .22, pitch * (.50 + charge * .35), '#b47dff', charge ** 2 * .44);
+      brush.restore();
+      return;
     }
 
-    const expansion = 1 - (1 - phase) ** 2.2;
-    const emberAlpha = (1 - phase) ** 1.55;
-    for (let i = 0; i < 27; i++) {
-      const angle = i * 2.399;
-      const distance = pitch * (.29 + expansion * (1.9 + (i % 5) * .64));
-      const px = x + Math.cos(angle) * distance;
-      const py = y + Math.sin(angle) * distance + pitch * phase ** 2 * .64;
-      const size = pitch * ((i % 3 === 0 ? .26 : .15) - phase * .09);
-      if (i % 4 === 0 && phase < .62) smokePuff(px, py, pitch * (.38 + phase * .38), emberAlpha * .35);
-      shimmer(px, py, size, i % 2 ? '#ff824d' : hotGold, emberAlpha, angle + phase * 2, i % 3 === 0);
+    const fog = Math.min(1, age / 90) * Math.max(0, 1 - age / 940) ** 1.55;
+    if (fog > 0) {
+      const spread = 1 - Math.max(0, 1 - age / 940) ** 3;
+      for (let i = 0; i < 18; i++) {
+        const angle = i * Math.PI / 9 + .16 + spread * .12;
+        const distance = pitch * (.23 + 1.12 * spread) * (.78 + (i % 5) * .067);
+        const radius = pitch * (.29 + spread * .42) * (.74 + (i % 4) * .15);
+        const dx = Math.cos(angle) * distance;
+        const dy = Math.sin(angle) * distance;
+        atomicGlow(x + dx, y + dy, radius, '#442047', fog * .46);
+        atomicGlow(x + dx * .91, y + dy * .91 - pitch * .04, radius * .92,
+          i % 3 ? '#ce7569' : '#ffd5a5', fog * .54);
+      }
+    }
+
+    brush.globalCompositeOperation = 'lighter';
+    const first = Math.max(0, 1 - age / 950) ** 1.35;
+    const flash = Math.max(0, 1 - age / 280) ** 2.2;
+    const radius = pitch * (.145 + age * atomicWaveSpeed);
+    if (first > 0) {
+      atomicGlow(x, y, pitch * (1 + Math.min(1, age / 240) * 1.15), '#ff7943', first * .48);
+      atomicRing(x, y, radius, '#ff7943', first * .66, pitch * .31);
+      atomicRing(x, y, radius, '#ffac65', first * .91, pitch * .10);
+      atomicRing(x, y, radius + pitch * .02, '#fff2ce', first * .86, pitch * .028);
+    }
+    if (flash > 0) {
+      const reach = pitch * (1.7 + Math.min(1, age / 220) * 2);
+      const rays = brush.createRadialGradient(x, y, 0, x, y, reach);
+      rays.addColorStop(0, '#fffadf');
+      rays.addColorStop(.43, '#ffbd74b0');
+      rays.addColorStop(1, '#ffbd7400');
+      brush.fillStyle = rays;
+      brush.globalAlpha = flash * .84;
+      brush.beginPath();
+      for (let i = 0; i < 15; i++) {
+        const angle = i * 2 * Math.PI / 15 + .22;
+        const length = reach * (.63 + (i % 5) * .10);
+        brush.moveTo(x, y);
+        brush.lineTo(x + Math.cos(angle - .045) * length, y + Math.sin(angle - .045) * length);
+        brush.lineTo(x + Math.cos(angle + .045) * length, y + Math.sin(angle + .045) * length);
+        brush.closePath();
+      }
+      brush.fill();
+      atomicGlow(x, y, pitch * .85, '#fff2ce', flash * .88);
+    }
+    const echo = age - atomicEcho;
+    if (echo >= 0 && echo < 1020) {
+      const fade = (1 - echo / 1020) ** 1.55;
+      const aftershock = pitch * (.104 + echo * .00519);
+      atomicGlow(x, y, pitch * (1 + Math.min(1, echo / 350) * 1.25), '#b47dff', fade * .37);
+      atomicRing(x, y, aftershock - pitch * .083, '#872ce7', fade * .53, pitch * .50);
+      atomicRing(x, y, aftershock, '#b47dff', fade * .83, pitch * .16);
+      atomicRing(x, y, aftershock + pitch * .04, '#ffe4ff', fade * .76, pitch * .042);
+      atomicRing(x, y, aftershock - pitch * .29, '#f57acb', fade * .42, pitch * .062);
+    }
+    brush.restore();
+  }
+
+  function atomicFragments(color) {
+    if (atomicClips.has(color)) return atomicClips.get(color);
+    const image = atomicArt[color];
+    if (!image?.naturalWidth) return [];
+    const cuts = [[16,16,1], [28,14,.68], [33,23,1.12], [23,24,.83],
+      [15,27,.76], [21,35,1.05], [30,32,.9], [25,19,.62]];
+    const fragments = cuts.map(([x, y, scale], i) => {
+      const chip = document.createElement('canvas');
+      chip.width = chip.height = 28;
+      const ctx = chip.getContext('2d');
+      ctx.scale(2, 2);
+      ctx.translate(7, 7);
+      ctx.rotate(i * .69);
+      ctx.scale(scale, scale);
+      ctx.beginPath();
+      ctx.moveTo(-5, -1);
+      ctx.lineTo(-2, -4);
+      ctx.lineTo(4.5, -3.3);
+      ctx.lineTo(5.4, 1);
+      ctx.lineTo(.7, 4.7);
+      ctx.lineTo(-3.2, 3.5);
+      ctx.closePath();
+      ctx.save();
+      ctx.clip();
+      ctx.fillStyle = palette[color];
+      ctx.fill();
+      ctx.drawImage(image, -x, -y, 48, 48);
+      ctx.restore();
+      ctx.lineWidth = .65;
+      ctx.strokeStyle = '#210e2cbb';
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-4.7, -1);
+      ctx.lineTo(-2, -3.7);
+      ctx.lineTo(4.1, -3);
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = '#fff4d3ac';
+      ctx.stroke();
+      return chip;
+    });
+    atomicClips.set(color, fragments);
+    return fragments;
+  }
+
+  function drawAtomicFragments({ x, y, color, heading }, age, pitch) {
+    if (age < 0 || age >= 900) return;
+    const seed = (x + y) / pitch * 1.58;
+    const pieces = atomicFragments(color);
+    for (let i = 0; i < pieces.length; i++) {
+      const p = age / (600 + i % 4 * 100);
+      if (p >= 1) continue;
+      const angle = heading + (i - 3.5) * .34 + Math.sin(seed + i) * .16;
+      const travel = (5 + (1 - (1 - p) ** 3) * (32 + i % 5 * 10)) * pitch / 48;
+      const arc = Math.sin(p * Math.PI) * (8 + i % 3 * 5) * pitch / 48;
+      const size = (20 - i % 3 * 3 - p * 4) * pitch / 48;
+      brush.save();
+      brush.translate(x + Math.cos(angle) * travel, y + Math.sin(angle) * travel - arc + pitch * .5 * p * p);
+      brush.rotate(seed + i * .67 + (i % 2 ? 1 : -1) * p * 5.5);
+      brush.globalAlpha = 1 - Math.max(0, (p - .47) / .53);
+      brush.drawImage(pieces[i], -size / 2, -size / 2, size, size);
+      brush.restore();
     }
   }
 
@@ -676,7 +755,7 @@ const feedback = (() => {
   }
 
   function drawBurst(burst, elapsed) {
-    const { hits, paths, particles, beams, pitch, cx, cy, style, power, rocket, bombs, rainbows, spectacle, rareEffects } = burst;
+    const { hits, paths, particles, beams, pitch, cx, cy, style, power, rocket, bombs, rainbows, spectacle, rareEffects, atomicDebris } = burst;
     const hitTime = elapsed - (rocket ? launchWindup : power ? 145 : 0);
     if (elapsed < 1080) beams.forEach(beam => drawBeam(beam, elapsed, beams.length > 3 ? 6 : 12));
     for (const bomb of bombs) drawCherryBurst(bomb, elapsed, pitch);
@@ -764,10 +843,11 @@ const feedback = (() => {
       const opacity = Math.min(1, age * 15) * (1 - age ** 2);
       shimmer(px, py, size * (1 - .67 * age), tint, opacity, rotation + age * 2, glint);
     }
-    for (const { special, points, from, center, start } of rareEffects) {
+    for (const chip of atomicDebris) drawAtomicFragments(chip, elapsed - chip.delay, pitch);
+    for (const { special, points, from, start } of rareEffects) {
       if (elapsed < start) continue;
       if (special === 'bounce') drawBonbon(points, elapsed - start, pitch);
-      else drawJawbreaker(from, center, elapsed - start, pitch);
+      else drawJawbreaker(from, elapsed - start, pitch);
     }
   }
 
@@ -842,6 +922,8 @@ const feedback = (() => {
     const prism = rainbow || effect === 'star';
     const rareEffects = [];
     const rareImpact = new Map();
+    const atomicStrikes = new Map();
+    const atomicSources = new Map();
     let lifetime = rainbow ? rainbowIgnition + rainbowDuration : power ? 1250 : 690;
     for (const index of fired) {
       const special = pieces[index].special;
@@ -849,19 +931,28 @@ const feedback = (() => {
         const route = engine.specialRoute(pieces, index, special, gridSize);
         const start = rareImpact.get(index) ?? 0;
         const from = position(index);
-        const center = special === 'atomic' ? position(engine.atomicCenter(index, gridSize)) : from;
-        rareImpact.set(index, start + (special === 'bounce' ? bounceWindup : atomicWindup));
+        const atomic = special === 'atomic';
+        if (atomic) {
+          atomicStrikes.set(index, start + atomicDetonation);
+          chargeJawbreaker(cells[index].firstElementChild, pitch, start);
+        }
+        rareImpact.set(index, start + (atomic ? atomicDetonation : bounceWindup));
         route.forEach((hit, step) => {
           const point = position(hit);
-          const distance = Math.hypot(point.x - center.x, point.y - center.y) / pitch;
-          const landing = special === 'bounce' ? bounceLanding(step) : atomicDetonation + distance / atomicWaveSpeed;
-          rareImpact.set(hit, Math.min(rareImpact.get(hit) ?? Infinity, start + landing));
+          const distance = Math.hypot(point.x - from.x, point.y - from.y) / pitch;
+          const landing = start + (atomic ? atomicDetonation + Math.max(0, distance - .145) / atomicWaveSpeed
+            : bounceLanding(step));
+          if (landing < (rareImpact.get(hit) ?? Infinity)) {
+            rareImpact.set(hit, landing);
+            if (atomic) atomicSources.set(hit, from);
+            else atomicSources.delete(hit);
+          }
           if (special === 'bounce') cells[hit].classList.add('bounce-impact');
         });
         const points = special === 'bounce' ? [index, ...route].map(hit => ({
           ...position(hit), tint: palette[pieces[hit].color] || '#ffecc0'
         })) : undefined;
-        rareEffects.push({ special, start, points, from, center });
+        rareEffects.push({ special, start, points, from });
         const duration = special === 'bounce' ? bounceLanding(Math.max(0, route.length - 1)) + 710
           : atomicDetonation + atomicDuration;
         lifetime = Math.max(lifetime, start + duration);
@@ -890,8 +981,8 @@ const feedback = (() => {
       const timing = effect === 'hammer' ? 212 : effect === 'paint' ? 224
         : Math.min(beamTime, bombTime, prism ? prismTime : Infinity,
           rareImpact.get(index) ?? (spectacle && !rainbow ? burstTime : Infinity));
-      impact.set(index, Math.round(Number.isFinite(timing)
-        ? timing : Math.min(46, distance * 14)));
+      impact.set(index, Math.round(atomicStrikes.get(index) ?? (Number.isFinite(timing)
+        ? timing : Math.min(46, distance * 14))));
     }
 
     const boardClear = cleared.size>=Math.ceil(cells.length*.62);
@@ -908,6 +999,13 @@ const feedback = (() => {
 
     if (brush) {
       const hits = [];
+      const atomicDebris = [...atomicSources].flatMap(([index, source]) => {
+        const delay = impact.get(index);
+        if (pieces[index].special || creations.has(index) || delay !== Math.round(rareImpact.get(index))) return [];
+        const { x, y } = position(index);
+        return [{ x, y, delay, color: pieces[index].color, heading: Math.atan2(y - source.y, x - source.x) }];
+      });
+      for (const { delay } of atomicDebris) lifetime = Math.max(lifetime, delay + 900);
       const particles = [];
       const paths = [];
       const style = effect === 'hammer' ? { tint: '#ffb4da', reach: 1.25, rays: true }
@@ -943,7 +1041,7 @@ const feedback = (() => {
       }
       bursts = [...bursts.slice(-1), {
         hits, paths, particles, beams: beams.slice(0, 8),
-        pitch, cx, cy, style, power, rocket, spectacle, rareEffects, lifetime,
+        pitch, cx, cy, style, power, rocket, spectacle, rareEffects, atomicDebris, lifetime,
         bombs: bombs.slice(0, 3), rainbows: rainbowOrigins.slice(0, 3)
       }];
       if (!effectFrame) effectFrame = requestAnimationFrame(paintEffects);
