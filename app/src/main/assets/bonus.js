@@ -294,8 +294,7 @@ function wordLabel(word) {
   label.classList.add('word-name');
   label.setAttribute('viewBox','0 0 100 24');
   label.setAttribute('preserveAspectRatio','none');
-  label.setAttribute('role','img');
-  label.setAttribute('aria-label',word);
+  label.setAttribute('aria-hidden','true');
   const text=document.createElementNS(svgNamespace,'text');
   text.setAttribute('x','50');
   text.setAttribute('y','18');
@@ -344,8 +343,8 @@ function paintWords() {
   });
   wordChips.forEach((node,index) => {
     const isFound=found.has(index);
-    node.classList.toggle('found',isFound&&!wordFlights.has(index));
-    node.setAttribute('aria-label',words[index].word+(isFound?', found':''));
+    node.classList.toggle('found',isFound);
+    node.setAttribute('aria-label',words[index].word+(isFound?', found':', to find'));
   });
   metric.textContent = found.size + ' / ' + words.length;
   paintSelection();
@@ -498,7 +497,7 @@ function submitWord(a,b) {
     misses++;
     statusText.textContent = 'Try another line.';
   } else if (found.has(foundIndex)) {
-    statusText.textContent = 'Already found: ' + words[foundIndex].word;
+    statusText.textContent = 'Already found.';
   } else {
     const readingPath = attempt===words[foundIndex].word ? path : path.slice().reverse();
     found.set(foundIndex,readingPath);
@@ -572,16 +571,36 @@ function wireWordBoard() {
     return tile && wordBoard.contains(tile) ? Number(tile.dataset.slot) : null;
   };
 
-  function aim(event) {
-    const {geometry,start} = gesture;
-    const row = (event.clientY-geometry.y)/geometry.stepY;
-    const column = (event.clientX-geometry.x)/geometry.stepX;
-    return snapWordEnd(start,row,column,gesture.aim);
+  function boardPosition(event, geometry) {
+    return {
+      row: (event.clientY-geometry.y)/geometry.stepY,
+      column: (event.clientX-geometry.x)/geometry.stepX
+    };
+  }
+
+  function nearbyWordEnd(start, row, column) {
+    // Help only when the finger finishes close to a real word's final letter.
+    // This does not change the live trace or reveal possible words during a drag.
+    const rowStart = Math.floor(start/letters);
+    const columnStart = start%letters;
+    if (Math.hypot(row-rowStart,column-columnStart)<1.5) return null;
+    let best = null;
+    let bestDistance = .62;
+    for (const [i,{slots}] of words.entries()) {
+      if (found.has(i)) continue;
+      const end = slots[0]===start ? slots.at(-1) : slots.at(-1)===start ? slots[0] : null;
+      if (end===null) continue;
+      const distance = Math.hypot(row-Math.floor(end/letters),column-end%letters);
+      if (distance<bestDistance) {
+        best = end;
+        bestDistance = distance;
+      }
+    }
+    return best;
   }
 
   wordBoard.addEventListener('pointerdown',event=>{
-    const start = slot(event.target);
-    if (start===null || gesture || finishTimer!==undefined || !event.isPrimary || event.button!==0) return;
+    if (gesture || finishTimer!==undefined || !event.isPrimary || event.button!==0) return;
     const first = letterButtons[0].getBoundingClientRect();
     const last = letterButtons.at(-1).getBoundingClientRect();
     const geometry = {
@@ -589,6 +608,9 @@ function wireWordBoard() {
       stepX:(last.x-first.x+(last.width-first.width)/2)/(letters-1),
       stepY:(last.y-first.y+(last.height-first.height)/2)/(letters-1)
     };
+    const {row,column} = boardPosition(event,geometry);
+    const start = slot(event.target) ??
+      Math.max(0,Math.min(letters-1,Math.round(row)))*letters+Math.max(0,Math.min(letters-1,Math.round(column)));
     gesture = {id:event.pointerId,start,geometry,x:event.clientX,y:event.clientY,dragging:false,aim:null};
     wordBoard.setPointerCapture(event.pointerId);
     paintSelection([start]);
@@ -598,7 +620,10 @@ function wireWordBoard() {
     const {geometry} = gesture;
     const slop = Math.min(geometry.stepX,geometry.stepY)*.28;
     gesture.dragging ||= Math.hypot(event.clientX-gesture.x,event.clientY-gesture.y)>slop;
-    if (gesture.dragging) gesture.aim = aim(event);
+    if (gesture.dragging) {
+      const {row,column} = boardPosition(event,geometry);
+      gesture.aim = snapWordEnd(gesture.start,row,column,gesture.aim);
+    }
   }
 
   wordBoard.addEventListener('pointermove',event=>{
@@ -612,11 +637,15 @@ function wireWordBoard() {
   wordBoard.addEventListener('pointerup',event=>{
     if (gesture?.id!==event.pointerId) return;
     updateAim(event);
-    const {start,dragging,aim:current} = gesture;
+    const {start,dragging,aim:current,geometry} = gesture;
     gesture = null;
     if (!dragging) tapWord(start);
-    else if (current) submitWord(start,current.end);
-    else paintWords();
+    else {
+      const {row,column} = boardPosition(event,geometry);
+      const end = nearbyWordEnd(start,row,column) ?? current?.end;
+      if (end!==undefined) submitWord(start,end);
+      else paintWords();
+    }
   });
 
   function cancel(event) {
@@ -626,9 +655,15 @@ function wireWordBoard() {
   }
   wordBoard.addEventListener('pointercancel',cancel);
   wordBoard.addEventListener('lostpointercapture',cancel);
+  window.addEventListener('resize',()=>{
+    if (!gesture) return;
+    const {id} = gesture;
+    cancel({pointerId:id});
+    if (wordBoard.hasPointerCapture(id)) wordBoard.releasePointerCapture(id);
+  });
   wordBoard.addEventListener('click',event=>{
     const index = slot(event.target);
-    if (event.detail===0 && index!==null && finishTimer===undefined) tapWord(index);
+    if (event.detail===0 && !event.pointerType && index!==null && finishTimer===undefined) tapWord(index);
   });
 }
 

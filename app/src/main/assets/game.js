@@ -1330,6 +1330,9 @@ bonusDialog.addEventListener('cancel', event => {
 });
 
 window.CarmenCatch = {
+  pulseCatch() {
+    if (bonusDialog.open && (practiceMode === 'catch' || state.candyCatchBonus)) feedback.haptic('tap');
+  },
   getRound() {
     if (practiceMode === 'catch' && bonusDialog.open) {
       practiceLoading = false;

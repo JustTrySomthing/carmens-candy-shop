@@ -10,6 +10,7 @@ const field=$('field');
 const layer=$('drops');
 const fx=$('catch-effects');
 const pot=$('catch-pot');
+const counter=$('counter-surface');
 const potMistake=$('pot-mistake');
 const counterMiss=$('counter-miss');
 const pauseDialog=$('pause-dialog');
@@ -172,7 +173,8 @@ function measure(){
   const previousRim=arena.rim-arena.size*.15;
   const potWidth=pot.offsetWidth;
   const potHeight=potWidth*108/184;
-  const potTop=height-potHeight-10;
+  const thumbSpace=Math.round(counter.offsetHeight*.64);
+  const potTop=Math.max(0,height-potHeight-thumbSpace);
   const edge=potWidth*.36;
   arena={width,height,potWidth,potHeight,potTop,rim:potTop+potWidth*42/184,
     size:clamp(width*.122,37,54),
@@ -357,6 +359,7 @@ function impact(item,type){
     setFeedback(type==='wrong'?entry.shortLabel+' isn’t needed.':'Extra '+entry.shortLabel.toLowerCase()+'!');
     chime('wrong');
   }else{
+    host.pulseCatch?.();
     setFeedback(type==='done'?'Recipe complete!':entry.shortLabel+' caught!');
     chime(type==='done'?'finished':'needed');
   }

@@ -7,6 +7,7 @@
   <meta name="theme-color" content="#2f203c">
   <title>Bonus Rounds · Carmen’s Candy Shop</title>
   <link rel="stylesheet" href="bonus.css">
+  <link rel="stylesheet" href="bonus-intro.css">
   <script src="bonus-audio.js" defer></script>
   <script src="bonus.js" defer></script>
 </head>
@@ -15,17 +16,16 @@
     <section class="celebration panel" id="milestone" aria-labelledby="milestone-title">
       <div class="festive-scene">
         <canvas id="fireworks" aria-hidden="true"></canvas>
-        <h1 class="milestone-ribbon" id="milestone-title" tabindex="-1">Level 20 complete</h1>
-        <img class="carmen" src="carmen-celebration.webp" alt="" width="448" height="448">
+        <h1 class="bonus-milestone-label" id="milestone-title" tabindex="-1">Level 20 complete</h1>
+        <img class="carmen" src="carmen-word-search.webp" alt="Carmen holding wooden letter blocks" width="448" height="448">
       </div>
-      <div class="celebration-copy">
+      <div class="bonus-intro-copy">
         <p class="bonus-eyebrow">BONUS GAME</p>
         <h2>Word Search</h2>
-        <p id="milestone-description">Earn boosters for Levels 21–40.</p>
-        <div class="milestone-actions">
-          <button id="start" type="button" class="primary">Play</button>
-          <button id="skip" type="button" class="small-button">Skip bonus round</button>
-        </div>
+        <p class="intro-line">Find all eight hidden words.</p>
+        <p class="reward-teaser" id="milestone-description">Earn boosters for Levels 21–40.</p>
+        <button id="start" type="button" class="primary">Play</button>
+        <button id="skip" type="button" class="quiet">Skip bonus round</button>
       </div>
     </section>
 

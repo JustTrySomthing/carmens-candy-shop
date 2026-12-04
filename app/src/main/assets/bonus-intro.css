@@ -1,0 +1,89 @@
+@font-face {
+  font-family: 'Nunito Black';
+  src: url('nunito-black.woff2') format('woff2');
+  font-weight: 900;
+  font-display: swap;
+}
+
+.bonus-milestone-label {
+  position: absolute;
+  z-index: 2;
+  top: 13px;
+  left: 50%;
+  translate: -50%;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 7px 13px;
+  border: 1px solid #ffe2a3;
+  border-radius: 999px;
+  background: linear-gradient(145deg, #704461, #3a2548);
+  box-shadow: 0 3px 10px #261a38a8;
+  color: #ffe5b0;
+  font: 800 clamp(17px, 5vw, 24px)/1.1 Bricolage, 'DM Sans', system-ui, sans-serif;
+  letter-spacing: normal;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.bonus-intro-copy { padding: 14px 15px 12px; text-align: center; }
+.bonus-intro-copy .bonus-eyebrow {
+  margin-bottom: 4px;
+  color: #f1c9db;
+  font: 800 14px 'DM Sans', system-ui, sans-serif;
+  letter-spacing: .12em;
+}
+.bonus-intro-copy :is(h1, h2) {
+  color: #ffdda6;
+  font: 900 clamp(29px, 8vw, 48px)/1 'Nunito Black', Bricolage, 'DM Sans', system-ui, sans-serif;
+  letter-spacing: -.026em;
+  text-shadow: 0 2px #371c41;
+}
+.bonus-intro-copy .intro-line {
+  max-width: 36ch;
+  margin: 8px auto 12px;
+  color: #fff1ec;
+  font: 400 clamp(14px, 4vw, 17px)/1.35 'DM Sans', system-ui, sans-serif;
+  text-wrap: balance;
+}
+.bonus-intro-copy .reward-teaser {
+  margin: 0 auto 12px;
+  color: #ffdfb4;
+  font: 800 13px 'DM Sans', system-ui, sans-serif;
+}
+.bonus-intro-copy > button {
+  width: 100%;
+  min-height: 44px;
+  border-radius: 11px;
+  font: 800 15px 'DM Sans', system-ui, sans-serif;
+}
+.bonus-intro-copy > .primary {
+  padding: 10px 16px;
+  border: 1px solid #fff1c8;
+  background: linear-gradient(145deg, #ffe7b0, #ffc4a5);
+  color: #532549;
+  box-shadow: inset 0 1px #fff6df, 0 3px #854d63;
+}
+.bonus-intro-copy > .quiet {
+  margin-top: 4px;
+  padding: 6px 8px;
+  border: 0;
+  background: none;
+  color: #e5cce1;
+}
+.bonus-intro-copy > .quiet:hover { text-decoration: underline; }
+@media (max-height: 570px) and (orientation: portrait) {
+  .bonus-intro-copy { padding-top: 12px; }
+  .bonus-intro-copy .intro-line { font-size: 14px; }
+}
+@media (max-height: 520px) and (orientation: portrait) {
+  .bonus-intro-copy { padding: 10px 12px; }
+  .bonus-intro-copy .intro-line { margin: 6px auto 8px; }
+  .bonus-intro-copy .reward-teaser { margin-bottom: 5px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .bonus-intro-copy { padding: 7px 10px; }
+  .bonus-intro-copy :is(h1, h2) { font-size: 30px; }
+  .bonus-intro-copy .intro-line { margin: 4px auto 6px; font-size: 14px; }
+  .bonus-intro-copy .reward-teaser { margin-bottom: 5px; }
+  .bonus-intro-copy > :is(.primary, .quiet) { min-height: 40px; padding: 5px 9px; }
+}

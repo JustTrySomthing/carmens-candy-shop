@@ -317,6 +317,7 @@ public final class MainActivity extends Activity {
                 case "/bonus.html": mime = "text/html"; charset = "UTF-8"; break;
                 case "/style.css":
                 case "/candy-catch/style.css":
+                case "/bonus-intro.css":
                 case "/bonus.css": mime = "text/css"; charset = "UTF-8"; break;
                 case "/rainbow-drop-outline.svg":
                 case "/atomic-jawbreaker-outline.svg": mime = "image/svg+xml"; charset = "UTF-8"; break;
@@ -360,6 +361,7 @@ public final class MainActivity extends Activity {
                 case "/art-candy-paint.webp":
                 case "/carmen-mascot.webp":
                 case "/carmen-celebration.webp":
+                case "/carmen-word-search.webp":
                 case "/carmen-think.webp":
                 case "/carmen-fist.webp":
                 case "/carmen-stage.webp":
