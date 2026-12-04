@@ -54,6 +54,7 @@ h1[tabindex]:focus{outline:none}
   font:800 12px/1 var(--display);
 }
 .round-meter{display:grid;grid-template-columns:1fr 1fr auto;align-items:center;gap:5px;margin:10px 0 6px;color:#f1d9e8;font:800 clamp(11px,3.2vw,14px)/1.22 var(--display);font-variant-numeric:tabular-nums}
+.round-meter:has(#catch-wallet:not([hidden])){grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto auto}
 #fault-count{text-align:center}
 #fault-count.is-error,#time.is-low{color:var(--danger)}
 #time{color:#ffdda6;min-width:4ch;text-align:right}

@@ -24,6 +24,15 @@ const recipe=rules.recipeAt(milestone);
 document.documentElement.dataset.recipeTitle=recipe.name.length>40?'long':recipe.name.length>27?'medium':'short';
 let screen='welcome';
 let batch;
+let catchCoins=0;
+const coinHost=window.parent.CarmenCoins;
+const catchWallet=!practice&&coinHost ? makeCoinWallet($('catch-wallet'),{
+  open:()=>coinHost.openShop(),read:()=>({balance:coinHost.balance(),collecting:catchCoins}),
+  motion:()=>!motion.matches,sound:coinHost.chime
+}) : null;
+$('catch-wallet').hidden=!catchWallet;
+$('catch-coin-credit').hidden=!catchWallet;
+window.refreshBonusCoins=()=>catchWallet?.refresh();
 let picked=[];
 let pickTotal=0;
 let activeTime=0;
@@ -200,6 +209,8 @@ function startRound(){
   audioReady();
   stopRound();
   batch=rules.create(recipe);
+  catchCoins=0;
+  catchWallet?.refresh();
   buildRecipe();
   updateRecipe();
   updateClock(recipe.time);
@@ -362,6 +373,11 @@ function impact(item,type){
     setFeedback(type==='wrong'?entry.shortLabel+' isn’t needed.':'Extra '+entry.shortLabel.toLowerCase()+'!');
     chime('wrong');
   }else{
+    if(catchWallet&&(catchCoins<10||type==='done')){
+      catchCoins=type==='done'?20:catchCoins+1;
+      const bounds=field.getBoundingClientRect();
+      catchWallet.collect([{left:bounds.left+item.x,top:bounds.top+arena.rim,width:0,height:0}],{fanfare:type==='done'});
+    }
     host.pulseCatch?.();
     setFeedback(type==='done'?'Recipe complete!':entry.shortLabel+' caught!');
     chime(type==='done'?'finished':'needed');
@@ -524,6 +540,14 @@ function resumeRound(){
   field.focus({preventScroll:true});
   stageFrame=requestAnimationFrame(tick);
 }
+window.pauseForCoinShop=()=>{
+  if(phase!=='round') return;
+  phase='paused';
+  heldKeys.clear();
+  pointerId=undefined;
+  cancelAnimationFrame(stageFrame);
+  return resumeRound;
+};
 pauseDialog.addEventListener('close',resumeRound);
 $('pause-resume').addEventListener('click',()=>{
   pauseDialog.close();

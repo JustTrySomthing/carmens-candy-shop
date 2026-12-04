@@ -43,6 +43,8 @@ const statusText = byId('status');
 const wordFlightLayer = byId('word-flights');
 const wordFlights = new Map();
 let results;
+const coinHost = window.parent.CarmenCoins;
+
 let selections = [];
 let finishTimer;
 
@@ -308,6 +310,12 @@ function wordLabel(word) {
 }
 
 let found = new Map();
+const wordWallet = coinHost && makeCoinWallet(byId('word-wallet'), {
+  open: () => coinHost.openShop(),
+  read: () => ({balance:coinHost.balance(), collecting:found.size === wordCount ? 20 : 2 * found.size}),
+  motion: () => !quietMotion(), sound: coinHost.chime
+});
+window.refreshBonusCoins = () => wordWallet?.refresh();
 let wordStart = null;
 let wordClue = [];
 let misses = 0;
@@ -457,6 +465,7 @@ function flyFoundWord(index,path) {
 function resetWords(saved) {
   renderWordGrid(saved);
   found = new Map(saved?.found);
+  wordWallet?.refresh();
   wordStart = null;
   wordClue = saved?.wordClue?.slice(0, 1) ?? [];
   misses = saved?.misses ?? 0;
@@ -502,6 +511,7 @@ function submitWord(a,b) {
   } else {
     const readingPath = attempt===words[foundIndex].word ? path : path.slice().reverse();
     found.set(foundIndex,readingPath);
+    if (!practice) wordWallet?.collect([wordChips[foundIndex].getBoundingClientRect()], {fanfare:found.size === wordCount});
     drawTrails(foundIndex);
     flyFoundWord(foundIndex,readingPath);
     progress.children[found.size-1].className = 'filled just-found';
@@ -812,6 +822,8 @@ function openMilestone({number,totalLevels,round,quiet = false,history = [],prac
   selections = round?.selections ?? [];
   results = undefined;
   practice = isPractice;
+  byId('word-wallet').hidden = practice || !wordWallet;
+  byId('word-coin-credit').hidden = practice || !wordWallet;
   if (practice) {
     practiceWordIndex = wordIndex;
     let seed = Math.imul(wordIndex + 1, 0x9e3779b1) ^ 0x6cf282a9;
@@ -867,6 +879,6 @@ byId('hint').addEventListener('click',hintWord);
 byId('bank').addEventListener('click',()=>{
   if (!results || results.claimed || selections.length!==results.earned) return;
   results.claimed = true;
-  host.complete(selections.slice());
+  if (host.complete(selections.slice()) === false) byId('reward-selection').textContent = 'Rewards couldn’t be saved. Try claiming again.';
 });
 if (host) openMilestone(host.getRound());

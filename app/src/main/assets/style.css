@@ -2394,3 +2394,32 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
 }
 .guide-word-art span{border-radius:2px;background:#67445f}
 .guide-word-art span:nth-child(-n+3){background:#93654e}
+
+.order-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.order-head #order-heading { text-align:start; }
+.candy .candy-coin {
+  --coin-size: clamp(12px,34%,19px);
+  position:absolute; inset:2% 0 auto auto; z-index:1; pointer-events:none;
+}
+#coin-shop { width:min(450px,calc(100% - 20px)); padding:clamp(12px,4vw,22px); background:radial-gradient(ellipse at 15% 0,#77465a,#382841 65%); color:#fff3df; border:1px solid #deb380; }
+#coin-shop::backdrop { background:#25162ac9; backdrop-filter:blur(5px); }
+.shop-heading { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px; }
+.shop-heading h2 { font:800 clamp(23px,7vw,33px)/1.1 var(--heading); color:#ffe1aa; }
+.shop-heading button { min-width:38px; min-height:38px; border-radius:10px; color:#ffefd6; background:#fff1ef12; border:1px solid #eac1ab75; }
+.shop-topline { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px; font-size:13px; color:#ffdfba; }
+.shop-items { display:grid; gap:7px; }
+.shop-item { display:grid; grid-template-columns:37px minmax(0,1fr) auto; align-items:center; gap:8px; padding:6px 7px; border:1px solid #facf9b4e; border-radius:12px; background:#fff2dd0c; }
+.shop-item img { width:37px; height:37px; object-fit:contain; }
+.shop-item > .candy-coin { --coin-size:25px; justify-self:center; }
+.shop-item strong,.shop-item small { display:block; }
+.shop-item strong { color:#fff3df; font:800 clamp(12px,4vw,16px)/1.15 var(--heading); }
+.shop-item small { margin-top:3px; color:#e9d0db; font-size:11px; line-height:1.2; }
+.shop-item button { display:flex; align-items:center; gap:4px; min-height:35px; border:1px solid #fff1c5; border-radius:9px; padding:3px 7px; background:linear-gradient(135deg,#ffe8ac,#efb884); color:#512e40; font-weight:800; }
+.shop-item button:disabled { opacity:.58; }
+.shop-item button .candy-coin { --coin-size:13px; }
+#shop-status { margin-top:9px; min-height:2.4em; color:#cbefa9; font-size:12px; line-height:1.2; }
+.result-coin-row { display:flex; align-items:center; justify-content:center; gap:7px; margin:7px 0; }
+.result-coin-row strong { color:#754623; font-size:13px; }
+@media (max-height:540px) and (orientation:portrait) {
+  #board-wallet .coin-wallet { min-height:24px; padding-block:2px; }
+}

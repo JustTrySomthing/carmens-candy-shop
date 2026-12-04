@@ -195,7 +195,8 @@ h1[tabindex]:focus{outline:none}
 .game .meters strong{font-size:clamp(15px,4.4vw,19px)}
 .game .goal-rule{justify-self:end;text-align:right;font-size:inherit;line-height:1.15}
 .game .goal-rule p+p{margin-top:2px}
-.game .progress{margin:0 2px}
+.word-progress-row{display:flex;align-items:center;gap:8px;min-width:0}
+.game .progress{margin:0 2px;flex:1;min-width:0}
 #word-play{
   display:grid;grid-template-rows:minmax(var(--board-minimum,0px),1fr) auto;min-height:0;
   gap:clamp(7px,1.3dvh,12px);
@@ -231,7 +232,7 @@ h1[tabindex]:focus{outline:none}
   body:has(#round:not([hidden])){display:grid;align-items:center}
   .shell:has(.game:not([hidden])){
     width:min(100%,620px);
-    height:min(100dvh,calc(min(100vw,620px) + 325px));
+    height:min(100dvh,calc(min(100vw,620px) + 348px));
   }
   .game:not([hidden]){
     --board-minimum:min(calc(100vw - 38px),44dvh,282px);
@@ -249,7 +250,7 @@ h1[tabindex]:focus{outline:none}
   }
   #word-play{display:contents}
   .board-space{grid-column:1;grid-row:1/-1;min-height:min(68dvh,280px)}
-  .game-head,.game .meters,.game .progress,.word-bank,.game .round-footer{grid-column:2}
+  .game-head,.game .meters,.word-progress-row,.word-bank,.game .round-footer{grid-column:2}
   .word-bank{align-self:center}
   .game-head{--round-control-size:36px}
   .game-head p{font-size:13px}
@@ -265,8 +266,8 @@ h1[tabindex]:focus{outline:none}
   .word-bank .word-list-title{margin-bottom:4px;font-size:13px}
   .word-bank .word-list li{min-height:23px;block-size:23px}
 }
-@media (max-height:450px) and (orientation:portrait){
-  .game:not([hidden]){--board-minimum:min(calc(100vw - 38px),37dvh,180px)}
+@media (max-height:540px) and (orientation:portrait){
+  .game:not([hidden]){--board-minimum:min(calc(100vw - 38px),35dvh,180px)}
   .game .round-footer{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:minmax(34px,auto);column-gap:5px;min-height:34px}
   #round-skip{grid-area:1 / 1}
   #status{grid-area:1 / 2;block-size:2lh;line-height:1.15;text-align:center}
@@ -280,4 +281,8 @@ h1[tabindex]:focus{outline:none}
 @media (orientation: landscape) and (max-height: 520px) {
   #milestone:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
   .festive-scene { height: 100%; min-height: 178px; border-bottom: 0; border-right: 1px solid #e8b68d; }
+}
+@media (max-height:450px) and (orientation:portrait){
+  .game:not([hidden]){gap:4px;--board-minimum:min(calc(100vw - 38px),34dvh,170px)}
+  #word-wallet .coin-wallet{height:22px;min-height:22px;padding-block:1px}
 }

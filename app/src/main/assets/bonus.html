@@ -6,9 +6,11 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-src 'none'; base-uri 'none'">
   <meta name="theme-color" content="#2f203c">
   <title>Bonus Rounds · Carmen’s Candy Shop</title>
+  <link rel="stylesheet" href="coin-wallet.css">
   <link rel="stylesheet" href="bonus.css">
   <link rel="stylesheet" href="bonus-intro.css">
   <script src="bonus-audio.js" defer></script>
+  <script src="coin-wallet.js" defer></script>
   <script src="bonus.js" defer></script>
 </head>
 <body>
@@ -55,7 +57,10 @@
           <p id="practice-puzzle-number" hidden></p>
         </div>
       </div>
-      <div id="progress" class="progress" aria-hidden="true"></div>
+      <div class="word-progress-row">
+        <div id="progress" class="progress" aria-hidden="true"></div>
+        <div id="word-wallet" hidden></div>
+      </div>
       <div id="word-play">
         <div class="board-space">
           <div id="word-board" class="word-board" role="group" aria-label="Word search letters"></div>
@@ -81,6 +86,7 @@
         <p id="reward-summary"></p>
         <p class="reward-amount" id="reward-amount-line"><strong id="reward-amount"></strong> boosters earned</p>
       </div>
+      <div class="bonus-coin-credit" id="word-coin-credit" hidden>+20 coins when you claim</div>
       <p class="reward-instruction" id="reward-instruction"></p>
       <div id="booster-choices" class="booster-choices" aria-label="Choose boosters"></div>
       <div id="campaign-reward-footer" class="reward-footer">

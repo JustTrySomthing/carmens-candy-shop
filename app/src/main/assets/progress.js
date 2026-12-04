@@ -67,8 +67,11 @@ const progressBackup = (() => {
         record(entry.goal, (name, remaining) => Object.keys(goal).includes(name) && number(remaining)) &&
         Object.keys(goal).every(name => Object.keys(entry.goal).includes(name)) &&
         Array.isArray(entry.board) && entry.board.length === count &&
-        entry.board.every(piece => isObject(piece) && colors.includes(piece.color) &&
+        entry.board.every(piece => isObject(piece) && colors.includes(piece.color) && (piece.coin === undefined || typeof piece.coin === 'boolean') &&
           (piece.special == null || ['row', 'column', 'burst', 'rainbow', 'bounce', 'atomic'].includes(piece.special))) &&
+        (entry.coinStamped === undefined || typeof entry.coinStamped === 'boolean') &&
+        (entry.coinFinds === undefined || number(entry.coinFinds, 10)) &&
+        (entry.coinWin === undefined || entry.status === 'won' && number(entry.coinWin, 20)) &&
         (entry.catchMovesUsed === undefined || number(entry.catchMovesUsed, window.CandyCatch.limits.movesPerLevel)) &&
         (entry.candyCatchBonus === undefined || entry.status === 'won' && catchMilestone(Number(key) + 1) &&
           isObject(entry.candyCatchBonus) && (entry.candyCatchBonus.result === undefined || number(entry.candyCatchBonus.result))) &&
@@ -76,6 +79,8 @@ const progressBackup = (() => {
     };
     if (!position(value.current, levels.length) || !number(value.streak, 3) || !number(value.supplies) ||
         (value.rareCandy !== undefined && (!isObject(value.rareCandy) || !number(value.rareCandy.cleared) || !number(value.rareCandy.earned))) ||
+        (value.coins !== undefined && !number(value.coins)) ||
+        (value.shopMoves !== undefined && !number(value.shopMoves, window.CandyCatch.limits.movesPerLevel)) ||
         !number(value.boosterRewardProgress, 7) || !number(value.boosterPicks) || typeof value.earlyStarChest !== 'boolean' ||
         !record(value.best, (key, stars) => levelKey(key) && number(stars, 3)) ||
         (value.bestScores !== undefined && !record(value.bestScores, (key, score) => levelKey(key) && number(score))) ||

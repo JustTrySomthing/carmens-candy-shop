@@ -25,6 +25,13 @@ const directions = { row: 'across the row', column: 'down the column' };
 const boosterNames = { hammer: 'Hammer', shuffle: 'Shuffle', star: 'Sugar Star', paint: 'Candy Paint' };
 const boosterTypes = Object.keys(boosterNames);
 const boosterRewardTarget = 8;
+const shopGoods = [
+  ['move', 'Extra move', 'Add one move on any level', 40],
+  ['shuffle', 'Shuffle', 'Mix the board', 70, 'art-shuffle.webp'],
+  ['hammer', 'Hammer', 'Smash one tile', 90, 'art-hammer.webp'],
+  ['paint', 'Candy Paint', 'Recolor a candy', 110, 'art-candy-paint.webp'],
+  ['star', 'Sugar Star', 'Clear one color', 150, 'art-sugar.webp']
+];
 const winMessages = [
   ['Good job!', 'Nicely done!', 'Well played!', 'Sweet work!', 'You made it!', 'Good going!', 'Order filled!', 'You pulled it off!', 'Nicely finished!'],
   ['Great job!', 'Lovely work!', 'Great moves!', 'Sweet success!', 'You did it!', 'Nicely played!', 'Brilliant work!', 'That was sweet!', 'Great finish!'],
@@ -39,7 +46,7 @@ const totalStars = best => Object.values(best).reduce((total, stars) => total + 
 const boosterNotes = { hammer: 'Tap a tile to smash it.', star: 'Tap a color to preview.', paint: 'Tap a candy to preview.' };
 const saveKey = 'bonbon-alley-save-v1';
 const newSave = () => ({
-  current: 0, best: {}, attempts: {}, muted: false, streak: 0, supplies: 0,
+  current: 0, best: {}, attempts: {}, muted: false, streak: 0, supplies: 0, coins: 0, shopMoves: 0,
   boosterStock: { hammer: 1, shuffle: 1, star: 1, paint: 1 }, boosterRewardProgress: 0, boosterPicks: 0, earlyStarChest: false,
   collected: {}, milestoneBoosters: {}, candyCatchRewards: {}, wordSearchHistory: [], winMessageHistory: {},
   rareCandy: { cleared: 0, earned: 0 },
@@ -85,11 +92,107 @@ const cells = [];
 const pieceViews = new WeakMap();
 const pendingGoals = new Map();
 const goalFlights = new Set();
+const coinShopDialog = $('coin-shop');
+let resumeBonusFromShop;
+let resultWalletBalance;
+const coinSound = fanfare => feedback.chime(fanfare
+  ? [783.99, 1046.5, 1318.51, 1567.98] : [1046.5, 1318.51], .065, .042);
+const walletMotion = () => feedback.motion();
+const boardWallet = makeCoinWallet($('board-wallet'), {
+  open: openCoinShop, read: () => ({balance:save.coins, collecting:state?.status === 'active' ? state.coinFinds ?? 0 : 0}),
+  sound: coinSound, motion: walletMotion
+});
+const shopWallet = makeCoinWallet($('shop-wallet'), {
+  read: () => ({balance:save.coins}), motion: walletMotion
+});
+const resultWallet = makeCoinWallet($('result-wallet'), {
+  open: openCoinShop, read: () => ({balance:resultWalletBalance ?? save.coins}), sound: coinSound, motion: walletMotion
+});
+
+function openCoinShop() {
+  if (locked || coinShopDialog.open) return;
+  if (bonusDialog.open) resumeBonusFromShop = bonusFrame.contentWindow?.pauseForCoinShop?.();
+  feedback.unlock();
+  $('shop-status').textContent = '';
+  refreshCoinShop();
+  coinShopDialog.showModal();
+}
+
+function refreshCoinShop() {
+  shopWallet.refresh();
+  const moveLimit = catchRules.limits.movesPerLevel;
+  $('shop-move-detail').textContent = save.shopMoves >= moveLimit
+    ? moveLimit + ' saved · use one to buy more'
+    : 'Add one move on any level';
+  for (const [type,, ,price] of shopGoods) {
+    const button = $('shop-' + type);
+    button.disabled = save.coins < price || (type === 'move' && save.shopMoves >= moveLimit);
+  }
+}
+
+for (const [type, name, detail, price, asset] of shopGoods) {
+  const row = element('div', 'shop-item');
+  const art = asset ? element('img', '') : candyCoin();
+  if (asset) { art.src = asset; art.alt = ''; }
+  const description = element('div', '');
+  const instruction = element('small', '', detail);
+  if (type === 'move') instruction.id = 'shop-move-detail';
+  description.append(element('strong', '', name), instruction);
+  const buy = element('button', '');
+  buy.type = 'button';
+  buy.id = 'shop-' + type;
+  buy.setAttribute('aria-label', 'Buy ' + name + ' for ' + price + ' coins');
+  buy.append(candyCoin(), document.createTextNode(price));
+  buy.addEventListener('click', () => {
+    if (!coinShopDialog.open || buy.disabled || save.coins < price) return;
+    const stock = type === 'move' ? save : save.boosterStock;
+    const key = type === 'move' ? 'shopMoves' : type;
+    if (type === 'move' && stock[key] >= catchRules.limits.movesPerLevel) return;
+    save.coins -= price;
+    stock[key]++;
+    if (!storeSave(save)) {
+      stock[key]--;
+      save.coins += price;
+      $('shop-status').textContent = 'Purchase could not be saved. Try again.';
+      return;
+    }
+    $('shop-status').textContent = name + ' added.';
+    coinSound(false);
+    refreshCoinShop();
+    boardWallet.refresh();
+    resultWallet.refresh();
+    if (state.status === 'lost') renderResultActions();
+    else renderControls();
+    bonusFrame.contentWindow?.refreshBonusCoins?.();
+    if (buy.disabled) $('shop-close').focus();
+  });
+  row.append(art, description, buy);
+  $('shop-items').append(row);
+}
+$('shop-close').addEventListener('click', () => coinShopDialog.close());
+coinShopDialog.addEventListener('close', () => {
+  resumeBonusFromShop?.();
+  resumeBonusFromShop = undefined;
+});
+
+function stampCoins(attempt) {
+  if (attempt.coinStamped || save.best[levelIndex] || attempt.status !== 'active') return;
+  attempt.coinStamped = true;
+  const colors = attempt.board.flatMap((piece,index) => piece.special ? [] : [index]);
+  let seed = (attempt.seed ?? levelIndex) ^ 0x2a54c79;
+  for (let i = 0; i < 5 && colors.length; i++) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const [slot] = colors.splice(seed % colors.length, 1);
+    attempt.board[slot].coin = true;
+  }
+}
+
 
 function candy(piece) {
   const node = document.createElement('span');
   node.className = 'candy ' + piece.color + (piece.special ? ' special-' + piece.special : '');
   node.setAttribute('aria-hidden', 'true');
+  if (piece.coin) node.append(candyCoin());
   return node;
 }
 
@@ -183,7 +286,7 @@ function renderBoard(drops = new Map()) {
     const position = (Math.floor(i / size) + 1) + ', column ' + (i % size + 1);
     const reward = rewards.get(i);
     const creates = reward ? ', makes a ' + specials[reward] + (directions[reward] ? ' that fires ' + directions[reward] : '') : '';
-    const name = flavor + effect + creates + (glazed ? ', double frosting' : frosted ? ', frosted' : '') + ', row ' + position;
+    const name = flavor + (piece.coin ? ', holds a gold coin' : '') + effect + creates + (glazed ? ', double frosting' : frosted ? ', frosted' : '') + ', row ' + position;
     if (tile.getAttribute('aria-label') !== name) tile.setAttribute('aria-label', name);
     tile.classList.toggle('frost', frosted);
     tile.classList.toggle('glaze', glazed);
@@ -301,7 +404,7 @@ function activeBonusBoosters() {
 }
 
 function bonusMoves() {
-  return catchStock()?.move ?? 0;
+  return (catchStock()?.move ?? 0) + save.shopMoves;
 }
 
 function canSpendBonusMove() {
@@ -311,7 +414,8 @@ function canSpendBonusMove() {
 
 function spendBonusMove() {
   if (!canSpendBonusMove()) return;
-  catchStock().move--;
+  if (catchStock()?.move) catchStock().move--;
+  else save.shopMoves--;
   state.catchMovesUsed = (state.catchMovesUsed ?? 0) + 1;
   state.moves++;
   if (state.status === 'lost') {
@@ -427,10 +531,12 @@ function openLevel(index, retry = false) {
   if (state.status === 'active' && !engine.hint(state.board, 'pop')) {
     state.board = engine.shuffledBoard(state.board, level.colors, boardRandom(state), 'pop');
   }
+  stampCoins(state);
   displayStage();
 }
 
 function displayStage() {
+  boardWallet.refresh();
   clearPress();
   pendingTap = null;
   updateFocus(0);
@@ -745,6 +851,11 @@ async function clearWave(plan, bonus, wave) {
   const impacts = feedback.clearEffects(cleared, state.board, cells, {
     power, spectacle, effect: plan.effect, origin: plan.origin, creations: plan.creations, beams: plan.beams, rocket, wave
   });
+  const coins = [...cleared].filter(i => state.board[i].coin && !plan.creations.has(i));
+  if (coins.length) {
+    state.coinFinds = Math.min(10, (state.coinFinds ?? 0) + coins.length * 2);
+    boardWallet.collect(coins.map(i => cells[i].getBoundingClientRect()));
+  }
   flyOrder(collection.goals, positions, impacts);
   feedback.dropDebris(collection.debris, positions.origins, impacts, spectacle);
   await feedback.popTiles(cleared, cells, impacts);
@@ -758,7 +869,9 @@ async function clearWave(plan, bonus, wave) {
       if (extra >= 0) state.glaze.splice(extra, 1);
       else state.frost.splice(frostIndex, 1);
     }
-    state.board[i] = plan.creations.get(i) || null;
+    const created = plan.creations.get(i);
+    if (created && state.board[i].coin) created.coin = true;
+    state.board[i] = created || null;
   }
   state.goal = collection.remaining;
   if (collection.goals.has('frost') && !save.tutorial.frost) {
@@ -857,6 +970,10 @@ function finishAttempt(won) {
   }
   if (!save.best[levelIndex]) save.streak = won ? Math.min(3, save.streak + 1) : 0;
   if (won) {
+    if (!previousStars) {
+      state.coinWin = 10 + (state.coinFinds ?? 0);
+      save.coins += state.coinWin;
+    }
     if (!previousStars && (levelIndex + 1) % bonusInterval === 0) state.wordSearchBonus = {};
     if (!previousStars && catchRules.isMilestone(levelIndex + 1)) state.candyCatchBonus = {};
     save.best[levelIndex] = Math.max(previousStars, state.stars);
@@ -921,7 +1038,7 @@ async function usePaint(index, color) {
     power: true, effect: 'paint', origin: index, color, creations: new Map()
   });
   await delay(impacts.get(index) || 0);
-  state.board[index] = { color, special: null };
+  state.board[index] = { ...state.board[index], color, special: null };
   renderBoard();
   feedback.clearSound('made');
   feedback.animate(cells[index].firstElementChild, [
@@ -1083,6 +1200,7 @@ function renderResultActions() {
   $('result-main').hidden = choosing;
   $('result-main').textContent = state.wordSearchBonus ? 'Word Search bonus' : state.candyCatchBonus ? 'Candy Catch bonus' :
     !won ? 'Try again' : last ? 'Play level again' : 'Next level';
+  $('result-shop').hidden = state.status !== 'lost' || save.coins < shopGoods[0][3];
   $('result-bonus-move').hidden = state.status !== 'lost' || !canSpendBonusMove();
   if (choosing) renderBoosterReward();
 }
@@ -1142,7 +1260,19 @@ function showResult(celebrate = false) {
   }
   renderResultActions();
   renderResultDetails(won);
+  boardWallet.refresh();
+  const credit = won ? state.coinWin ?? 0 : 0;
+  $('result-coins').hidden = !credit;
+  $('result-coin-credit').textContent = '+' + credit + ' coins';
+  resultWalletBalance = credit && celebrate && walletMotion() ? save.coins - credit : undefined;
+  resultWallet.refresh();
   resultDialog.showModal();
+  if (credit && celebrate) {
+    resultWalletBalance = undefined;
+    const source = $('result-stars').getBoundingClientRect();
+    resultWallet.collect(Array.from({length:4}, (_,i) => ({left:source.left + source.width*(i+1)/5,
+      top:source.top + source.height/2, width:0, height:0})), {fanfare:true});
+  }
   if ((state.wordSearchBonus || state.candyCatchBonus) && !boosterRewardDue()) {
     if (state.wordSearchBonus?.round || state.candyCatchBonus?.result !== undefined || celebrate && !feedback.motion()) openBonus();
     else if (celebrate) {
@@ -1329,6 +1459,12 @@ bonusDialog.addEventListener('cancel', event => {
   backFromBonus();
 });
 
+window.CarmenCoins = {
+  balance: () => save.coins,
+  openShop: openCoinShop,
+  chime: coinSound
+};
+
 window.CarmenCatch = {
   pulseCatch() {
     if (bonusDialog.open && (practiceMode === 'catch' || state.candyCatchBonus)) feedback.haptic('tap');
@@ -1362,13 +1498,18 @@ window.CarmenCatch = {
       const stock = {};
       for (const pick of picks) stock[pick] = (stock[pick] ?? 0) + 1;
       rewards[milestone] = stock;
+      save.coins += 20;
     }
     delete state.candyCatchBonus;
     if (!storeSave(save)) {
       state.candyCatchBonus = pending;
-      if (picks !== null) delete rewards[milestone];
+      if (picks !== null) {
+        delete rewards[milestone];
+        save.coins -= 20;
+      }
       return false;
     }
+    if (picks !== null) coinSound(true);
     if (replayLevel && picks === null) {
       closeBonus();
       resultDialog.close();
@@ -1404,24 +1545,43 @@ window.CarmenBonus = {
     writeSave();
   },
   complete(picks) {
-    if (!bonusDialog.open || practiceMode || state.status!=='won' || !state.wordSearchBonus) return;
-    const milestone = levelIndex+1;
-    if (picks!==null) {
-      const round = state.wordSearchBonus.round;
-      if (!round || round.found.length!==round.words.length) return;
-      const count = !round.wordHints && round.misses<=2 ? 4 : 3;
-      if (picks.length!==count || picks.some(index=>!Number.isInteger(index) || !boosterTypes[index])) return;
-      const stock = milestone===levels.length ? save.boosterStock : (save.milestoneBoosters[milestone] ??= {});
-      for (const index of picks) {
-        const type = boosterTypes[index];
-        stock[type] = (stock[type] ?? 0)+1;
-      }
-      feedback.chime([523.25,659.25,783.99,1046.5],.085,.079);
-      feedback.haptic('win');
+    const pending = state.wordSearchBonus;
+    if (!bonusDialog.open || practiceMode || state.status !== 'won' || !pending) return false;
+    const milestone = levelIndex + 1;
+    if (picks !== null) {
+      const round = pending.round;
+      if (!round || round.found.length !== round.words.length || !Array.isArray(picks)) return false;
+      const count = !round.wordHints && round.misses <= 2 ? 4 : 3;
+      if (picks.length !== count || picks.some(index => !Number.isInteger(index) || !boosterTypes[index])) return false;
+    }
+    const stock = milestone === levels.length ? save.boosterStock : save.milestoneBoosters[milestone];
+    const nextStock = { ...stock };
+    for (const index of picks ?? []) {
+      const type = boosterTypes[index];
+      nextStock[type] = (nextStock[type] ?? 0) + 1;
+    }
+    const owner = milestone === levels.length ? save : save.milestoneBoosters;
+    const key = milestone === levels.length ? 'boosterStock' : milestone;
+    if (picks !== null) {
+      owner[key] = nextStock;
+      save.coins += 20;
     }
     delete state.wordSearchBonus;
-    writeSave();
+    if (!storeSave(save)) {
+      state.wordSearchBonus = pending;
+      if (picks !== null) {
+        if (stock) owner[key] = stock;
+        else delete owner[key];
+        save.coins -= 20;
+      }
+      return false;
+    }
+    if (picks !== null) {
+      coinSound(true);
+      feedback.haptic('win');
+    }
     advanceFromBonus(milestone);
+    return true;
   }
 };
 
@@ -1739,6 +1899,7 @@ function ensurePlayableBoard() {
 
 $('bonus-move').addEventListener('click', spendBonusMove);
 $('result-bonus-move').addEventListener('click', spendBonusMove);
+$('result-shop').addEventListener('click', openCoinShop);
 $('result-continue').addEventListener('click', () => {
   if (state.status !== 'lost' || state.continued || save.supplies < 2) return;
   save.supplies -= 2;
@@ -1755,7 +1916,8 @@ window.Bonbon = {
   back() {
     const dialog = document.querySelector('dialog[open]');
     if (dialog) {
-      if (practiceResetDialog.open) practiceResetDialog.close();
+      if (coinShopDialog.open) coinShopDialog.close();
+      else if (practiceResetDialog.open) practiceResetDialog.close();
       else if (bonusDialog.open) backFromBonus();
       else if (dialog !== welcomeDialog && (dialog !== resultDialog || (!boosterRewardDue() && !state.wordSearchBonus && !state.candyCatchBonus))) dialog.close();
       return true;

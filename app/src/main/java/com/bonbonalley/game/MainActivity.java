@@ -318,6 +318,7 @@ public final class MainActivity extends Activity {
                 case "/style.css":
                 case "/candy-catch/style.css":
                 case "/bonus-intro.css":
+                case "/coin-wallet.css":
                 case "/bonus.css": mime = "text/css"; charset = "UTF-8"; break;
                 case "/rainbow-drop-outline.svg":
                 case "/atomic-jawbreaker-outline.svg": mime = "image/svg+xml"; charset = "UTF-8"; break;
@@ -333,6 +334,7 @@ public final class MainActivity extends Activity {
                 case "/tutorial.js":
                 case "/bonus.js":
                 case "/bonus-audio.js":
+                case "/coin-wallet.js":
                 case "/carmen-hearts.js":
                 case "/carmen-motion.js":
                 case "/carmen-rig.js":

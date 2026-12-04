@@ -8,9 +8,11 @@
 <title>Candy Catch · Carmen’s Candy Shop</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="../bonus-intro.css">
+<link rel="stylesheet" href="../coin-wallet.css">
 <script defer src="recipes.js"></script>
 <script defer src="catch-rules.js"></script>
 <script defer src="../bonus-audio.js"></script>
+<script defer src="../coin-wallet.js"></script>
 <script defer src="game.js"></script>
 </head>
 <body>
@@ -48,7 +50,7 @@
         </div>
       </div>
       <ul id="ingredients" class="ingredients" aria-label="Recipe ingredients remaining"></ul>
-      <div class="round-meter"><span id="picked-count"></span><span id="fault-count">0 mistakes</span><span id="time" aria-label="Time left">0:00</span></div>
+      <div class="round-meter"><span id="picked-count"></span><span id="fault-count">0 mistakes</span><span id="time" aria-label="Time left">0:00</span><div id="catch-wallet" hidden></div></div>
       <div class="timer-track" aria-hidden="true"><span id="time-fill"></span></div>
     </header>
     <div id="field" class="field" tabindex="0" role="group" aria-label="Catch arena. Slide below the pot or use the arrow keys to move it.">
@@ -90,6 +92,7 @@
           <h2 id="pick-title"></h2>
           <span id="pick-counter" class="pill" aria-live="polite"></span>
         </div>
+        <div class="bonus-coin-credit" id="catch-coin-credit" hidden>+20 coins when you claim</div>
         <p id="pick-status"></p>
         <div id="reward-options" class="reward-options" aria-label="Reward options"></div>
         <div class="pick-actions">
