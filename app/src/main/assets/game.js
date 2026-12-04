@@ -1444,7 +1444,7 @@ boardElement.addEventListener('pointerdown', event => {
   showPressPreview(gesture, true);
   if (boosterTargets.has(index)) showBoosterPreview(index);
   tile.setPointerCapture(event.pointerId);
-  gesture.holdTimer = setTimeout(() => showMatchingCandies(gesture, piece), 360);
+  gesture.holdTimer = setTimeout(() => showMatchingCandies(gesture, piece), 250);
 });
 
 function showPressPreview(gesture, visible) {

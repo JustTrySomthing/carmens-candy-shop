@@ -47,8 +47,8 @@
     {
       name: 'The Bonbon Ball', moves: 32, goal: { frost: 21, berry: 21, orange: 21 }, colors: 6,
       frost: [2, 3, 4, 8, 9, 10, 11, 12, 15, 19, 22, 24, 26, 29, 33, 37, 38, 39, 44, 45, 46],
-      opening: [[8, 'berry'], [9, 'berry', 'burst'], [10, 'berry'], [33, 'orange'], [38, 'orange', 'column'], [39, 'orange']],
-      lesson: 'Bomb the arch. Rocket the middle column.'
+      opening: [[8, 'berry'], [9, 'berry', 'burst'], [10, 'berry'], [33, 'orange'], [38, 'orange', 'column'], [39, 'orange'], [42, 'berry', 'bounce']],
+      lesson: 'Tap the Bonbon for four bounces.'
     }
   ];
 
@@ -94,6 +94,8 @@
     districtLevel('Festival Tasting', 36, { orange: 20, berry: 18 }, 6, '.f.g.f. f.....f .f.f.f. g.fgf.g .f.f.f. f.....f .f.g.f.'),
     districtLevel('The Grand Showcase', 34, { violet: 22, orange: 20 }, 5, 'g..f..g .ff.ff. .f...f. f..g..f .f...f. .ff.ff. g..f..g')
   );
+  levels[11].opening = [[45, 'violet', 'atomic']];
+  levels[11].lesson = 'Tap the Jawbreaker to blast upward.';
 
   chapters.forEach((chapter, index) => {
     chapter.start = index * 8;
@@ -230,8 +232,8 @@
     if (cells.size < 2) return null;
     const creations = new Map();
     let special = null;
-    if (cells.size >= 16) special = 'atomic';
-    else if (cells.size >= 13) special = 'bounce';
+    if (cells.size >= 14) special = 'atomic';
+    else if (cells.size >= 12) special = 'bounce';
     else if (cells.size >= 9) special = 'rainbow';
     else if (cells.size >= 7) special = 'burst';
     else if (cells.size >= 5) {
@@ -431,11 +433,11 @@
   }
 
   function surpriseSpecial(roll) {
-    if (roll < .02) return 'atomic';
-    if (roll < .06) return 'bounce';
-    if (roll < .36) return 'rainbow';
-    if (roll < .63) return 'burst';
-    return roll < .815 ? 'row' : 'column';
+    if (roll < .07) return 'atomic';
+    if (roll < .20) return 'bounce';
+    if (roll < .50) return 'rainbow';
+    if (roll < .72) return 'burst';
+    return roll < .86 ? 'row' : 'column';
   }
 
   function specialRoute(board, origin, special, gridSize = size) {

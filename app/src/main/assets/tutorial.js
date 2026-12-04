@@ -51,7 +51,7 @@
     },
     {
       title: 'Make a Rainbow Drop',
-      instruction: 'Tap a berry candy with a round outline. A group of nine to twelve makes a Rainbow Drop.',
+      instruction: 'Tap a berry candy with a round outline. A group of nine to eleven makes a Rainbow Drop.',
       rows: ['BBBL', 'BBBV', 'BBBM', 'LBBL'],
       target: 5,
       success: 'Rainbow Drop made!'
@@ -65,14 +65,14 @@
     },
     {
       title: 'Bounce a Bouncing Bonbon',
-      instruction: 'A group of 13 to 15 makes one. Tap it to send it bouncing across the board.',
+      instruction: 'A group of 12 to 13 makes one. Tap it to send it bouncing across the board.',
       rows: ['MLVL', 'LBVM', 'VMLB', 'BLMV'],
       target: 9, special: 'bounce',
       success: 'Four bounces cleared four candies.'
     },
     {
       title: 'Launch an Atomic Jawbreaker',
-      instruction: 'A group of 16 or more makes one. Tap it to clear the tiles directly above it.',
+      instruction: 'A group of 14 or more makes one. Tap it to clear the tiles directly above it.',
       rows: ['MLVL', 'LBVM', 'VMLB', 'BLMV'],
       target: 14, special: 'atomic',
       success: 'The blast cleared straight up to the top.'
