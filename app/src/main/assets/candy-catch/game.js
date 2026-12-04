@@ -565,17 +565,20 @@ function celebrate(){
 function showResult(complete){
   stopRound();
   const remaining=rules.amount(batch.remaining);
-  $('result-title').textContent=complete?(batch.mistakes===0?'Sweet perfection!':'Candy made!'):'Almost there!';
+  const closeToFinishing=remaining<=Math.ceil(batch.initial*.15);
+  $('result-title').textContent=complete?(batch.mistakes===0?'Sweet perfection!':'Candy made!')
+    :closeToFinishing?'Almost there!':'Time’s up!';
   $('result-summary').textContent=complete
     ? recipe.name+' · '+(batch.mistakes===0?'Clean batch':batch.mistakes+(batch.mistakes===1?' mistake':' mistakes'))
     : remaining+(remaining===1?' ingredient':' ingredients')+' still needed.';
   $('result-candy').src=assets+rules.ingredients[recipe.candy].asset;
   $('result-candy').alt=complete?recipe.name:'';
   $('reward-picker').hidden=practice||!complete;
-  $('retry-actions').hidden=practice||complete;
-  $('practice-actions').hidden=!practice;
-  $('result-skip').textContent='Continue to Level '+(milestone+1).toLocaleString();
-  $('retry').textContent='Retry same recipe';
+  $('retry-actions').hidden=complete;
+  $('practice-actions').hidden=!practice||!complete;
+  $('retry').textContent=practice?'Play Again':'Try Again';
+  $('result-replay').hidden=practice;
+  $('result-action-status').hidden=true;
   show('results');
   if(complete) celebrate();
   if(complete&&!practice){
@@ -649,7 +652,12 @@ $('brief-start').addEventListener('click',()=>{
 });
 $('skip').addEventListener('click',leaveBonus);
 $('retry').addEventListener('click',showRecipeBrief);
-$('result-skip').addEventListener('click',leaveBonus);
+$('result-replay').addEventListener('click',()=>{
+  if(host.complete(null,{replayLevel:true})) return;
+  const status=$('result-action-status');
+  status.hidden=false;
+  status.textContent='Couldn’t save. Try again.';
+});
 $('sound').setAttribute('aria-pressed',String(muted));
 $('sound').setAttribute('aria-label',muted?'Unmute sound':'Mute sound');
 if(roundInfo.result!==undefined){

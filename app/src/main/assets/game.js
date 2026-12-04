@@ -1294,7 +1294,7 @@ window.CarmenCatch = {
     pending.result = mistakes;
     writeSave();
   },
-  complete(picks) {
+  complete(picks, { replayLevel = false } = {}) {
     const pending = state.candyCatchBonus;
     if (!bonusDialog.open || practiceMode || state.status !== 'won' || !pending) return false;
     const milestone = levelIndex + 1;
@@ -1313,7 +1313,11 @@ window.CarmenCatch = {
       if (picks !== null) delete rewards[milestone];
       return false;
     }
-    advanceFromBonus(milestone);
+    if (replayLevel && picks === null) {
+      closeBonus();
+      resultDialog.close();
+      openLevel(milestone - 1, true);
+    } else advanceFromBonus(milestone);
     return true;
   }
 };
