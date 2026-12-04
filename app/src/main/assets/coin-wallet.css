@@ -47,7 +47,6 @@
 }
 button.coin-wallet:active { filter: brightness(1.2); }
 .coin-wallet svg { width: 15px; height: 15px; fill: none; stroke: #ffdea1; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
-.coin-pending { min-width:3.3ch; text-align:end; color:#c9f0a7; font-size:.85em; }
 .coin-spark { position:absolute; inset:calc(50% - 2px) auto auto calc(50% - 2px); width:4px; aspect-ratio:1; border-radius:1px; rotate:45deg; background:#dafaab; box-shadow:0 0 5px #f7dd8b; pointer-events:none; }
 .coin-flight { --coin-size: 26px; position: fixed; z-index: 90; pointer-events: none; }
 

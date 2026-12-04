@@ -72,21 +72,6 @@
     <div class="play-hud card">
       <section class="stage" id="stage" data-theme="market" aria-labelledby="level-number">
         <canvas class="carmen-heart-field" aria-hidden="true" hidden></canvas>
-        <div class="stage-nav">
-          <button class="nav-button settings-nav" id="settings-button" type="button" aria-label="Settings" title="Settings">
-            <svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg><i id="update-dot" class="reward-dot" hidden></i>
-          </button>
-          <button class="nav-button sound-nav" id="sound-button" type="button" aria-label="Mute game audio" aria-pressed="false" title="Mute game audio">
-            <svg class="icon" aria-hidden="true"><use href="#i-sound"></use></svg>
-          </button>
-        </div>
-        <div class="stage-copy">
-          <button class="stage-carmen" id="stage-carmen" type="button" aria-label="Carmen">
-            <img class="carmen-base" src="carmen-stage.webp" alt="" width="192" height="192" draggable="false">
-            <img class="carmen-cheer" src="carmen-cheer.webp" alt="" width="192" height="192" draggable="false">
-            <span class="carmen-heart-shine" aria-hidden="true"></span>
-          </button>
-        </div>
         <div class="stage-counter">
           <button id="bonus-move" type="button" aria-label="Use one extra move" hidden>
             <span id="bonus-move-count" aria-hidden="true"></span>
@@ -97,11 +82,29 @@
             <span>Moves</span>
           </div>
         </div>
+        <div class="stage-copy">
+          <button class="stage-carmen" id="stage-carmen" type="button" aria-label="Carmen">
+            <img class="carmen-base" src="carmen-stage.webp" alt="" width="192" height="192" draggable="false">
+            <img class="carmen-cheer" src="carmen-cheer.webp" alt="" width="192" height="192" draggable="false">
+            <span class="carmen-heart-shine" aria-hidden="true"></span>
+          </button>
+        </div>
+        <div class="stage-shop">
+          <div class="stage-nav">
+            <button class="nav-button sound-nav" id="sound-button" type="button" aria-label="Mute game audio" aria-pressed="false" title="Mute game audio">
+              <svg class="icon" aria-hidden="true"><use href="#i-sound"></use></svg>
+            </button>
+            <button class="nav-button settings-nav" id="settings-button" type="button" aria-label="Settings" title="Settings">
+              <svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg><i id="update-dot" class="reward-dot" hidden></i>
+            </button>
+          </div>
+          <div id="board-wallet"></div>
+        </div>
       </section>
 
       <section class="order" aria-labelledby="order-heading">
         <div class="order-themes">
-          <div class="order-head"><h2 id="order-heading">Your order</h2><div id="board-wallet"></div></div>
+          <h2 id="order-heading">Your order</h2>
           <div id="targets" class="targets" aria-label="Level goals"></div>
         </div>
       </section>
@@ -240,6 +243,10 @@
       <ul class="guide-rules">
         <li>Finish with at least four moves left for two stars, or eight moves left for three stars. Star milestones award supplies automatically.</li>
       </ul>
+    </section>
+    <section class="guide-section" aria-labelledby="guide-coins">
+      <h3 id="guide-coins">Coins</h3>
+      <p>Clear 40 candies to earn 2 coins, up to 6 per level across retries. Finishing an order pays 8, 12, or 18 coins for one, two, or three stars. Improve your best rating to earn the difference. Tap Shop to spend your coins.</p>
     </section>
     <section class="guide-section" aria-labelledby="guide-bonuses">
       <h3 id="guide-bonuses">Bonus games</h3>
@@ -414,10 +421,12 @@
   <dialog id="coin-shop" aria-labelledby="coin-shop-title">
     <div class="shop-heading">
       <h2 id="coin-shop-title">Candy Shop</h2>
+      <div id="shop-wallet"></div>
       <button type="button" id="shop-close" aria-label="Close Candy Shop" autofocus><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
     </div>
-    <div class="shop-topline"><span>Coins</span><div id="shop-wallet"></div></div>
-    <div class="shop-items" id="shop-items"></div>
+    <div class="shop-counter">
+      <div class="shop-items" id="shop-items"></div>
+    </div>
     <p id="shop-status" role="status"></p>
   </dialog>
   <dialog id="practice-reset-dialog" aria-labelledby="practice-reset-title">

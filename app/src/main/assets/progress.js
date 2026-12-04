@@ -80,6 +80,7 @@ const progressBackup = (() => {
     if (!position(value.current, levels.length) || !number(value.streak, 3) || !number(value.supplies) ||
         (value.rareCandy !== undefined && (!isObject(value.rareCandy) || !number(value.rareCandy.cleared) || !number(value.rareCandy.earned))) ||
         (value.coins !== undefined && !number(value.coins)) ||
+        (value.coinClears !== undefined && !record(value.coinClears, (key, clears) => levelKey(key) && number(clears, 120))) ||
         (value.shopMoves !== undefined && !number(value.shopMoves, window.CandyCatch.limits.movesPerLevel)) ||
         !number(value.boosterRewardProgress, 7) || !number(value.boosterPicks) || typeof value.earlyStarChest !== 'boolean' ||
         !record(value.best, (key, stars) => levelKey(key) && number(stars, 3)) ||

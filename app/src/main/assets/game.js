@@ -25,6 +25,10 @@ const directions = { row: 'across the row', column: 'down the column' };
 const boosterNames = { hammer: 'Hammer', shuffle: 'Shuffle', star: 'Sugar Star', paint: 'Candy Paint' };
 const boosterTypes = Object.keys(boosterNames);
 const boosterRewardTarget = 8;
+const starCoins = [0, 8, 12, 18];
+const candiesPerPayout = 40;
+const coinsPerPayout = 2;
+const coinClearLimit = candiesPerPayout * 3;
 const shopGoods = [
   ['move', 'Extra move', 'Add one move on any level', 40],
   ['shuffle', 'Shuffle', 'Mix the board', 70, 'art-shuffle.webp'],
@@ -46,7 +50,7 @@ const totalStars = best => Object.values(best).reduce((total, stars) => total + 
 const boosterNotes = { hammer: 'Tap a tile to smash it.', star: 'Tap a color to preview.', paint: 'Tap a candy to preview.' };
 const saveKey = 'bonbon-alley-save-v1';
 const newSave = () => ({
-  current: 0, best: {}, attempts: {}, muted: false, streak: 0, supplies: 0, coins: 0, shopMoves: 0,
+  current: 0, best: {}, attempts: {}, muted: false, streak: 0, supplies: 0, coins: 0, shopMoves: 0, coinClears: {},
   boosterStock: { hammer: 1, shuffle: 1, star: 1, paint: 1 }, boosterRewardProgress: 0, boosterPicks: 0, earlyStarChest: false,
   collected: {}, milestoneBoosters: {}, candyCatchRewards: {}, wordSearchHistory: [], winMessageHistory: {},
   rareCandy: { cleared: 0, earned: 0 },
@@ -57,6 +61,7 @@ try {
   const saved = JSON.parse(localStorage.getItem(saveKey));
   if (saved && Number.isInteger(saved.current) && levels[saved.current] && saved.best && saved.attempts) {
     save = { ...save, ...saved, tutorial: saved.tutorial ?? {} };
+    migrateCoinProgress(save);
     if (saved.earlyStarChest === undefined) save.earlyStarChest = totalStars(saved.best) >= 9;
     if (saved.boosterRewardProgress === undefined && saved.boosterPicks > 0) {
       // Introduce the new pacing without discarding choices already earned in an older save.
@@ -99,7 +104,7 @@ const coinSound = fanfare => feedback.chime(fanfare
   ? [783.99, 1046.5, 1318.51, 1567.98] : [1046.5, 1318.51], .065, .042);
 const walletMotion = () => feedback.motion();
 const boardWallet = makeCoinWallet($('board-wallet'), {
-  open: openCoinShop, read: () => ({balance:save.coins, collecting:state?.status === 'active' ? state.coinFinds ?? 0 : 0}),
+  open: openCoinShop, label:'Shop', read: () => ({balance:save.coins}),
   sound: coinSound, motion: walletMotion
 });
 const shopWallet = makeCoinWallet($('shop-wallet'), {
@@ -132,6 +137,7 @@ function refreshCoinShop() {
 
 for (const [type, name, detail, price, asset] of shopGoods) {
   const row = element('div', 'shop-item');
+  row.dataset.product = type;
   const art = asset ? element('img', '') : candyCoin();
   if (asset) { art.src = asset; art.alt = ''; }
   const description = element('div', '');
@@ -166,7 +172,9 @@ for (const [type, name, detail, price, asset] of shopGoods) {
     bonusFrame.contentWindow?.refreshBonusCoins?.();
     if (buy.disabled) $('shop-close').focus();
   });
-  row.append(art, description, buy);
+  const display = element('div', 'shop-product-art');
+  display.append(art);
+  row.append(display, description, buy);
   $('shop-items').append(row);
 }
 $('shop-close').addEventListener('click', () => coinShopDialog.close());
@@ -175,24 +183,40 @@ coinShopDialog.addEventListener('close', () => {
   resumeBonusFromShop = undefined;
 });
 
-function stampCoins(attempt) {
-  if (attempt.coinStamped || save.best[levelIndex] || attempt.status !== 'active') return;
-  attempt.coinStamped = true;
-  const colors = attempt.board.flatMap((piece,index) => piece.special ? [] : [index]);
-  let seed = (attempt.seed ?? levelIndex) ^ 0x2a54c79;
-  for (let i = 0; i < 5 && colors.length; i++) {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    const [slot] = colors.splice(seed % colors.length, 1);
-    attempt.board[slot].coin = true;
+function migrateCoinProgress(progress) {
+  for (const [index, attempt] of Object.entries(progress.attempts)) {
+    // In 2.88, collected stamps were only spendable after a win.
+    // Bank unclaimed finds once and apply them toward the new per-level cap.
+    if (attempt.coinFinds && attempt.status !== 'won' && !progress.best[index]) {
+      progress.coins += attempt.coinFinds;
+      const credited = Math.floor(attempt.coinFinds / coinsPerPayout) * candiesPerPayout;
+      progress.coinClears[index] = Math.min(coinClearLimit, Math.max(progress.coinClears[index] ?? 0, credited));
+    }
+    delete attempt.coinFinds;
+    delete attempt.coinStamped;
+    for (const piece of attempt.board ?? []) if (piece?.coin !== undefined) delete piece.coin;
   }
 }
 
+function collectClearCoins(cleared, creations) {
+  if (save.best[levelIndex]) return;
+  const previous = save.coinClears[levelIndex] ?? 0;
+  if (previous >= coinClearLimit) return;
+  const removed = [...cleared].filter(index => !creations.has(index));
+  const total = Math.min(coinClearLimit, previous + removed.length);
+  save.coinClears[levelIndex] = total;
+  const payouts = Math.floor(total / candiesPerPayout) - Math.floor(previous / candiesPerPayout);
+  if (!payouts) return;
+  save.coins += payouts * coinsPerPayout;
+  const first = candiesPerPayout - previous % candiesPerPayout - 1;
+  const origins = Array.from({length:payouts}, (_,i) => cells[removed[first+i*candiesPerPayout]].getBoundingClientRect());
+  boardWallet.collect(origins.flatMap(origin => [origin, origin]));
+}
 
 function candy(piece) {
   const node = document.createElement('span');
   node.className = 'candy ' + piece.color + (piece.special ? ' special-' + piece.special : '');
   node.setAttribute('aria-hidden', 'true');
-  if (piece.coin) node.append(candyCoin());
   return node;
 }
 
@@ -286,7 +310,7 @@ function renderBoard(drops = new Map()) {
     const position = (Math.floor(i / size) + 1) + ', column ' + (i % size + 1);
     const reward = rewards.get(i);
     const creates = reward ? ', makes a ' + specials[reward] + (directions[reward] ? ' that fires ' + directions[reward] : '') : '';
-    const name = flavor + (piece.coin ? ', holds a gold coin' : '') + effect + creates + (glazed ? ', double frosting' : frosted ? ', frosted' : '') + ', row ' + position;
+    const name = flavor + effect + creates + (glazed ? ', double frosting' : frosted ? ', frosted' : '') + ', row ' + position;
     if (tile.getAttribute('aria-label') !== name) tile.setAttribute('aria-label', name);
     tile.classList.toggle('frost', frosted);
     tile.classList.toggle('glaze', glazed);
@@ -531,7 +555,6 @@ function openLevel(index, retry = false) {
   if (state.status === 'active' && !engine.hint(state.board, 'pop')) {
     state.board = engine.shuffledBoard(state.board, level.colors, boardRandom(state), 'pop');
   }
-  stampCoins(state);
   displayStage();
 }
 
@@ -637,6 +660,7 @@ function replaceProgress(progress) {
   for (const key of Object.keys(next)) {
     if (progress[key] !== undefined) next[key] = progress[key];
   }
+  migrateCoinProgress(next);
   for (const key of ['muted', 'soundEffects', 'music', 'haptics', 'quietMotion']) next[key] = save[key];
   if (!storeSave(next)) {
     progressStatus('Progress couldn’t be saved. Your current game is still here.');
@@ -851,11 +875,7 @@ async function clearWave(plan, bonus, wave) {
   const impacts = feedback.clearEffects(cleared, state.board, cells, {
     power, spectacle, effect: plan.effect, origin: plan.origin, creations: plan.creations, beams: plan.beams, rocket, wave
   });
-  const coins = [...cleared].filter(i => state.board[i].coin && !plan.creations.has(i));
-  if (coins.length) {
-    state.coinFinds = Math.min(10, (state.coinFinds ?? 0) + coins.length * 2);
-    boardWallet.collect(coins.map(i => cells[i].getBoundingClientRect()));
-  }
+  collectClearCoins(cleared, plan.creations);
   flyOrder(collection.goals, positions, impacts);
   feedback.dropDebris(collection.debris, positions.origins, impacts, spectacle);
   await feedback.popTiles(cleared, cells, impacts);
@@ -869,9 +889,7 @@ async function clearWave(plan, bonus, wave) {
       if (extra >= 0) state.glaze.splice(extra, 1);
       else state.frost.splice(frostIndex, 1);
     }
-    const created = plan.creations.get(i);
-    if (created && state.board[i].coin) created.coin = true;
-    state.board[i] = created || null;
+    state.board[i] = plan.creations.get(i) || null;
   }
   state.goal = collection.remaining;
   if (collection.goals.has('frost') && !save.tutorial.frost) {
@@ -970,10 +988,8 @@ function finishAttempt(won) {
   }
   if (!save.best[levelIndex]) save.streak = won ? Math.min(3, save.streak + 1) : 0;
   if (won) {
-    if (!previousStars) {
-      state.coinWin = 10 + (state.coinFinds ?? 0);
-      save.coins += state.coinWin;
-    }
+    state.coinWin = Math.max(0, starCoins[state.stars] - starCoins[previousStars]);
+    save.coins += state.coinWin;
     if (!previousStars && (levelIndex + 1) % bonusInterval === 0) state.wordSearchBonus = {};
     if (!previousStars && catchRules.isMilestone(levelIndex + 1)) state.candyCatchBonus = {};
     save.best[levelIndex] = Math.max(previousStars, state.stars);
@@ -1446,12 +1462,18 @@ function backFromBonus() {
   } else if (!state.candyCatchBonus || !bonusFrame.contentWindow?.candyCatchBack?.()) closeBonus();
 }
 
-function advanceFromBonus(milestone) {
+function advanceFromBonus(milestone, coinCredit = 0) {
+  const bounds = bonusFrame.getBoundingClientRect();
   closeBonus();
   if (milestone < levels.length) {
     resultDialog.close();
     openLevel(milestone, save.attempts[milestone]?.status !== 'active');
   } else renderResultActions();
+  if (coinCredit) {
+    const origin = {left:bounds.left + bounds.width / 2,top:bounds.top + bounds.height * .64,width:0,height:0};
+    const wallet = milestone < levels.length ? boardWallet : resultWallet;
+    wallet.collect(Array(4).fill(origin), {fanfare:true,fromBalance:save.coins - coinCredit});
+  }
 }
 
 bonusDialog.addEventListener('cancel', event => {
@@ -1509,12 +1531,11 @@ window.CarmenCatch = {
       }
       return false;
     }
-    if (picks !== null) coinSound(true);
     if (replayLevel && picks === null) {
       closeBonus();
       resultDialog.close();
       openLevel(milestone - 1, true);
-    } else advanceFromBonus(milestone);
+    } else advanceFromBonus(milestone, picks === null ? 0 : 20);
     return true;
   }
 };
@@ -1576,11 +1597,8 @@ window.CarmenBonus = {
       }
       return false;
     }
-    if (picks !== null) {
-      coinSound(true);
-      feedback.haptic('win');
-    }
-    advanceFromBonus(milestone);
+    if (picks !== null) feedback.haptic('win');
+    advanceFromBonus(milestone, picks === null ? 0 : 20);
     return true;
   }
 };

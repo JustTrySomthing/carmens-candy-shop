@@ -312,7 +312,7 @@ function wordLabel(word) {
 let found = new Map();
 const wordWallet = coinHost && makeCoinWallet(byId('word-wallet'), {
   open: () => coinHost.openShop(),
-  read: () => ({balance:coinHost.balance(), collecting:found.size === wordCount ? 20 : 2 * found.size}),
+  read: () => ({balance:coinHost.balance()}),
   motion: () => !quietMotion(), sound: coinHost.chime
 });
 window.refreshBonusCoins = () => wordWallet?.refresh();
@@ -511,7 +511,6 @@ function submitWord(a,b) {
   } else {
     const readingPath = attempt===words[foundIndex].word ? path : path.slice().reverse();
     found.set(foundIndex,readingPath);
-    if (!practice) wordWallet?.collect([wordChips[foundIndex].getBoundingClientRect()], {fanfare:found.size === wordCount});
     drawTrails(foundIndex);
     flyFoundWord(foundIndex,readingPath);
     progress.children[found.size-1].className = 'filled just-found';

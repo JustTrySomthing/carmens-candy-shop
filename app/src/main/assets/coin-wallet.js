@@ -7,7 +7,7 @@ function candyCoin() {
   return coin;
 }
 
-function makeCoinWallet(container, {open, read, sound, motion}) {
+function makeCoinWallet(container, {open, read, sound, motion, label}) {
   const wallet = document.createElement(open ? 'button' : 'span');
   wallet.className = 'coin-wallet';
   if (open) {
@@ -17,10 +17,13 @@ function makeCoinWallet(container, {open, read, sound, motion}) {
   }
   const token = candyCoin();
   const number = document.createElement('span');
-  const pending = document.createElement('span');
-  pending.className = 'coin-pending';
-  wallet.append(token, number, pending);
-  if (open) {
+  wallet.append(token, number);
+  if (label) {
+    const caption = document.createElement('span');
+    caption.className = 'coin-wallet-caption';
+    caption.textContent = label;
+    wallet.append(caption);
+  } else if (open) {
     const cart = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     cart.setAttribute('viewBox', '0 0 24 24');
     cart.setAttribute('aria-hidden', 'true');
@@ -32,39 +35,36 @@ function makeCoinWallet(container, {open, read, sound, motion}) {
   container.replaceChildren(wallet);
 
   let displayBalance = 0;
-  let displayPending = 0;
   let countFrame;
 
-  function paint(balance, collecting) {
+  function paint(balance) {
     displayBalance = balance;
-    displayPending = collecting;
     number.textContent = balance.toLocaleString();
-    pending.textContent = collecting ? '+' + collecting : '';
   }
 
   function refresh(animate = false) {
-    const snapshot = read();
-    const {balance, collecting = 0} = snapshot;
-    pending.hidden = snapshot.collecting === undefined;
+    const {balance} = read();
     cancelAnimationFrame(countFrame);
-    if (!animate || (balance === displayBalance && collecting === displayPending)) {
-      paint(balance, collecting);
+    if (!animate || balance === displayBalance) {
+      paint(balance);
     } else {
-      const startBalance = displayBalance, startPending = displayPending, start = performance.now();
+      const from = displayBalance, start = performance.now();
       function step(now) {
         const fraction = Math.min(1, (now - start) / 230);
         const ease = 1 - (1 - fraction) ** 2;
-        paint(Math.round(startBalance + (balance - startBalance) * ease),
-          Math.round(startPending + (collecting - startPending) * ease));
+        paint(Math.round(from + (balance - from) * ease));
         if (fraction < 1) countFrame = requestAnimationFrame(step);
       }
       countFrame = requestAnimationFrame(step);
     }
-    wallet.setAttribute('aria-label', (open ? 'Open Candy Shop. ' : '') + balance + ' coins' +
-      (collecting ? ', ' + collecting + ' to bank when you win' : ''));
+    wallet.setAttribute('aria-label', (open ? 'Open Candy Shop. ' : '') + balance + ' coins');
   }
 
-  function collect(origins, {fanfare = false} = {}) {
+  function collect(origins, {fanfare = false, fromBalance} = {}) {
+    if (fromBalance !== undefined && motion()) {
+      cancelAnimationFrame(countFrame);
+      paint(fromBalance);
+    }
     if (!motion() || !wallet.getClientRects().length || !origins.length) {
       refresh();
       sound?.(fanfare);
