@@ -282,10 +282,7 @@ function renderWordGrid(saved) {
   wordBoard.replaceChildren(...letterButtons,trailLayer);
   wordChips=words.map(({word},index)=>{
     const item=document.createElement('li');
-    const check=document.createElement('span');
-    check.className='word-check';
-    check.setAttribute('aria-hidden','true');
-    item.append(check,wordLabel(word));
+    item.append(wordLabel(word));
     item.style.setProperty('--ink',trailColors[index]);
     return item;
   });
@@ -346,7 +343,11 @@ function paintWords() {
       else node.removeAttribute('aria-description');
     }
   });
-  wordChips.forEach((node,index) => node.classList.toggle('found', found.has(index) && !wordFlights.has(index)));
+  wordChips.forEach((node,index) => {
+    const isFound=found.has(index);
+    node.classList.toggle('found',isFound&&!wordFlights.has(index));
+    node.setAttribute('aria-label',words[index].word+(isFound?', found':''));
+  });
   metric.textContent = found.size + ' / ' + words.length;
   paintSelection();
 }
@@ -496,9 +497,9 @@ function submitWord(a,b) {
   statusText.classList.toggle('found-word', foundIndex>=0 && !found.has(foundIndex));
   if (foundIndex === -1) {
     misses++;
-    statusText.textContent = 'No word there. Try another line.';
+    statusText.textContent = 'Try another line.';
   } else if (found.has(foundIndex)) {
-    statusText.textContent = words[foundIndex].word + ' is already found.';
+    statusText.textContent = 'Already found: ' + words[foundIndex].word;
   } else {
     const readingPath = attempt===words[foundIndex].word ? path : path.slice().reverse();
     found.set(foundIndex,readingPath);
@@ -532,7 +533,7 @@ function hintWord() {
   wordStart = null;
   wordClue = [next.slots[0]];
   statusText.classList.remove('found-word');
-  statusText.textContent = 'First letter marked: ' + next.word + '.';
+  statusText.textContent = 'Hint: ' + next.word;
   paintWords();
   saveRound();
 }

@@ -10,6 +10,7 @@ const field=$('field');
 const layer=$('drops');
 const fx=$('catch-effects');
 const pot=$('catch-pot');
+const potMistake=$('pot-mistake');
 const pauseDialog=$('pause-dialog');
 const recipeDialog=$('recipe-dialog');
 const motion={get matches(){return roundInfo.quiet||matchMedia('(prefers-reduced-motion: reduce)').matches;}};
@@ -18,6 +19,7 @@ const assets='assets/';
 const sections=['welcome','round','results'];
 const milestone=roundInfo.milestone;
 const recipe=rules.recipeAt(milestone);
+document.documentElement.dataset.recipeTitle=recipe.name.length>40?'long':recipe.name.length>27?'medium':'short';
 let screen='welcome';
 let batch;
 let picked=[];
@@ -222,6 +224,7 @@ function stopRound(){
   waves=[];
   layer.replaceChildren();
   for(const flight of document.querySelectorAll('.ingredient-flight,.miss-pip')) flight.remove();
+  for(const animation of potMistake.getAnimations()) animation.cancel();
   if(arena.width) context.clearRect(0,0,arena.width,arena.height);
 }
 
@@ -333,6 +336,12 @@ function impact(item,type){
     goalCells.get(item.ingredient).card.animate([{filter:'brightness(1.4)'},{filter:'brightness(1)'}],{duration:430});
   }
   if(bad){
+    for(const animation of potMistake.getAnimations()) animation.cancel();
+    potMistake.animate([
+      {opacity:0},
+      {opacity:motion.matches ? .38 : .72,offset:.2},
+      {opacity:0}
+    ],{duration:280,easing:'ease-out'});
     setFeedback(type==='wrong'?entry.shortLabel+' isn’t needed.':'Extra '+entry.shortLabel.toLowerCase()+'!');
     chime('wrong');
   }else{

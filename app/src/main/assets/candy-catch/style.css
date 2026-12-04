@@ -40,7 +40,7 @@ h1[tabindex]:focus{outline:none}
 .round{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:min(calc(100dvh - var(--outer-top) - var(--outer-bottom)),840px)}
 .recipe-head{padding:9px 10px 7px;background:linear-gradient(146deg,#523454,#382640);position:relative;z-index:2;border-bottom:1px solid #e6ac786e}
 .recipe-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;align-items:center;margin-bottom:8px}
-.recipe-heading h1{font-size:clamp(20px,6.1vw,31px);color:#ffdfad;line-height:1.05;text-wrap:balance}
+.recipe-heading h1{min-width:0;overflow-wrap:anywhere;font-size:clamp(20px,6.1vw,31px);color:#ffdfad;line-height:1.05;text-wrap:balance}
 .round-actions{display:flex;gap:5px}
 .ingredients{display:grid;grid-template-columns:repeat(var(--ingredient-count,3),minmax(0,1fr));gap:5px;list-style:none;padding:0}
 .ingredient{position:relative;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:center;justify-items:center;column-gap:2px;row-gap:1px;padding:4px 4px 5px;border:1px solid #e7bfdb68;border-radius:10px;background:linear-gradient(160deg,#815477,#4b2d54);box-shadow:inset 0 1px #ffe9e625;color:#fff4e5}
@@ -77,6 +77,11 @@ h1[tabindex]:focus{outline:none}
 .item.extra::before{background:radial-gradient(#ffc28c42,transparent 76%)}
 .catch-pot{position:absolute;z-index:2;left:0;top:0;width:clamp(106px,31%,154px);will-change:transform}
 .catch-pot img{display:block;width:100%;height:auto;filter:drop-shadow(0 4px 6px #1e111cbf)}
+#pot-mistake{
+  position:absolute;inset:0;opacity:0;pointer-events:none;background:#f82f53;
+  -webkit-mask:url(assets/pot.png) center/100% 100% no-repeat;
+  mask:url(assets/pot.png) center/100% 100% no-repeat;
+}
 #catch-effects{z-index:3}
 .field-coach,.countdown{position:absolute;z-index:4;pointer-events:none}
 .field-coach{inset:auto auto 3px 50%;translate:-50%;white-space:nowrap;font:800 11px/1.3 var(--display);color:#f6d4b6;text-shadow:0 1px 3px #2b1730}
@@ -165,9 +170,16 @@ h1[tabindex]:focus{outline:none}
 #brief-ingredients .ingredient img{width:min(100%,38px);height:clamp(27px,9vw,38px)}
 #brief-ingredients .ingredient strong{color:#ffdda6;font-size:clamp(16px,5vw,22px)}
 #brief-ingredients .ingredient span{font-size:clamp(10px,3.4vw,13px)}
-.brief-rules{display:grid;gap:5px;color:#f0d5e4;font-size:13px;line-height:1.25;text-wrap:balance}
-#brief-miss{display:flex;align-items:center;justify-content:center;gap:7px;text-align:start}
-#brief-miss strong{flex:none;padding:3px 6px;border:1px solid #ffcf7f89;border-radius:8px;background:#67442f;color:#ffe394;font:800 14px/1 var(--display)}
+.brief-rules{
+  display:grid;gap:6px;padding:8px 9px;border:1px solid #e5bac03b;border-radius:10px;
+  background:#25182b56;color:#f7e2ed;font-size:13px;line-height:1.28;text-align:start;
+}
+.brief-rules p{display:grid;grid-template-columns:25px minmax(0,1fr);gap:8px;align-items:center}
+.brief-rules strong{
+  display:grid;place-items:center;width:25px;height:23px;border:1px solid #ffcf7f89;
+  border-radius:7px;background:#67442f;color:#ffe394;font:800 14px/1 var(--display);
+}
+#brief-mistakes strong{border-color:#ff9daa78;background:#6d3547;color:#ffd9de}
 .brief-actions{display:grid;grid-template-columns:1fr 1.75fr;gap:8px}
 @media (max-height:380px) and (orientation:landscape){
   .recipe-brief{width:min(calc(100% - 24px),455px)}
@@ -195,3 +207,8 @@ h1[tabindex]:focus{outline:none}
   width:38px;height:38px;min-height:38px;border-radius:9px
 }
 #welcome-practice-gear{top:auto;bottom:8px}
+
+[data-recipe-title="medium"] .recipe-heading h1{font-size:clamp(17px,5vw,27px)}
+[data-recipe-title="long"] .recipe-heading h1{font-size:clamp(15px,4.3vw,23px)}
+[data-recipe-title="medium"] .brief-header h2{font-size:clamp(20px,5.7vw,28px)}
+[data-recipe-title="long"] .brief-header h2{font-size:clamp(18px,5vw,24px)}

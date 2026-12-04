@@ -53,6 +53,7 @@
       <div id="drops" class="drops" aria-hidden="true"></div>
       <div id="catch-pot" class="catch-pot" aria-hidden="true">
         <img src="assets/pot.png" alt="" draggable="false">
+        <span id="pot-mistake" aria-hidden="true"></span>
       </div>
       <canvas id="catch-effects" aria-hidden="true"></canvas>
       <p id="field-coach" class="field-coach">Slide to catch</p>
@@ -105,8 +106,8 @@
     <p id="brief-instructions">Slide the pot to catch these ingredients.</p>
     <ul id="brief-ingredients" class="ingredients" aria-label="Ingredients to catch"></ul>
     <div class="brief-rules">
-      <p id="brief-miss"><strong aria-hidden="true">+1</strong><span>Miss a needed ingredient and you’ll need one more.</span></p>
-      <p id="brief-mistakes">Wrong or extra catches count as mistakes.</p>
+      <p id="brief-miss"><strong aria-hidden="true">+1</strong><span>Miss a needed ingredient? Catch one more.</span></p>
+      <p id="brief-mistakes"><strong aria-hidden="true">!</strong><span>Wrong or extra catches count as mistakes.</span></p>
     </div>
     <div class="brief-actions">
       <button id="brief-back" type="button" class="secondary">Back</button>
