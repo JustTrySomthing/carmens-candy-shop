@@ -20,7 +20,7 @@ const labels = {
 };
 const specials = { row: 'Soda Rocket', column: 'Soda Rocket', burst: 'Bonbon Bomb', rainbow: 'Rainbow Drop', bounce: 'Bouncing Bonbon', atomic: 'Atomic Jawbreaker' };
 const activationSounds = { row: 'rocket', column: 'rocket', burst: 'bomb', rainbow: 'rainbow', bounce: 'bounce', atomic: 'atomic' };
-const specialActions = { bounce: ', bounces onto four tiles', atomic: ', clears straight up' };
+const specialActions = { bounce: ', bounces onto four tiles', atomic: ', clears up to three tiles above it' };
 const directions = { row: 'across the row', column: 'down the column' };
 const boosterNames = { hammer: 'Hammer', shuffle: 'Shuffle', star: 'Sugar Star', paint: 'Candy Paint' };
 const boosterTypes = Object.keys(boosterNames);

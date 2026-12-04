@@ -293,7 +293,7 @@ const feedback = (() => {
   const bounceWindup = 105;
   const bounceLanding = step => bounceWindup + bounceTravel + step * bounceCycle;
   const atomicWindup = 145;
-  const atomicRowTime = 55;
+  const atomicRowTime = 90;
   const bouncingArt = new Image();
   bouncingArt.src = 'art-bouncing-bonbon.webp';
 
@@ -364,35 +364,43 @@ const feedback = (() => {
     const span = row ? width : height;
     const pivot = row ? x : y;
     const cross = row ? y : x;
-    const trailWidth = pitch * (.19 + after * .36);
+    const trailWidth = pitch * (.27 + after * .41);
     const gradient = row
       ? brush.createLinearGradient(0, cross - trailWidth, 0, cross + trailWidth)
       : brush.createLinearGradient(cross - trailWidth, 0, cross + trailWidth, 0);
     gradient.addColorStop(0, 'transparent');
-    gradient.addColorStop(.35, beam.tint + '80');
+    gradient.addColorStop(.29, beam.tint + 'a0');
     gradient.addColorStop(.5, '#fff3ce');
-    gradient.addColorStop(.65, beam.tint + '80');
+    gradient.addColorStop(.71, beam.tint + 'a0');
     gradient.addColorStop(1, 'transparent');
     const start = pivot * (1 - front);
     const end = pivot + (span - pivot) * front;
-    brush.globalAlpha = opacity * .74;
+    brush.globalAlpha = opacity * .84;
     brush.fillStyle = gradient;
     if (row) brush.fillRect(start, cross - trailWidth, end - start, 2 * trailWidth);
     else brush.fillRect(cross - trailWidth, start, 2 * trailWidth, end - start);
 
+    const lift = Math.max(0, 1 - fired / 370);
+    if (lift) {
+      const plume = pitch * (.38 + (1 - lift) * .61);
+      smokePuff(x, y, plume, lift * Math.min(1, fired / 38) * .82);
+      const flash = plume * .8;
+      brush.globalAlpha = lift ** 2 * .62;
+      brush.drawImage(hitTexture(beam.tint), x - flash, y - flash, flash * 2, flash * 2);
+    }
     for (const head of [start, end]) {
       for (let i = 1; i <= puffs; i++) {
         const behind = i / (puffs + 1);
         const along = head + (pivot - head) * behind;
-        const wobble = Math.sin(i * 2.47 + fired * .012) * pitch * (.09 + behind * .15);
-        const radius = pitch * (.22 + behind * .45 + after * .29);
+        const wobble = Math.sin(i * 2.47 + fired * .012) * pitch * (.11 + behind * .19);
+        const radius = pitch * (.26 + behind * .54 + after * .34);
         smokePuff(row ? along : cross + wobble, row ? cross + wobble : along,
           radius, opacity * (.82 - behind * .33) * Math.min(1, progress * 4));
         if (i % 2 === 0) {
           smokePuff(row ? along : cross - wobble * 2, row ? cross - wobble * 2 : along,
             radius * .74, opacity * .56 * Math.min(1, progress * 4));
         }
-        const bubble = pitch * (.045 + (i % 3) * .026);
+        const bubble = pitch * (.055 + (i % 3) * .029);
         brush.beginPath();
         brush.arc(row ? along : cross - wobble * 2, row ? cross - wobble * 2 : along, bubble, 0, Math.PI * 2);
         brush.lineWidth = Math.max(1, bubble * .22);
@@ -404,7 +412,7 @@ const feedback = (() => {
       }
       if (progress < .99) {
         const spin = progress * 7 * (head === start ? -1 : 1);
-        drawCap(row ? head : cross, row ? cross : head, pitch * .19, spin, 1);
+        drawCap(row ? head : cross, row ? cross : head, pitch * .23, spin, 1);
       }
     }
   }
@@ -463,52 +471,61 @@ const feedback = (() => {
     brush.restore();
   }
 
-  function drawJawbreaker(from, elapsed, pitch, steps) {
-    const tint = '#ffd676';
-    const top = pitch * .29;
-    const travel = Math.max(1, steps) * atomicRowTime;
+  function drawJawbreaker(points, elapsed, pitch) {
+    const from = points[0];
+    const top = points[points.length - 1];
+    const travel = Math.max(1, points.length - 1) * atomicRowTime;
     const rising = (elapsed - atomicWindup) / travel;
+    const tint = '#ffd676';
     if (rising < 0) {
-      const charge = Math.max(0, 1 + (elapsed - atomicWindup) / atomicWindup);
+      const charge = Math.max(0, elapsed / atomicWindup);
       if (charge) shimmer(from.x, from.y, pitch * (.18 + charge * .42), tint, charge * .85, charge * 3, true);
       return;
     }
-    const crest = (elapsed - atomicWindup - travel) / 690;
-    const tip = from.y + (top - from.y) * Math.min(1, rising);
-    const beamAlpha = 1 - Math.max(0, crest * 2.5);
-    if (beamAlpha > 0) {
-      const spread = pitch * (.33 + Math.max(0, crest) * .42);
-      const beam = brush.createLinearGradient(from.x - spread, 0, from.x + spread, 0);
-      beam.addColorStop(0, '#f468ae00');
-      beam.addColorStop(.29, '#f88abcad');
-      beam.addColorStop(.5, '#fffdd1');
-      beam.addColorStop(.71, '#f88abcad');
-      beam.addColorStop(1, '#f468ae00');
-      brush.globalAlpha = beamAlpha;
-      brush.fillStyle = beam;
-      brush.fillRect(from.x - spread, tip, spread * 2, Math.max(2, from.y - tip));
-      for (let i = 0; i < 10; i++) {
-        const y = tip + (from.y - tip) * i / 10;
-        const wobble = Math.sin(i * 2.5 + elapsed * .02) * spread;
-        smokePuff(from.x + wobble, y, spread * .88, beamAlpha * .52);
-        shimmer(from.x - wobble, y, pitch * .11, i % 2 ? tint : '#ffacc5', beamAlpha, i, i % 2 === 0);
+
+    if (rising < 1) {
+      const tip = from.y + (top.y - from.y) * rising;
+      for (let i = 1; i <= 5; i++) {
+        const fade = 1 - i / 6;
+        const tail = tip + Math.min(from.y - tip, pitch * i * .14);
+        smokePuff(from.x + Math.sin(i * 3.2) * pitch * .14, tail, pitch * (.19 + i * .055), fade * .77);
       }
-      shimmer(from.x, tip, pitch * .36, '#fff7a6', beamAlpha, elapsed * .012, true);
+      const glow = pitch * .54;
+      brush.globalAlpha = .85;
+      brush.drawImage(hitTexture('#ffac84'), top.x - glow, tip - glow, glow * 2, glow * 2);
+      shimmer(top.x, tip, pitch * .34, '#fff6be', 1, rising * 4, true);
+      return;
     }
-    if (crest < 0 || crest >= 1) return;
-    const spread = pitch * (.2 + 1.3 * (1 - (1 - crest) ** 2));
-    const alpha = (1 - crest) ** 1.65;
+
+    const crest = (elapsed - atomicWindup - travel) / 1010;
+    if (crest >= 1) return;
+    const rise = 1 - (1 - crest) ** 3;
+    const alpha = (1 - crest) ** 1.35;
+    const centerX = Math.max(pitch * 1.08, Math.min(width - pitch * 1.08, top.x));
+    const centerY = Math.max(pitch * .82, top.y - pitch * (.20 + rise * .52));
+    const cap = pitch * (.62 + rise * 1.29);
+    const stemBase = Math.min(height - pitch * .17, top.y + pitch * 1.15);
+    for (let i = 5; i >= 0; i--) {
+      const fraction = i / 5;
+      const x = centerX + (from.x - centerX) * fraction;
+      const y = centerY + (stemBase - centerY) * fraction;
+      smokePuff(x, y, pitch * (.28 + fraction * .15 + rise * .23), alpha * (.89 - fraction * .2));
+    }
     for (let i = -4; i <= 4; i++) {
-      const x = from.x + i * spread * .3;
-      const y = top + pitch * (.08 + Math.abs(i) * .06 + crest * .17);
-      smokePuff(x, y, pitch * (.22 + crest * .32), alpha * .87);
-      shimmer(x, y + crest * pitch * .55, pitch * .13, i % 2 ? '#ff8fbd' : tint, alpha, i + crest * 4, true);
+      const spread = i / 4;
+      const x = centerX + spread * cap;
+      const y = centerY + pitch * (.36 * Math.abs(spread) - .12);
+      const lobe = pitch * (.37 + rise * .36 - Math.abs(spread) * .12);
+      smokePuff(x, y, lobe * 1.2, alpha * .96);
+      brush.globalAlpha = alpha * .69;
+      brush.drawImage(hitTexture(i % 2 ? '#ffad8a' : '#ffda8f'), x - lobe, y - lobe, lobe * 2, lobe * 2);
+      shimmer(x, y + rise * pitch * .42, pitch * .15, i % 2 ? '#ffabc6' : tint, alpha, i + crest * 4, true);
     }
-    brush.strokeStyle = tint;
-    brush.globalAlpha = alpha;
-    brush.lineWidth = pitch * .065;
+    brush.strokeStyle = '#fff0b0';
+    brush.globalAlpha = alpha * .86;
+    brush.lineWidth = pitch * (.082 - crest * .051);
     brush.beginPath();
-    brush.ellipse(from.x, top + pitch * .31, spread, pitch * (.07 + crest * .35), 0, 0, 2 * Math.PI);
+    brush.ellipse(centerX, centerY + pitch * .34, cap * 1.13, pitch * (.12 + rise * .17), 0, 0, 2 * Math.PI);
     brush.stroke();
   }
 
@@ -695,7 +712,7 @@ const feedback = (() => {
     for (const { special, points, start } of rareEffects) {
       if (elapsed < start) continue;
       if (special === 'bounce') drawBonbon(points, elapsed - start, pitch);
-      else drawJawbreaker(points[0], elapsed - start, pitch, points.length - 1);
+      else drawJawbreaker(points, elapsed - start, pitch);
     }
   }
 
@@ -785,7 +802,7 @@ const feedback = (() => {
         rareEffects.push({ special, start, points: [index, ...route].map(position) });
         const finalHit = special === 'bounce' ? bounceLanding(Math.max(0, route.length - 1))
           : windup + Math.max(1, route.length) * atomicRowTime;
-        lifetime = Math.max(lifetime, start + finalHit + 710);
+        lifetime = Math.max(lifetime, start + finalHit + (special === 'atomic' ? 1010 : 710));
         continue;
       }
       if (special !== 'burst' && special !== 'rainbow') continue;
@@ -818,7 +835,7 @@ const feedback = (() => {
     const boardClear = cleared.size>=Math.ceil(cells.length*.62);
     const atomic = rareEffects.find(effect => effect.special === 'atomic');
     if (!wave && (bombs.length || rainbow || boardClear || spectacle || rocket || atomic)) {
-      const punch = boardClear ? 7 : atomic ? 6 : bombs.length ? 6.3 : rainbow || spectacle ? 5 : 4.5;
+      const punch = boardClear ? 7 : atomic ? 6 : bombs.length ? 6.3 : rocket ? 5.25 : 5;
       const strike = atomic ? atomic.start + atomicWindup : rocket ? launchWindup
         : bombs.length ? bombIgnition : Math.min(...impact.values());
       shakeBoard(layer.parentElement, punch, strike);

@@ -75,7 +75,7 @@
       instruction: 'Keep clearing regular candies to earn one, or pop a group of 14 or more. Tap it to blast upward.',
       rows: ['MLVL', 'LBVM', 'VMLB', 'BLMV'],
       target: 14, special: 'atomic',
-      success: 'The blast cleared straight up to the top.'
+      success: 'The blast clears up to three tiles directly above it.'
     },
     {
       title: 'Meet the Boosters',

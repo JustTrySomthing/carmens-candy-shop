@@ -443,7 +443,7 @@
   function specialRoute(board, origin, special, gridSize = size) {
     if (special === 'atomic') {
       const route = [];
-      for (let index = origin - gridSize; index >= 0; index -= gridSize) route.push(index);
+      for (let step = 1; step <= 3 && origin >= step * gridSize; step++) route.push(origin - step * gridSize);
       return route;
     }
     // Seed the route from this board so the preview and the actual bounce agree.
