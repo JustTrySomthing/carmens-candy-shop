@@ -440,11 +440,16 @@
     return roll < .87 ? 'row' : 'column';
   }
 
+  const atomicRadius = 2.25;
+  const atomicCenter = (origin, gridSize = size) => origin >= gridSize ? origin - gridSize : origin;
+
   function specialRoute(board, origin, special, gridSize = size) {
     if (special === 'atomic') {
-      const route = [];
-      for (let step = 1; step <= 3 && origin >= step * gridSize; step++) route.push(origin - step * gridSize);
-      return route;
+      const center = atomicCenter(origin, gridSize);
+      const row = Math.floor(center / gridSize);
+      const col = center % gridSize;
+      return board.flatMap((piece, index) => piece && index !== origin &&
+        Math.hypot(index % gridSize - col, Math.floor(index / gridSize) - row) <= atomicRadius ? [index] : []);
     }
     // Seed the route from this board so the preview and the actual bounce agree.
     let seed = origin + 101;
@@ -507,7 +512,7 @@
     return drops;
   }
 
-  const engine = { size, count, colors, levels, chapters, chapterIndexAt, adjacent, swap, runs, hint, createBoard, shuffledBoard, matchPlan, swapPlan, popPlan, groupPlan, paintColor, expand, refill, cascadeLimits, cascadePlan, specialRoute, surpriseSpecial };
+  const engine = { size, count, colors, levels, chapters, chapterIndexAt, adjacent, swap, runs, hint, createBoard, shuffledBoard, matchPlan, swapPlan, popPlan, groupPlan, paintColor, expand, refill, cascadeLimits, cascadePlan, specialRoute, surpriseSpecial, atomicCenter, atomicRadius };
   if (typeof module !== 'undefined' && module.exports) module.exports = engine;
   else root.BonbonEngine = engine;
 })(globalThis);

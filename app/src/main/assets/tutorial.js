@@ -72,10 +72,10 @@
     },
     {
       title: 'Launch an Atomic Jawbreaker',
-      instruction: 'Keep clearing regular candies to earn one, or pop a group of 14 or more. Tap it to blast upward.',
+      instruction: 'Keep clearing regular candies to earn one, or pop a group of 14 or more. Tap it to launch a circular blast.',
       rows: ['MLVL', 'LBVM', 'VMLB', 'BLMV'],
       target: 14, special: 'atomic',
-      success: 'The blast clears up to three tiles directly above it.'
+      success: 'The shockwave cleared nearby candies as it spread outward.'
     },
     {
       title: 'Meet the Boosters',
