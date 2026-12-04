@@ -293,8 +293,8 @@ const feedback = (() => {
   const launchTravel = 460;
   const bombIgnition = 150;
   const prismIgnition = 185;
-  const bounceTravel = 300;
-  const bounceRest = 94;
+  const bounceTravel = 390;
+  const bounceRest = 112;
   const bounceCycle = bounceTravel + bounceRest;
   const bounceWindup = 105;
   const bounceLanding = step => bounceWindup + bounceTravel + step * bounceCycle;
@@ -432,10 +432,62 @@ const feedback = (() => {
     }
   }
 
+  function bonbonPosition(from, to, progress, pitch) {
+    const x = from.x + (to.x - from.x) * progress;
+    const y = from.y + (to.y - from.y) * progress;
+    const crest = Math.sin(Math.PI * progress);
+    const lift = Math.min(pitch * 1.62, pitch * .68 + Math.abs(from.x - to.x) * .2);
+    // Leave room for the candy near the top edge while keeping a curved path.
+    return { x, y: y - Math.min(lift * crest, Math.max(0, y - pitch * .41) * crest ** .45) };
+  }
+
+  function drawBonbonTrail(points, hop, travel, pitch) {
+    const linger = 285;
+    for (let step = Math.max(0, hop - 1); step <= hop; step++) {
+      const time = travel - step * bounceCycle;
+      const latest = Math.min(time, bounceTravel);
+      const earliest = Math.max(0, time - linger);
+      if (latest <= earliest) continue;
+      const from = points[step], to = points[step + 1];
+      const samples = Array.from({ length: 13 }, (_, i) => {
+        const at = earliest + (latest - earliest) * i / 12;
+        return { ...bonbonPosition(from, to, at / bounceTravel, pitch),
+          glow: (1 - (time - at) / linger) ** 1.35 };
+      });
+      brush.save();
+      brush.lineCap = 'round';
+      for (let i = 1; i < samples.length; i++) {
+        const prev = samples[i - 1], next = samples[i];
+        brush.beginPath();
+        brush.moveTo(prev.x, prev.y);
+        brush.lineTo(next.x, next.y);
+        brush.globalAlpha = next.glow * .42;
+        brush.lineWidth = pitch * (.06 + next.glow * .16);
+        brush.strokeStyle = '#ff67af';
+        brush.stroke();
+        brush.globalAlpha = next.glow * .83;
+        brush.lineWidth = pitch * (.025 + next.glow * .036);
+        brush.strokeStyle = '#fff3c7';
+        brush.stroke();
+      }
+      // Anchor the glitter to positions along the route so it fades in place.
+      for (let at = Math.ceil(earliest / 36) * 36; at <= latest; at += 36) {
+        const point = bonbonPosition(from, to, at / bounceTravel, pitch);
+        const glow = 1 - (time - at) / linger;
+        const side = at % 72 ? 1 : -1;
+        shimmer(point.x, point.y + side * pitch * .13,
+          pitch * (.042 + glow * .075), side > 0 ? '#e7ff9a' : '#fff3c7',
+          glow ** 1.4, at * .027, side > 0);
+      }
+      brush.restore();
+    }
+  }
+
   function drawBonbon(points, elapsed, pitch) {
     const travel = elapsed - bounceWindup;
     const hop = Math.min(Math.floor(travel / bounceCycle), points.length - 2);
     const tint = '#ff9bbf';
+    if (hop >= 0) drawBonbonTrail(points, hop, travel, pitch);
     for (let i = 1; i < points.length; i++) {
       const age = elapsed - bounceLanding(i - 1);
       const impact = age / 560;
@@ -472,16 +524,9 @@ const feedback = (() => {
     const fade = hop === points.length - 2 ? Math.max(0, 1 - Math.max(0, contact - .36) / 1.15) : 1;
     if (hop < 0 || !fade) return;
     const from = points[hop], to = points[hop + 1];
-    const arc = Math.min(pitch * 1.62, pitch * .68 + Math.abs(from.x - to.x) * .2);
-    const point = t => ({ x: from.x + (to.x - from.x) * t,
-      y: Math.max(pitch * .23, from.y + (to.y - from.y) * t - arc * Math.sin(Math.PI * t)) });
     const progress = Math.min(1, beat / bounceTravel);
-    const tip = point(progress);
-    for (let i = 8; i > 0 && beat < bounceTravel; i--) {
-      const tail = point(Math.max(0, progress - i * .035));
-      shimmer(tail.x, tail.y, pitch * (.19 - i * .014), i % 2 ? tint : '#d8ff8f', fade * (1 - i / 9), i, i % 2 === 0);
-    }
-    const radius = pitch * (.29 + .07 * Math.sin(progress * Math.PI));
+    const tip = bonbonPosition(from, to, progress, pitch);
+    const radius = pitch * (.32 + .085 * Math.sin(progress * Math.PI));
     const size = radius * 2;
     brush.globalAlpha = fade * .68;
     brush.drawImage(hitTexture(tint), tip.x - size, tip.y - size, size * 2, size * 2);
