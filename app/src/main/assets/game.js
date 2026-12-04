@@ -42,6 +42,7 @@ const newSave = () => ({
   current: 0, best: {}, attempts: {}, muted: false, streak: 0, supplies: 0,
   boosterStock: { hammer: 1, shuffle: 1, star: 1, paint: 1 }, boosterRewardProgress: 0, boosterPicks: 0, earlyStarChest: false,
   collected: {}, milestoneBoosters: {}, candyCatchRewards: {}, wordSearchHistory: [], winMessageHistory: {},
+  rareCandy: { cleared: 0, earned: 0 },
   soundEffects: true, music: true, haptics: true, quietMotion: false, tutorial: { welcomePending: true }
 });
 let save = newSave();
@@ -610,8 +611,45 @@ function tryPop(at) {
   finishCoach();
   state.moves--;
   renderMoves();
-  const bonus = state.board[at].special || plan.creations.size ? null : surpriseCandy();
-  resolve(plan, bonus);
+  const plainGroup = !state.board[at].special;
+  if (plainGroup) {
+    const progress = save.rareCandy ??= { cleared: 0, earned: 0 };
+    // Keep earned progress if the last move ends the level.
+    progress.cleared += plan.cells.size - plan.creations.size;
+  }
+  const bonus = plainGroup && !plan.creations.size ? surpriseCandy() : null;
+  resolve(plan, bonus, plainGroup);
+}
+
+function dropEarnedRareCandy() {
+  const progress = save.rareCandy;
+  const required = [12, 20][progress.earned] ?? 44;
+  if (progress.cleared < required) return;
+  const special = progress.earned % 2 ? 'atomic' : 'bounce';
+  const plain = [];
+  const open = [];
+  state.board.forEach((piece, index) => {
+    if (piece.special || special === 'atomic' && index < size * 3) return;
+    plain.push(index);
+    const neighbors = [index - size, index - 1, index + 1, index + size];
+    if (!neighbors.some(neighbor => engine.adjacent(index, neighbor) && state.board[neighbor].special)) open.push(index);
+  });
+  const candidates = open.length ? open : plain;
+  if (!candidates.length) return;
+  const index = candidates[Math.floor(boardRandom(state)() * candidates.length)];
+  state.board[index] = { ...state.board[index], special };
+  progress.cleared -= required;
+  progress.earned++;
+  renderBoard();
+  revealSpecial(index, specials[special] + ' earned!');
+}
+
+function revealSpecial(index, message) {
+  note(message, true);
+  feedback.animate(cells[index].firstElementChild, [
+    { scale: 1 }, { scale: 1.27, offset: .36 }, { scale: 1 }
+  ], 320, 'ease-out');
+  feedback.chime([587.33, 783.99, 1046.5], .065);
 }
 
 function surpriseCandy() {
@@ -732,13 +770,7 @@ async function clearWave(plan, bonus, wave) {
   const drops = engine.refill(state.board, level.colors, boardRandom(state), bonus);
   await renderBoard(drops);
   if (bonus) {
-    const tile = cells[state.board.indexOf(bonus)];
-    const message = 'Surprise ' + specials[bonus.special] + '!';
-    note(message, true);
-    feedback.animate(tile.firstElementChild, [
-      { scale: 1 }, { scale: 1.27, offset: .36 }, { scale: 1 }
-    ], 320, 'ease-out');
-    feedback.chime([587.33, 783.99, 1046.5], .065);
+    revealSpecial(state.board.indexOf(bonus), 'Surprise ' + specials[bonus.special] + '!');
   }
   const complete = Object.values(state.goal).every(n => n === 0);
   const limits = engine.cascadeLimits(levelIndex);
@@ -746,7 +778,7 @@ async function clearWave(plan, bonus, wave) {
   return { next, complete, spectacle, power, cheer, tiles: cleared.size };
 }
 
-async function resolve(plan, bonus = null) {
+async function resolve(plan, bonus = null, plainGroup = false) {
   let result = await clearWave(plan, bonus, 0);
   const initial = result;
   let wave = 0;
@@ -762,8 +794,9 @@ async function resolve(plan, bonus = null) {
   const bigMove = wave >= 2 || initial.spectacle || (plan.combo && initial.tiles >= 12);
   if (state.moves === 0 || complete) {
     finishAttempt(complete);
-  } else if (!engine.hint(state.board, level.mode)) {
-    await reshuffle(false);
+  } else {
+    if (plainGroup) dropEarnedRareCandy();
+    if (!engine.hint(state.board, level.mode)) await reshuffle(false);
   }
   writeSave();
   if (celebrateCascade) feedback.announce('Sugar Cascade ×' + wave);
@@ -1444,7 +1477,7 @@ boardElement.addEventListener('pointerdown', event => {
   showPressPreview(gesture, true);
   if (boosterTargets.has(index)) showBoosterPreview(index);
   tile.setPointerCapture(event.pointerId);
-  gesture.holdTimer = setTimeout(() => showMatchingCandies(gesture, piece), 250);
+  gesture.holdTimer = setTimeout(() => showMatchingCandies(gesture, piece), 310);
 });
 
 function showPressPreview(gesture, visible) {

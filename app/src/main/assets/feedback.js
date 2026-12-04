@@ -309,8 +309,8 @@ const feedback = (() => {
   }
 
   function drawSugarTrails(paths, elapsed) {
-    for (const { cx, cy, x, y, delay, tint, bend } of paths) {
-      const start = Math.max(12, delay - 230);
+    for (const { cx, cy, x, y, delay, tint, bend, vivid } of paths) {
+      const start = Math.max(12, delay - (vivid ? 340 : 230));
       const progress = (elapsed - start) / (delay - start);
       if (progress <= 0 || progress > 1.22) continue;
       const tip = Math.min(1, progress);
@@ -331,14 +331,14 @@ const feedback = (() => {
       brush.quadraticCurveTo(controlX, controlY, tx, ty);
       const fade = Math.min(1, progress * 4) * Math.max(0, 1 - Math.max(0, progress - 1) / .22);
       brush.globalAlpha = fade * .53;
-      brush.lineWidth = 6;
+      brush.lineWidth = vivid ? 9 : 6;
       brush.strokeStyle = tint;
       brush.stroke();
       brush.globalAlpha = fade;
-      brush.lineWidth = 1.6;
+      brush.lineWidth = vivid ? 2.4 : 1.6;
       brush.strokeStyle = '#fff5cb';
       brush.stroke();
-      shimmer(tx, ty, 5.5, tint, fade, tip * 4, true);
+      shimmer(tx, ty, vivid ? 7 : 5.5, tint, fade, tip * 4, true);
     }
   }
 
@@ -542,36 +542,55 @@ const feedback = (() => {
   }
 
   const rainbowSpectrum = ['#ff659e', '#ffac60', '#ffeb78', '#a5f68c', '#70eff1', '#789bff', '#d49aff'];
+  const rainbowIgnition = 235;
+  const rainbowDuration = 1160;
+  const rainbowSpeed = .014;
 
   function drawPrismWave({ x, y }, elapsed, pitch) {
-    const age = elapsed - prismIgnition;
-    if (age < 0 || age > 905) return;
-    const t = age / 905;
-    const turn = age * .004;
-    const fade = (1 - t) ** 1.72;
+    const age = elapsed - rainbowIgnition;
+    if (age > rainbowDuration) return;
     const sector = Math.PI * 2 / rainbowSpectrum.length;
-    const bloom = pitch * (.25 + Math.min(1, age / 385) * 7.25);
-    brush.globalAlpha = fade * .62;
-    const core = pitch * (1.1 + t * 1.55);
+    if (age < 0) {
+      const charge = Math.max(0, elapsed / rainbowIgnition);
+      for (let i = 0; i < rainbowSpectrum.length; i++) {
+        const angle = i * sector - charge * 3.8;
+        const radius = pitch * (1.2 - charge * .78);
+        shimmer(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius,
+          pitch * (.06 + .18 * charge), rainbowSpectrum[i], charge, angle, true);
+      }
+      return;
+    }
+    const t = age / rainbowDuration;
+    const turn = age * .0048;
+    const fade = Math.min(1, (age + 35) / 85) * (1 - Math.max(0, (t - .16) / .84)) ** 1.35;
+    const bloom = pitch * (.33 + age * rainbowSpeed);
+    brush.globalAlpha = fade * .76;
+    const core = pitch * (.9 + t * 1.75);
     brush.drawImage(hitTexture('#d5a4ff'), x - core, y - core, core * 2, core * 2);
-    for (let ring = 0; ring < 2; ring++) {
-      const radius = bloom * (ring ? .71 : 1);
-      const phase = turn * (ring ? -.76 : 1) + ring * sector / 2;
+    for (let ring = 0; ring < 3; ring++) {
+      const radius = bloom * [1, .73, .46][ring];
+      const phase = turn * (ring === 1 ? -.75 : 1) + ring * sector / 2;
       for (let i = 0; i < rainbowSpectrum.length; i++) {
         const start = phase + i * sector;
         const tint = rainbowSpectrum[i];
         brush.beginPath();
         brush.arc(x, y, radius, start, start + sector * .89);
         brush.strokeStyle = tint;
-        brush.globalAlpha = fade * (ring ? .21 : .35);
-        brush.lineWidth = pitch * (ring ? .19 : .37);
+        brush.globalAlpha = fade * (ring ? .29 : .49);
+        brush.lineWidth = pitch * (ring ? .21 : .46);
         brush.stroke();
         brush.globalAlpha = fade * (ring ? .58 : .92);
-        brush.lineWidth = pitch * (ring ? .044 : .083);
+        brush.lineWidth = pitch * (ring ? .065 : .115);
         brush.stroke();
+        if (!ring) {
+          brush.strokeStyle = '#fff7df';
+          brush.globalAlpha = fade * .76;
+          brush.lineWidth = pitch * .029;
+          brush.stroke();
+        }
         const angle = start + sector * .89;
         shimmer(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius,
-          pitch * (ring ? .10 : .19) * (1 - .66 * t), tint, fade, angle, !ring);
+          pitch * (ring ? .13 : .25) * (1 - .66 * t), tint, fade, angle, !ring);
       }
     }
   }
@@ -743,7 +762,7 @@ const feedback = (() => {
     const prism = rainbow || effect === 'star';
     const rareEffects = [];
     const rareImpact = new Map();
-    let lifetime = power ? 1250 : 690;
+    let lifetime = rainbow ? rainbowIgnition + rainbowDuration : power ? 1250 : 690;
     for (const index of fired) {
       const special = pieces[index].special;
       if (special === 'bounce' || special === 'atomic') {
@@ -765,9 +784,9 @@ const feedback = (() => {
       const frames = special === 'burst' ? [
         { scale: 1 }, { scale: .85, offset: .4 }, { scale: 1.13, offset: .76 }, { scale: 1 }
       ] : [
-        { scale: 1, rotate: '0deg' }, { scale: 1.14, rotate: '12deg', offset: .5 }, { scale: 1, rotate: '0deg' }
+        { scale: 1, rotate: '0deg' }, { scale: .87, rotate: '-18deg', offset: .40 }, { scale: 1.19, rotate: '23deg' }
       ];
-      animate(cells[index].firstElementChild, frames, special === 'burst' ? bombIgnition : prismIgnition, 'ease-out');
+      animate(cells[index].firstElementChild, frames, special === 'burst' ? bombIgnition : rainbowIgnition, 'ease-out');
     }
     const impact = new Map();
     for (const index of all) {
@@ -778,10 +797,12 @@ const feedback = (() => {
         bombIgnition + Math.hypot(point.x - bomb.x, point.y - bomb.y) / pitch * 59));
       const rainbowDistance = rainbow ? Math.min(...rainbowOrigins.map(source =>
         Math.hypot(point.x - source.x, point.y - source.y) / pitch)) : 0;
-      const prismTime = prismIgnition + (rainbow ? Math.min(410, rainbowDistance * 53) : Math.min(223, distance * 32));
+      const prismTime = rainbow ? rainbowIgnition + Math.max(0, rainbowDistance - .33) / rainbowSpeed
+        : prismIgnition + Math.min(223, distance * 32);
       const burstTime = 236 + Math.min(320, distance * 46);
       const timing = effect === 'hammer' ? 212 : effect === 'paint' ? 224
-        : Math.min(beamTime, bombTime, prism ? prismTime : Infinity, rareImpact.get(index) ?? (spectacle ? burstTime : Infinity));
+        : Math.min(beamTime, bombTime, prism ? prismTime : Infinity,
+          rareImpact.get(index) ?? (spectacle && !rainbow ? burstTime : Infinity));
       impact.set(index, Math.round(Number.isFinite(timing)
         ? timing : Math.min(46, distance * 14)));
     }
@@ -816,7 +837,7 @@ const feedback = (() => {
         if ((prism || spectacle) && i % (visibleHits > 16 ? 2 : 1) === 0 && delay >= (spectacle ? 230 : prismIgnition)) {
           const spectrum = ['#ff92b5', '#ffd882', '#91edc3', '#9bddff', '#e2aaff'];
           paths.push({ cx, cy, x, y, delay, tint: rainbow || spectacle ? spectrum[i % spectrum.length] : '#ffd363',
-            bend: i % 2 ? .25 : -.25 });
+            bend: i % 2 ? .25 : -.25, vivid: rainbow });
         }
         const sparkCount = wave ? 5 : all.length <= 2 && power ? 13 : bombs.length || rainbow ? 6 : power ? 4 : 3;
         for (let n = 0; n < sparkCount; n++) {

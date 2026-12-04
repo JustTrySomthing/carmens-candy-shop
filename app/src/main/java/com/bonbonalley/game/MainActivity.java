@@ -318,6 +318,8 @@ public final class MainActivity extends Activity {
                 case "/style.css":
                 case "/candy-catch/style.css":
                 case "/bonus.css": mime = "text/css"; charset = "UTF-8"; break;
+                case "/rainbow-drop-outline.svg":
+                case "/atomic-jawbreaker-outline.svg": mime = "image/svg+xml"; charset = "UTF-8"; break;
                 case "/candy-catch/recipes.js":
                 case "/candy-catch/catch-rules.js":
                 case "/candy-catch/game.js":

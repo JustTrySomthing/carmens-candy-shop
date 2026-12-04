@@ -75,6 +75,7 @@ const progressBackup = (() => {
         (entry.wordSearchBonus === undefined || entry.status === 'won' && (Number(key) + 1) % 20 === 0 && bonus(entry.wordSearchBonus));
     };
     if (!position(value.current, levels.length) || !number(value.streak, 3) || !number(value.supplies) ||
+        (value.rareCandy !== undefined && (!isObject(value.rareCandy) || !number(value.rareCandy.cleared) || !number(value.rareCandy.earned))) ||
         !number(value.boosterRewardProgress, 7) || !number(value.boosterPicks) || typeof value.earlyStarChest !== 'boolean' ||
         !record(value.best, (key, stars) => levelKey(key) && number(stars, 3)) ||
         (value.bestScores !== undefined && !record(value.bestScores, (key, score) => levelKey(key) && number(score))) ||

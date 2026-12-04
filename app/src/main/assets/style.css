@@ -1616,9 +1616,15 @@ dialog {
 [data-creates="row"], [data-creates="column"] { --reward-art: var(--soda-rocket-art); }
 [data-creates="row"]::after { rotate: 90deg; }
 [data-creates="burst"] { --reward-art: var(--bonbon-bomb-art); }
-[data-creates="rainbow"] { --reward-art: var(--rainbow-drop-art); }
+:is(#board .cell, .practice-tile, .guide-outline-tile)[data-creates="rainbow"]:not(.rejected, .pop)::after {
+  --reward-art: url('rainbow-drop-outline.svg');
+  filter: drop-shadow(0 .7px .55px #211421c7);
+}
 [data-creates="bounce"] { --reward-art: var(--bouncing-bonbon-art); }
-[data-creates="atomic"] { --reward-art: var(--atomic-jawbreaker-art); }
+:is(#board .cell, .practice-tile, .guide-outline-tile)[data-creates="atomic"]:not(.rejected, .pop)::after {
+  --reward-art: url('atomic-jawbreaker-outline.svg');
+  filter: drop-shadow(0 .7px .55px #211421c7);
+}
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-quiet-motion]) #board:not(.tiles-moving) .cell:not(.pop) .candy[class*="special-"]::before {
     position: absolute;

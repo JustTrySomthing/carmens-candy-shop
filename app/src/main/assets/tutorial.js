@@ -65,14 +65,14 @@
     },
     {
       title: 'Bounce a Bouncing Bonbon',
-      instruction: 'A group of 12 to 13 makes one. Tap it to send it bouncing across the board.',
+      instruction: 'Earn one by clearing regular candies over several moves, or pop a group of 12 or 13. Tap it to bounce.',
       rows: ['MLVL', 'LBVM', 'VMLB', 'BLMV'],
       target: 9, special: 'bounce',
       success: 'Four bounces cleared four candies.'
     },
     {
       title: 'Launch an Atomic Jawbreaker',
-      instruction: 'A group of 14 or more makes one. Tap it to clear the tiles directly above it.',
+      instruction: 'Keep clearing regular candies to earn one, or pop a group of 14 or more. Tap it to blast upward.',
       rows: ['MLVL', 'LBVM', 'VMLB', 'BLMV'],
       target: 14, special: 'atomic',
       success: 'The blast cleared straight up to the top.'
