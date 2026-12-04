@@ -1621,7 +1621,10 @@ dialog {
   --reward-art: url('rainbow-drop-outline.svg');
   filter: drop-shadow(0 .7px .55px #211421c7);
 }
-[data-creates="bounce"] { --reward-art: var(--bouncing-bonbon-art); }
+:is(#board .cell, .practice-tile, .guide-outline-tile)[data-creates="bounce"]:not(.rejected, .pop)::after {
+  --reward-art: url('bouncing-bonbon-outline.svg');
+  filter: drop-shadow(0 .7px .55px #211421c7);
+}
 :is(#board .cell, .practice-tile, .guide-outline-tile)[data-creates="atomic"]:not(.rejected, .pop)::after {
   --reward-art: url('atomic-jawbreaker-outline.svg');
   filter: drop-shadow(0 .7px .55px #211421c7);
