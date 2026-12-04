@@ -58,8 +58,8 @@ function createCarmenMotion(stage, canIdle) {
   }
 
   const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
-  const durations = { blink: 550, think: 2850, fist: 1540 };
-  const blinkSway = [[0, 0], [220, -1.2], [450, .95], [680, -.65], [890, .4], [1150, 0]];
+  const durations = { blink: 300, think: 2850, fist: 1540 };
+  const blinkTiming = [[30, 88, 110, 230], [28, 105, 140, 278]];
   const clamp = value => Math.max(0, Math.min(value, 1));
   const ease = value => { const t = clamp(value); return t * t * (3 - 2 * t); };
   const arc = (t, a, b, c, d) => ease((t - a) / (b - a)) * (1 - ease((t - c) / (d - c)));
@@ -68,11 +68,18 @@ function createCarmenMotion(stage, canIdle) {
   let animationFrame;
   let thumbTimer;
   let idleTimer;
+  let rig;
+  let rigAttempted = false;
+  let rigFrame;
+  let lastShift;
+  let settling;
   const idleCycle = [
-    { at: 4000, kind: 'blink' },
-    { at: 9000, kind: 'blink', sway: true },
+    { at: 4000, kind: 'blink', blink: 0 },
+    { at: 9000, kind: 'blink', blink: 1 },
     { at: 14000, kind: 'think' }
   ];
+  // The rig comes to neutral before each overlay starts so the hand and eyelids stay aligned.
+  const idleShifts = [[0, 3.92, 0, 3.05], [4.30, 8.93, 3.05, 6.46], [9.31, 13.83, 0, 3.05]];
   const activePointers = new Set();
   let idleSince;
   let idleIndex = 0;
@@ -113,37 +120,31 @@ function createCarmenMotion(stage, canIdle) {
     pose.forearm.style.opacity = visible;
   }
 
-  function blinkSwayAngle(elapsed) {
-    const next = blinkSway.findIndex(([at]) => at >= elapsed);
-    if (next <= 0) return 0;
-    const [start, from] = blinkSway[next - 1];
-    const [end, to] = blinkSway[next];
-    return mix(from, to, ease((elapsed - start) / (end - start)));
-  }
-
-  function renderPose(kind, elapsed, strength, sway) {
+  function renderPose(kind, elapsed, strength, blink) {
     const pose = poses[kind];
     if (kind === 'blink') {
-      const close = arc(elapsed, 320, 410, 440, 540) * strength;
-      for (const lid of pose.lids) {
+      const [start, closed, open, end] = blinkTiming[blink];
+      for (const [index, lid] of pose.lids.entries()) {
+        const close = arc(elapsed - index * 7, start, closed, open, end) * strength;
         lid.style.opacity = close > 0 ? '1' : '0';
         lid.style.transform = `scaleY(${close})`;
       }
-      if (sway) stage.style.rotate = `${blinkSwayAngle(elapsed) * strength}deg`;
       return;
     }
     if (kind === 'think') {
-      const lift = arc(elapsed, 170, 905, 2050, 2810) * strength;
-      const tuck = arc(elapsed, 105, 735, 2130, 2780) * strength;
-      const curl = arc(elapsed, 570, 970, 2010, 2590) * strength;
-      const settle = arc(elapsed, 875, 1040, 1100, 1350) * strength;
+      const lift = arc(elapsed, 135, 940, 2010, 2820) * strength;
+      const tuck = arc(elapsed, 130, 795, 2080, 2800) * strength;
+      const curl = arc(elapsed, 500, 990, 1970, 2610) * strength;
+      const settle = arc(elapsed, 950, 1230, 1510, 1940) * strength;
       poseArm(pose, {
         elbowX: mix(138, 135.5, tuck), elbowY: mix(173, 149.4, lift),
-        angle: mix(-36, -2.2, lift), wristAngle: mix(8, 0, curl) - settle * .8,
+        angle: mix(-36, -2.2, lift) - settle * .38, wristAngle: mix(8, 0, curl) - settle * .55,
         visible: arc(elapsed, 180, 570, 2330, 2780) * strength
       });
-      const lean = arc(elapsed, 625, 1030, 2030, 2600) * strength;
-      base.style.transform = `translateX(${lean * .495}%) rotate(${lean * 1.65}deg)`;
+      const lean = arc(elapsed, 405, 1110, 1970, 2730) * strength;
+      const faceTransform = `translateX(${lean * .38}%) rotate(${lean * 1.32}deg)`;
+      base.style.transform = faceTransform;
+      stage.style.setProperty('--carmen-face-transform', faceTransform);
       stage.style.translate = `0 ${arc(elapsed, 700, 1090, 1970, 2470) * strength * .247}%`;
       return;
     }
@@ -166,8 +167,8 @@ function createCarmenMotion(stage, canIdle) {
     clearTimeout(thumbTimer);
     for (const layer of poses[reaction?.kind]?.layers ?? []) layer.setAttribute('hidden', '');
     base.style.removeProperty('transform');
+    stage.style.removeProperty('--carmen-face-transform');
     stage.style.removeProperty('translate');
-    stage.style.removeProperty('rotate');
     delete stage.dataset.reaction;
     reaction = null;
   }
@@ -178,16 +179,17 @@ function createCarmenMotion(stage, canIdle) {
     scheduleIdle();
   }
 
-  function play(kind, { sway = false } = {}) {
+  function play(kind, { blink = 0 } = {}) {
     stop();
     const pose = reaction = { kind, started: performance.now(), release: null };
     stage.dataset.reaction = kind;
+    updateRig();
     if (kind === 'thumb') {
       thumbTimer = setTimeout(finishPose, 1350);
       return;
     }
-    const duration = sway ? blinkSway.at(-1)[0] : durations[kind];
-    renderPose(kind, 0, 1, sway);
+    const duration = durations[kind];
+    renderPose(kind, 0, 1, blink);
     for (const layer of poses[kind].layers) layer.removeAttribute('hidden');
     function step(now) {
       if (reaction !== pose) return;
@@ -195,7 +197,7 @@ function createCarmenMotion(stage, canIdle) {
       const elapsed = pose.release ? pose.release.elapsed : now - pose.started;
       const strength = pose.release ? 1 - ease((now - pose.release.at) / 150) : 1;
       if (elapsed >= duration || strength <= 0) return finishPose();
-      renderPose(kind, elapsed, strength, sway);
+      renderPose(kind, elapsed, strength, blink);
       animationFrame = requestAnimationFrame(step);
     }
     animationFrame = requestAnimationFrame(step);
@@ -206,12 +208,73 @@ function createCarmenMotion(stage, canIdle) {
     idleIndex = 0;
   }
 
+  function idleReaction() {
+    return reaction?.kind === 'blink' || reaction?.kind === 'think';
+  }
+
+  function canDrawRig() {
+    if (!headerVisible() || !feedback.motion() || (reaction && !idleReaction())) return false;
+    return Boolean(idleReaction() || settling || (!activePointers.size && canIdle()));
+  }
+
+  function hideRig() {
+    cancelAnimationFrame(rigFrame);
+    rigFrame = undefined;
+    lastShift = settling = undefined;
+    rig?.draw(0, 0, false);
+  }
+
+  function updateRig() {
+    if (!canDrawRig()) {
+      hideRig();
+      return;
+    }
+    if (!rigAttempted) {
+      rigAttempted = true;
+      try {
+        rig = createCarmenRig(stage, updateRig);
+      } catch {
+        // The existing portrait and reactions also work on devices without WebGL.
+      }
+    }
+    if (rig?.ready() && rigFrame === undefined) rigFrame = requestAnimationFrame(drawRig);
+  }
+
+  function drawRig(now) {
+    rigFrame = undefined;
+    if (!canDrawRig() || !rig?.ready()) {
+      hideRig();
+      return;
+    }
+    if (settling) {
+      const fade = 1 - ease((now - settling.at) / 175);
+      rig.draw(settling.phase, fade, true, settling.breath * fade);
+      lastShift = undefined;
+      if (!fade) settling = undefined;
+    } else {
+      const elapsed = Math.max(0, (now - idleSince) / 1000);
+      const breath = .88 * Math.sin(Math.PI * elapsed / 4.2125) ** 2;
+      const shift = !reaction && idleShifts.find(([start, end]) => elapsed >= start && elapsed < end);
+      if (shift) {
+        const [start, end, from, to] = shift;
+        const phase = mix(from, to, (elapsed - start) / (end - start));
+        rig.draw(phase, 1, true, breath);
+        lastShift = { phase, breath };
+      } else {
+        rig.draw(0, 0, true, breath);
+        lastShift = undefined;
+      }
+    }
+    updateRig();
+  }
+
   function canPlayIdle() {
     return !reaction && !activePointers.size && headerVisible() && feedback.motion() && canIdle();
   }
 
   function scheduleIdle() {
     clearTimeout(idleTimer);
+    updateRig();
     if (!canPlayIdle()) return;
     const next = idleCycle[idleIndex];
     idleTimer = setTimeout(() => {
@@ -224,7 +287,8 @@ function createCarmenMotion(stage, canIdle) {
 
   function activity() {
     const now = performance.now();
-    if ((reaction?.kind === 'blink' || reaction?.kind === 'think') && !reaction.release) {
+    if (!reaction && lastShift && !settling) settling = { ...lastShift, at: now };
+    if (idleReaction() && !reaction.release) {
       reaction.release = { at: now, elapsed: now - reaction.started };
     }
     restartIdle(now);
@@ -232,6 +296,7 @@ function createCarmenMotion(stage, canIdle) {
   }
 
   function reset() {
+    hideRig();
     hearts.cancel();
     stop();
     activity();

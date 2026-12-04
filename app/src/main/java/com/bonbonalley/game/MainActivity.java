@@ -334,6 +334,7 @@ public final class MainActivity extends Activity {
                 case "/bonus-audio.js":
                 case "/carmen-hearts.js":
                 case "/carmen-motion.js":
+                case "/carmen-rig.js":
                 case "/game.js": mime = "text/javascript"; charset = "UTF-8"; break;
                 case "/bricolage.woff2":
                 case "/nunito-black.woff2":
