@@ -2318,14 +2318,12 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
   position: absolute;
   z-index: 1;
   inset-inline-end: calc(100% + 3px);
-  top: 50%;
+  top: calc(50% - 10px);
   translate: 0 -50%;
   width: 44px;
-  min-height: 48px;
+  height: 44px;
   padding: 0;
   display: grid;
-  grid-template-rows: 28px auto;
-  gap: 3px;
   place-items: center;
   background: none;
   border: 0;
@@ -2342,17 +2340,11 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
   border-radius: 50%;
   box-shadow: inset 0 1px #fff8ef50, 0 2px 5px #21122c63;
 }
-#bonus-move svg { grid-area: 1 / 1; width: 16px; height: 16px; }
 #bonus-move:active::before { background: #fff5ef70; }
 #bonus-move:disabled { opacity: .5; }
 #bonus-move-count {
-  grid-area: 2 / 1;
-  min-width: 17px;
-  padding: 1px 4px 2px;
-  border-radius: 999px;
-  border: 1px solid #fff7eab5;
-  background: #623e60;
-  font: 800 11px/1 var(--heading);
+  grid-area: 1 / 1;
+  font: 400 15px/1 'DM Sans', system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
 }
 

@@ -348,7 +348,7 @@ function renderControls() {
     (state.catchMovesUsed ?? 0) >= catchRules.limits.movesPerLevel;
   extraMove.disabled = !canSpendBonusMove();
   extraMove.setAttribute('aria-label', 'Use one extra move, ' + moves + ' available');
-  $('bonus-move-count').textContent = moves;
+  $('bonus-move-count').textContent = Math.min(moves, 99);
   for (const type of boosterTypes) {
     const button = $(type);
     const stock = boosterCount(type);

@@ -330,7 +330,8 @@ function impact(item,type){
   const bad=type==='wrong'||type==='extra';
   const color=bad?'#ff90ac':entry.color;
   mouthKick=1;
-  waves.push({x:arena.x,y:arena.rim,age:0,color,bad});
+  const wide=!bad&&!motion.matches;
+  waves.push({x:arena.x,y:arena.rim,age:0,color,wide,duration:wide ? .74 : .42});
   for(let i=0;i<(motion.matches?3:15);i++){
     const angle=Math.PI+(i*2.399)%Math.PI;
     const speed=34+Math.random()*98;
@@ -370,12 +371,14 @@ function drawEffects(dt){
   context.clearRect(0,0,arena.width,arena.height);
   for(const pulse of waves){
     pulse.age+=dt;
-    const alpha=Math.max(0,1-pulse.age/.42);
-    context.globalAlpha=alpha;
+    const progress=Math.min(1,pulse.age/pulse.duration);
+    const spread=1-(1-progress)**2.6;
+    const radius=pulse.wide?13+(arena.potWidth*.8-13)*spread:13+pulse.age*125;
+    context.globalAlpha=pulse.wide ? .9*(1-progress**2) : 1-progress;
     context.strokeStyle=pulse.color;
-    context.lineWidth=2;
+    context.lineWidth=pulse.wide?2.6-1.1*progress:2;
     context.beginPath();
-    context.ellipse(pulse.x,pulse.y,13+pulse.age*125,3+pulse.age*40,0,0,2*Math.PI);
+    context.ellipse(pulse.x,pulse.y,radius,pulse.wide?radius*.27:3+pulse.age*40,0,0,2*Math.PI);
     context.stroke();
   }
   for(const spark of sparks){
@@ -388,7 +391,7 @@ function drawEffects(dt){
     context.fillRect(spark.x,spark.y,spark.size,spark.size);
   }
   context.globalAlpha=1;
-  waves=waves.filter(wave=>wave.age<.42);
+  waves=waves.filter(wave=>wave.age<wave.duration);
   sparks=sparks.filter(spark=>spark.age<spark.life);
 }
 
