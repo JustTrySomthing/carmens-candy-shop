@@ -140,7 +140,8 @@ function createCarmenHearts(portrait, canPlay) {
   }
 
   function start() {
-    if (!canvas.hidden || !canPlay()) return;
+    if (!canPlay()) return;
+    cancel();
     prepareCanvas();
     canvas.hidden = false;
     if (!feedback.motion()) {
@@ -166,9 +167,10 @@ function createCarmenHearts(portrait, canPlay) {
 
   portrait.addEventListener('contextmenu', event => event.preventDefault());
   portrait.addEventListener('click', start);
-  document.addEventListener('pointerdown', event => {
-    if (!portrait.contains(event.target)) cancel();
+  window.addEventListener('resize', () => {
+    if (canvas.hidden) return;
+    prepareCanvas();
+    if (!feedback.motion()) draw(830);
   });
-  window.addEventListener('resize', cancel);
   return { cancel };
 }

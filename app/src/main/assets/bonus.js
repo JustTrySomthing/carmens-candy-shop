@@ -292,15 +292,15 @@ function wordLabel(word) {
   // Size the glyphs inside a fixed viewport so WebView text scaling cannot widen the chip.
   const label=document.createElementNS(svgNamespace,'svg');
   label.classList.add('word-name');
-  label.setAttribute('viewBox','0 0 100 24');
+  label.setAttribute('viewBox','0 0 100 26');
   label.setAttribute('preserveAspectRatio','none');
   label.setAttribute('aria-hidden','true');
   const text=document.createElementNS(svgNamespace,'text');
   text.setAttribute('x','50');
-  text.setAttribute('y','18');
+  text.setAttribute('y','19.5');
   text.setAttribute('text-anchor','middle');
-  text.setAttribute('font-size','18');
-  text.setAttribute('textLength',Math.min(92,word.length*10.2));
+  text.setAttribute('font-size','20');
+  text.setAttribute('textLength',Math.min(96,word.length*11.4));
   text.setAttribute('lengthAdjust','spacingAndGlyphs');
   text.textContent=word;
   label.append(text);

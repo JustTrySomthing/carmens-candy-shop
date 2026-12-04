@@ -304,7 +304,6 @@ function createCarmenMotion(stage, canIdle) {
 
   function celebrate(bigMove) {
     if (!headerVisible()) return;
-    hearts.cancel();
     const now = performance.now();
     if (bigMove && feedback.motion() && spritesReady.fist && now - lastFistAt >= 8000) {
       lastFistAt = now;
@@ -317,7 +316,7 @@ function createCarmenMotion(stage, canIdle) {
     }
   }
 
-  const hearts = createCarmenHearts(stage, () => headerVisible() && canIdle());
+  const hearts = createCarmenHearts(stage, headerVisible);
   document.addEventListener('pointerdown', event => {
     activePointers.add(event.pointerId);
     activity();
