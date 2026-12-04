@@ -178,9 +178,10 @@ h1[tabindex]:focus{outline:none}
   padding:clamp(4px,1dvh,9px) clamp(7px,2.5vw,12px);
 }
 .game:not([hidden]){
+  --round-padding:clamp(7px,2vw,12px);
   display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;
   gap:clamp(6px,1.35dvh,12px);min-height:0;overflow-x:hidden;overflow-y:auto;
-  padding:clamp(7px,2vw,12px);
+  padding:var(--round-padding);
   overscroll-behavior:contain;
 }
 .game-head{--round-control-size:40px;gap:5px 8px}
@@ -209,7 +210,7 @@ h1[tabindex]:focus{outline:none}
 }
 .board-space .letter{
   aspect-ratio:auto;min-height:0;line-height:1;
-  font-size:clamp(11px,min(5.2cqi,5.2cqb),24px);
+  font-size:clamp(10px,min(5.3cqi,5.6cqb),30px);
 }
 .word-bank .word-list-title{margin:0 0 6px;font-size:14px}
 .word-bank .word-list{gap:4px}
@@ -229,13 +230,16 @@ h1[tabindex]:focus{outline:none}
 @media (orientation:portrait){
   body:has(#round:not([hidden])){display:grid;align-items:center}
   .shell:has(.game:not([hidden])){
-    height:min(100dvh,calc(min(100vw,540px) + 300px));
+    width:min(100%,620px);
+    height:min(100dvh,calc(min(100vw,620px) + 325px));
   }
   .game:not([hidden]){
     --board-minimum:min(calc(100vw - 38px),44dvh,282px);
     grid-template-rows:auto auto auto minmax(min-content,1fr) auto;
   }
   #word-play{min-height:min-content}
+  .board-space{margin-inline:calc(3px - var(--round-padding))}
+  .board-space .word-board{width:100%;height:min(100cqi,100cqb);aspect-ratio:auto}
 }
 @media (max-height:500px) and (orientation:landscape){
   .shell:has(.game:not([hidden])){width:min(100%,780px)}
@@ -253,7 +257,7 @@ h1[tabindex]:focus{outline:none}
   #round-skip,#status{font-size:12px}
 }
 @media (max-height:540px) and (orientation:portrait){
-  .game:not([hidden]){gap:5px;padding:7px}
+  .game:not([hidden]){--round-padding:7px;gap:5px}
   #word-play{gap:6px}
   .game-head{--round-control-size:34px}
   #round-skip,#hint{min-height:34px}

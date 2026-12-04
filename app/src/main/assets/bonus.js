@@ -362,7 +362,8 @@ function positionTrail(trail,path) {
   trail.style.top = y + 'px';
   trail.style.width = Math.hypot(endX-x,endY-y) + 'px';
   trail.style.setProperty('--angle',Math.atan2(endY-y,endX-x) + 'rad');
-  trail.style.setProperty('--trail-size',Math.round(letterButtons[0].offsetWidth*.82) + 'px');
+  const tile = letterButtons[0];
+  trail.style.setProperty('--trail-size',Math.round(Math.min(tile.offsetWidth,tile.offsetHeight)*.82) + 'px');
 }
 
 function drawTrails(newIndex) {

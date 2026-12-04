@@ -205,7 +205,7 @@ function startRound(){
   updateClock(recipe.time);
   $('recipe-name').textContent=recipe.name;
   $('round-status').textContent='Follow the recipe.';
-  $('field-coach').hidden=false;
+  $('field-coach').classList.remove('is-used');
   show('round');
   arena.initial=false;
   measure();
@@ -248,7 +248,7 @@ field.addEventListener('pointerdown',event=>{
   pointerId=event.pointerId;
   field.setPointerCapture(pointerId);
   moveTo(event.clientX);
-  $('field-coach').hidden=true;
+  $('field-coach').classList.add('is-used');
   event.preventDefault();
 });
 field.addEventListener('pointermove',event=>{
@@ -262,7 +262,7 @@ for(const type of ['pointerup','pointercancel','lostpointercapture']){
 document.addEventListener('keydown',event=>{
   if(screen!=='round'||phase!=='round'||!['ArrowLeft','ArrowRight'].includes(event.key)) return;
   heldKeys.add(event.key);
-  $('field-coach').hidden=true;
+  $('field-coach').classList.add('is-used');
   event.preventDefault();
 });
 document.addEventListener('keyup',event=>heldKeys.delete(event.key));
@@ -270,6 +270,7 @@ document.addEventListener('keyup',event=>heldKeys.delete(event.key));
 function renderPot(){
   const bump=Math.max(0,mouthKick)*3;
   pot.style.transform='translate3d('+(arena.x-arena.potWidth/2)+'px,'+(arena.potTop+bump)+'px,0)';
+  $('field-coach').style.setProperty('--guide-x',arena.x+'px');
 }
 
 function spawn(){
@@ -331,7 +332,8 @@ function impact(item,type){
   const color=bad?'#ff90ac':entry.color;
   mouthKick=1;
   const wide=!bad&&!motion.matches;
-  waves.push({x:arena.x,y:arena.rim,age:0,color,wide,duration:wide ? .74 : .42});
+  waves.push({x:arena.x,y:arena.rim,age:0,color,wide,duration:wide ? .31 : .42});
+  if(wide) waves.push({x:arena.x,y:arena.rim,age:-.065,color,wide,duration:.28});
   for(let i=0;i<(motion.matches?3:15);i++){
     const angle=Math.PI+(i*2.399)%Math.PI;
     const speed=34+Math.random()*98;
@@ -371,10 +373,11 @@ function drawEffects(dt){
   context.clearRect(0,0,arena.width,arena.height);
   for(const pulse of waves){
     pulse.age+=dt;
+    if(pulse.age<0) continue;
     const progress=Math.min(1,pulse.age/pulse.duration);
     const spread=1-(1-progress)**2.6;
-    const radius=pulse.wide?13+(arena.potWidth*.8-13)*spread:13+pulse.age*125;
-    context.globalAlpha=pulse.wide ? .9*(1-progress**2) : 1-progress;
+    const radius=pulse.wide?13+(arena.potWidth*.59-13)*spread:13+pulse.age*125;
+    context.globalAlpha=pulse.wide ? .9*(1-progress)**1.45 : 1-progress;
     context.strokeStyle=pulse.color;
     context.lineWidth=pulse.wide?2.6-1.1*progress:2;
     context.beginPath();

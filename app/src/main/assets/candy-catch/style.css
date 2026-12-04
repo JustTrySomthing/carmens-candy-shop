@@ -80,8 +80,10 @@ h1[tabindex]:focus{outline:none}
   mask:url(assets/pot.png) center/100% 100% no-repeat;
 }
 #catch-effects{z-index:3}
-.field-coach{position:absolute;inset:36% 0 0;display:grid;place-items:center;pointer-events:none}
-.field-coach svg{display:block;width:112px;max-width:100%;height:min(85%,44px);filter:drop-shadow(0 1px 2px #2b1730b3)}
+.field-coach{position:absolute;inset:36% 0 0;pointer-events:none}
+.field-coach svg{position:absolute;left:var(--guide-x,50%);top:50%;translate:-50% -50%;width:112px;max-width:100%;height:min(85%,44px);filter:drop-shadow(0 1px 2px #2b1730b3)}
+.field-coach.is-used circle{opacity:.45}
+.field-coach.is-used path{visibility:hidden}
 .countdown{position:absolute;z-index:4;pointer-events:none}
 .countdown{inset:50% auto auto 50%;translate:-50% -50%;color:#ffdfa3;text-shadow:0 3px #5e2c59,0 0 22px #ffc8796e;font:900 clamp(56px,18vw,88px)/1 'Nunito Black',var(--display)}
 .round-footer{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;min-height:48px;padding:5px 8px 5px 12px;border-top:1px solid #e0b18a55;background:#3e2846}
