@@ -422,22 +422,34 @@ const feedback = (() => {
     const hop = Math.min(Math.floor(travel / bounceCycle), points.length - 2);
     const tint = '#ff9bbf';
     for (let i = 1; i < points.length; i++) {
-      const impact = (elapsed - bounceLanding(i - 1)) / 410;
+      const age = elapsed - bounceLanding(i - 1);
+      const impact = age / 560;
       if (impact < 0 || impact >= 1) continue;
-      const { x, y } = points[i];
-      brush.globalAlpha = (1 - impact) ** 2;
-      brush.strokeStyle = i % 2 ? '#cbff76' : '#ff94cc';
-      brush.lineWidth = pitch * .062 * (1 - impact) + 1;
-      brush.beginPath();
-      brush.ellipse(x, y, pitch * (.2 + .57 * impact), pitch * (.13 + .35 * impact), 0, 0, 2 * Math.PI);
-      brush.stroke();
-      for (let n = 0; n < 10; n++) {
-        const angle = n * Math.PI / 5 + i;
-        const reach = pitch * (.16 + impact * (1.42 - impact * .49));
+      const { x, y, tint: candyTint } = points[i];
+      const spread = 1 - (1 - impact) ** 2.2;
+      const alpha = (1 - impact) ** 1.55;
+      const burst = pitch * (.43 + .76 * spread);
+      brush.globalAlpha = Math.max(0, 1 - age / 235) ** 1.6 * .93;
+      brush.drawImage(hitTexture('#ff8e87'), x - burst, y - burst, burst * 2, burst * 2);
+      for (let ring = 0; ring < 2; ring++) {
+        const ripple = (age - ring * 76) / 460;
+        if (ripple < 0 || ripple >= 1) continue;
+        const radius = pitch * (.23 + (ring ? 1.05 : 1.35) * (1 - (1 - ripple) ** 2));
+        brush.globalAlpha = (1 - ripple) ** 1.65;
+        brush.strokeStyle = ring ? '#bcff73' : '#fff3b0';
+        brush.lineWidth = pitch * (.10 - ripple * .074);
+        brush.beginPath();
+        brush.ellipse(x, y + pitch * .13, radius, radius * .52, 0, 0, 2 * Math.PI);
+        brush.stroke();
+      }
+      for (let n = 0; n < 15; n++) {
+        const angle = n * Math.PI * 2 / 15 + i;
+        const reach = pitch * (.13 + spread * (1.07 + (n % 4) * .22));
         const px = x + Math.cos(angle) * reach;
-        const py = y + Math.sin(angle) * reach * .65 - pitch * impact * .22;
-        if (n % 2 === 0) smokePuff(px, py, pitch * (.14 + impact * .26), (1 - impact) ** 2 * .58);
-        shimmer(px, py, pitch * (.15 - impact * .11), n % 2 ? tint : '#d8ff8f', 1 - impact, angle, n % 3 !== 0);
+        const py = y + Math.sin(angle) * reach * .69 - pitch * Math.sin(impact * Math.PI) * .52 + pitch * impact ** 2 * .56;
+        if (n % 3 === 0) smokePuff(px, py, pitch * (.22 + spread * .30), alpha * .69);
+        const glint = n % 3 === 1;
+        shimmer(px, py, pitch * (.22 - impact * .16), glint ? '#e9ff9e' : candyTint, alpha, angle + impact * 3, glint);
       }
     }
     const beat = travel - hop * bounceCycle;
@@ -479,16 +491,23 @@ const feedback = (() => {
     const tint = '#ffd676';
     if (rising < 0) {
       const charge = Math.max(0, elapsed / atomicWindup);
-      if (charge) shimmer(from.x, from.y, pitch * (.18 + charge * .42), tint, charge * .85, charge * 3, true);
+      const glow = pitch * (.26 + charge * .42);
+      brush.globalAlpha = charge * .72;
+      brush.drawImage(hitTexture('#ffad8a'), from.x - glow, from.y - glow, glow * 2, glow * 2);
+      shimmer(from.x, from.y, pitch * (.18 + charge * .42), tint, charge * .85, charge * 3, true);
       return;
     }
 
     if (rising < 1) {
       const tip = from.y + (top.y - from.y) * rising;
-      for (let i = 1; i <= 5; i++) {
-        const fade = 1 - i / 6;
-        const tail = tip + Math.min(from.y - tip, pitch * i * .14);
-        smokePuff(from.x + Math.sin(i * 3.2) * pitch * .14, tail, pitch * (.19 + i * .055), fade * .77);
+      const launchGlow = pitch * (.62 + rising * .23);
+      brush.globalAlpha = .83 * (1 - rising * .49);
+      brush.drawImage(hitTexture('#ffbe80'), from.x - launchGlow, from.y - launchGlow, launchGlow * 2, launchGlow * 2);
+      for (let i = 7; i >= 0; i--) {
+        const fraction = i / 7;
+        const tail = tip + (from.y - tip) * fraction;
+        smokePuff(from.x + Math.sin(i * 3.2) * pitch * .13, tail,
+          pitch * (.24 + fraction * .21), (.82 - fraction * .21) * Math.min(1, .3 + rising * 2));
       }
       const glow = pitch * .54;
       brush.globalAlpha = .85;
@@ -504,9 +523,9 @@ const feedback = (() => {
     const centerX = Math.max(pitch * 1.08, Math.min(width - pitch * 1.08, top.x));
     const centerY = Math.max(pitch * .82, top.y - pitch * (.20 + rise * .52));
     const cap = pitch * (.62 + rise * 1.29);
-    const stemBase = Math.min(height - pitch * .17, top.y + pitch * 1.15);
-    for (let i = 5; i >= 0; i--) {
-      const fraction = i / 5;
+    const stemBase = from.y;
+    for (let i = 9; i >= 0; i--) {
+      const fraction = i / 9;
       const x = centerX + (from.x - centerX) * fraction;
       const y = centerY + (stemBase - centerY) * fraction;
       smokePuff(x, y, pitch * (.28 + fraction * .15 + rise * .23), alpha * (.89 - fraction * .2));
@@ -520,6 +539,14 @@ const feedback = (() => {
       brush.globalAlpha = alpha * .69;
       brush.drawImage(hitTexture(i % 2 ? '#ffad8a' : '#ffda8f'), x - lobe, y - lobe, lobe * 2, lobe * 2);
       shimmer(x, y + rise * pitch * .42, pitch * .15, i % 2 ? '#ffabc6' : tint, alpha, i + crest * 4, true);
+    }
+    for (let i = 0; i < 18; i++) {
+      const angle = i * Math.PI * 2 / 18;
+      const distance = pitch * (.36 + rise * (1.25 + (i % 4) * .29));
+      const x = centerX + Math.cos(angle) * distance;
+      const y = centerY + Math.sin(angle) * distance * .62 + pitch * crest ** 2 * 1.15;
+      const glint = i % 3 === 0;
+      shimmer(x, y, pitch * ((glint ? .27 : .20) - crest * .13), i % 2 ? '#ff8eac' : tint, alpha, angle + crest * 4, glint);
     }
     brush.strokeStyle = '#fff0b0';
     brush.globalAlpha = alpha * .86;
@@ -798,8 +825,11 @@ const feedback = (() => {
         route.forEach((hit, step) => {
           const landing = special === 'bounce' ? bounceLanding(step) : windup + (step + 1) * atomicRowTime;
           rareImpact.set(hit, Math.min(rareImpact.get(hit) ?? Infinity, start + landing));
+          if (special === 'bounce') cells[hit].classList.add('bounce-impact');
         });
-        rareEffects.push({ special, start, points: [index, ...route].map(position) });
+        rareEffects.push({ special, start, points: [index, ...route].map(hit => ({
+          ...position(hit), tint: palette[pieces[hit].color] || '#ffecc0'
+        })) });
         const finalHit = special === 'bounce' ? bounceLanding(Math.max(0, route.length - 1))
           : windup + Math.max(1, route.length) * atomicRowTime;
         lifetime = Math.max(lifetime, start + finalHit + (special === 'atomic' ? 1010 : 710));

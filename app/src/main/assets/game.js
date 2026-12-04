@@ -190,7 +190,7 @@ function renderBoard(drops = new Map()) {
     if (reward) tile.dataset.creates = reward;
     else delete tile.dataset.creates;
     if (tile.classList.contains('pop')) tile.style.removeProperty('--hit-delay');
-    tile.classList.remove('pop', 'suggest');
+    tile.classList.remove('pop', 'suggest', 'bounce-impact');
 
     let node = pieceViews.get(piece);
     if (!node) {
