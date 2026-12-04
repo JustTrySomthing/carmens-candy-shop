@@ -492,20 +492,47 @@ const feedback = (() => {
   function cloudBillow(x, y, radius, alpha) {
     if (!atomicCloud) {
       atomicCloud = document.createElement('canvas');
-      atomicCloud.width = atomicCloud.height = 96;
+      atomicCloud.width = atomicCloud.height = 64;
       const ctx = atomicCloud.getContext('2d');
-      const cloud = ctx.createRadialGradient(36, 32, 3, 48, 48, 48);
-      cloud.addColorStop(0, '#fffcef');
-      cloud.addColorStop(.38, '#fff1ca');
-      cloud.addColorStop(.60, '#ffc3a6');
-      cloud.addColorStop(.76, '#c77a98e8');
-      cloud.addColorStop(.90, '#7e46618a');
-      cloud.addColorStop(1, '#5b365700');
+      const cloud = ctx.createRadialGradient(25, 23, 2, 32, 32, 32);
+      cloud.addColorStop(0, '#fff8d9');
+      cloud.addColorStop(.30, '#ffdc9fe0');
+      cloud.addColorStop(.62, '#f99b659c');
+      cloud.addColorStop(.82, '#e8795a4d');
+      cloud.addColorStop(1, '#df643900');
       ctx.fillStyle = cloud;
-      ctx.fillRect(0, 0, 96, 96);
+      ctx.fillRect(0, 0, 64, 64);
     }
     brush.globalAlpha = alpha;
     brush.drawImage(atomicCloud, x - radius, y - radius, radius * 2, radius * 2);
+  }
+
+  function drawAtomicBacklight(x, y, age, pitch) {
+    const t = age / 780;
+    if (t >= 1) return;
+    const spread = 1 - (1 - t) ** 2;
+    const radius = pitch * (1.0 + spread * 4.45);
+    const fade = (1 - t) ** 1.68;
+    const light = brush.createRadialGradient(x, y, 0, x, y, radius);
+    light.addColorStop(0, '#fff9d8');
+    light.addColorStop(.27, '#ffe18f');
+    light.addColorStop(.56, '#ff9a31ce');
+    light.addColorStop(1, '#ff641500');
+    brush.fillStyle = light;
+    brush.globalAlpha = .64 * fade;
+    brush.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+    brush.beginPath();
+    for (let ray = 0; ray < 16; ray++) {
+      const angle = ray * Math.PI / 8 + .19 + t * .17;
+      const spreadAngle = .028 + (ray % 3) * .017;
+      const tip = radius * (.78 + (ray % 4) * .13);
+      brush.moveTo(x, y);
+      brush.lineTo(x + Math.cos(angle - spreadAngle) * tip, y + Math.sin(angle - spreadAngle) * tip);
+      brush.lineTo(x + Math.cos(angle + spreadAngle) * tip, y + Math.sin(angle + spreadAngle) * tip);
+      brush.closePath();
+    }
+    brush.globalAlpha = fade * .91;
+    brush.fill();
   }
 
   function drawJawbreaker(points, elapsed, pitch) {
@@ -541,32 +568,30 @@ const feedback = (() => {
       return;
     }
 
-    const crest = (elapsed - atomicWindup - travel) / atomicCloudDuration;
+    const cloudAge = elapsed - atomicWindup - travel;
+    const crest = cloudAge / atomicCloudDuration;
     if (crest >= 1) return;
     const rise = 1 - (1 - crest) ** 4;
     const alpha = (1 - crest) ** 1.08;
-    const cap = pitch * (.84 + rise * 1.55);
+    const cap = pitch * (.77 + rise * 1.40);
     const edge = Math.min(width * .42, cap + pitch * .45);
     const safeX = Math.max(edge, Math.min(width - edge, top.x));
     const centerX = top.x + (safeX - top.x) * Math.min(1, crest * 9);
-    const centerY = Math.max(pitch * (1.01 + rise * .30), top.y - pitch * (.15 + rise * .64));
+    const centerY = Math.max(pitch * .84, top.y + pitch * (.26 - rise * .09));
     const stemBase = from.y;
-    const core = pitch * (.91 + rise * 1.5);
-    brush.globalAlpha = alpha * .86 * (1 - crest);
-    brush.drawImage(hitTexture('#ffad79'), centerX - core, centerY - core, core * 2, core * 2);
+    drawAtomicBacklight(top.x, top.y, cloudAge, pitch);
     for (let i = 9; i >= 0; i--) {
       const fraction = i / 9;
       const x = centerX + (from.x - centerX) * fraction;
       const y = centerY + (stemBase - centerY) * fraction;
-      cloudBillow(x, y, pitch * (.33 + fraction * .17 + rise * .27), alpha * (.88 - fraction * .22));
+      cloudBillow(x, y, pitch * (.27 + fraction * .13 + rise * .25), alpha * (.78 - fraction * .16));
     }
     for (let i = -4; i <= 4; i++) {
       const spread = i / 4;
       const x = centerX + spread * cap * .81;
-      const y = centerY + pitch * (.48 * Math.abs(spread) - .16 - rise * .13);
-      const lobe = pitch * (.53 + rise * .59 - Math.abs(spread) * .18);
-      cloudBillow(x, y + pitch * .31, lobe * 1.09, alpha * .83);
-      cloudBillow(x, y - pitch * (i % 2 ? .25 : .05), lobe, alpha * .96);
+      const y = centerY + pitch * (.29 * Math.abs(spread) - .10);
+      const lobe = pitch * (.45 + rise * .49 - Math.abs(spread) * .14);
+      cloudBillow(x, y + pitch * (i % 2 ? .13 : -.12), lobe, alpha * .85);
       shimmer(x, y + rise * pitch * .42, pitch * .15, i % 2 ? '#ffabc6' : tint, alpha, i + crest * 4, true);
     }
     for (let i = 0; i < 18; i++) {
