@@ -242,17 +242,17 @@
 
   <dialog id="settings-dialog" aria-labelledby="settings-title">
     <div class="dialog-heading">
-      <h2 id="settings-title"><button id="settings-hold" type="button" aria-expanded="false" aria-controls="settings-practice">Settings</button></h2>
-      <button type="button" class="secondary-button" id="settings-unmute" aria-label="Unmute all game audio" hidden>Unmute</button>
-      <div class="settings-heading-actions">
+      <div class="settings-heading-content">
+        <h2 id="settings-title"><button id="settings-hold" type="button" aria-expanded="false" aria-controls="settings-practice">Settings</button></h2>
         <div id="settings-practice" class="settings-heading-actions" hidden>
           <button type="button" class="close-button" id="practice-word" aria-label="Play Word Search practice">W</button>
           <button type="button" class="close-button" id="practice-catch" aria-label="Play Candy Catch practice">C</button>
         </div>
-        <button type="button" class="close-button" aria-label="Close settings" data-close><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
       </div>
+      <button type="button" class="close-button" aria-label="Close settings" data-close><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
     </div>
     <div class="settings-panels">
+      <button type="button" class="secondary-button" id="settings-unmute" aria-label="Unmute all game audio" hidden>Unmute</button>
       <div class="settings-preferences">
         <section class="settings-group" aria-labelledby="audio-heading">
           <h3 id="audio-heading">Audio</h3>

@@ -2076,12 +2076,31 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
   --settings-gap: clamp(12px, 2dvh, 17px);
   padding: clamp(15px, 4vw, 22px);
 }
-#settings-dialog .dialog-heading { align-items: center; margin-bottom: var(--settings-gap); }
+#settings-dialog[open] { display: flex; flex-direction: column; overflow: hidden; }
+#settings-dialog .dialog-heading { flex: none; align-items: flex-start; margin-bottom: var(--settings-gap); }
 #settings-dialog .close-button { min-width: 44px; min-height: 44px; }
-#settings-unmute { width: auto; margin: 0 0 0 auto; padding-inline: 10px; font-size: 13px; }
-.settings-panels, .settings-preferences { display: grid; gap: var(--settings-gap); }
-.settings-preferences .settings-group { display: flex; flex-direction: column; padding-top: 0; border: 0; }
-.settings-preferences .setting-list { flex: 1; grid-auto-rows: 1fr; }
+#settings-unmute { grid-column: 1 / -1; justify-self: start; width: auto; margin: 0; padding-inline: 14px; font-size: 13px; }
+.settings-panels {
+  display: grid;
+  gap: var(--settings-gap);
+  min-height: 0;
+  margin: -4px;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.settings-preferences { display: flex; flex-wrap: wrap; gap: var(--settings-gap); }
+.settings-preferences .settings-group {
+  display: flex;
+  flex: 1 1 136px;
+  flex-direction: column;
+  min-width: min-content;
+  max-width: 100%;
+  padding-top: 0;
+  border: 0;
+}
+.settings-preferences .setting-list { flex: 1; grid-auto-rows: minmax(min-content, 1fr); }
+#settings-dialog .setting-list b { overflow-wrap: normal; }
 .settings-group {
   min-width: 0;
   padding-top: 10px;
@@ -2142,14 +2161,6 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
   border-radius: 8px;
   background: #29182f83;
   color: #ffe4bd;
-}
-@media (max-width: 340px) {
-  #settings-dialog .dialog-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
-  #settings-dialog .close-button { grid-column: 2; grid-row: 1; }
-  #settings-unmute { grid-column: 1 / -1; grid-row: 2; margin: 0; }
-}
-@media (min-width: 350px) {
-  .settings-preferences { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (min-width: 600px) and (orientation: landscape) {
   #settings-dialog { width: min(740px, calc(100% - 24px)); }
@@ -2293,7 +2304,16 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
   -webkit-touch-callout: none;
 }
 .settings-heading-actions { display: flex; align-items: center; gap: clamp(8px, 2.45vw, 12px); }
-#settings-practice { gap: clamp(7px, 2vw, 10px); }
+.settings-heading-content {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+}
+#settings-practice { gap: 8px; margin-inline-start: auto; }
 #settings-dialog #settings-practice button {
   min-width: 34px;
   min-height: 34px;
@@ -2301,15 +2321,7 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
   color: inherit;
   font: 800 15px/1 var(--heading);
 }
-#settings-dialog .dialog-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 7px; }
-#settings-dialog .dialog-heading h2 { font-size: clamp(23px, 8vw, 39px); }
-#settings-unmute { grid-column: 2; }
-#settings-dialog .dialog-heading > .settings-heading-actions { grid-column: 3; grid-row: 1; }
-@media (max-width: 410px) {
-  #settings-dialog .dialog-heading { grid-template-columns: minmax(0, 1fr) auto; }
-  #settings-dialog .dialog-heading > .settings-heading-actions { grid-column: 2; }
-  #settings-unmute { grid-column: 1 / -1; grid-row: 2; margin: 0; }
-}
+#settings-title { font-size: clamp(22px, 6.4vw, 30px); line-height: 1.1; white-space: nowrap; }
 
 #practice-reset-dialog { width: min(90%, 410px); }
 #practice-reset-dialog p { margin: 8px 0 14px; }

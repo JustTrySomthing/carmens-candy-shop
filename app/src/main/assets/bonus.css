@@ -162,7 +162,7 @@ h1[tabindex]:focus{outline:none}
 
 .goal-rule{display:grid}
 .goal-rule > *{grid-area:1/1;align-self:center}
-[data-practice] #campaign-rules{visibility:hidden}
+[data-practice] #campaign-rules{display:none}
 .round-actions{display:flex;gap:6px}
 .round-actions button{
   display:grid;place-items:center;width:var(--round-control-size);height:var(--round-control-size);
@@ -187,7 +187,8 @@ h1[tabindex]:focus{outline:none}
   padding:clamp(7px,2vw,12px);
 }
 .game-head{--round-control-size:40px;gap:3px 8px}
-.game-head h1{font-size:min(clamp(22px,7vw,35px),max(14px,calc((100cqi - 2 * var(--round-control-size) - 14px) / 6.4)))}
+.game-head h1 svg{display:block;width:min(100%,clamp(155px,49vw,222px));height:auto;overflow:visible}
+.game-head h1 text{fill:currentColor;font:800 30px var(--heading);letter-spacing:-.035em}
 .game-head p{font-size:clamp(12px,3.4vw,15px);line-height:1.2}
 .game .meters{
   grid-template-columns:auto minmax(0,1fr);margin:0;padding:clamp(4px,1dvh,7px) 7px;
@@ -198,7 +199,7 @@ h1[tabindex]:focus{outline:none}
 .game .goal-rule p+p{margin-top:2px}
 .game .progress{margin:0 2px}
 #word-play{
-  display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;
+  display:grid;grid-template-rows:minmax(var(--board-minimum,0px),1fr) auto;min-height:0;
   gap:clamp(4px,1dvh,8px);
 }
 .board-space{
@@ -228,6 +229,15 @@ h1[tabindex]:focus{outline:none}
 }
 #hint{grid-row:2;grid-column:2}
 #round-skip,#hint{min-height:40px}
+@media (orientation:portrait){
+  .game:not([hidden]){
+    --board-minimum:min(calc(100vw - 38px),49dvh,490px,max(0px,calc(100dvh - 270px)));
+    grid-template-rows:auto auto auto minmax(min-content,1fr) auto;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+  }
+  #word-play{min-height:min-content}
+}
 @media (max-height:500px) and (orientation:landscape){
   .shell:has(.game:not([hidden])){width:min(100%,780px)}
   .game:not([hidden]){

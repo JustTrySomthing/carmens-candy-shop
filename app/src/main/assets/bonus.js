@@ -81,7 +81,6 @@ function play(saved) {
   byId('restart').disabled = false;
   byId('round-skip').disabled = false;
   wordBoard.classList.remove('completed');
-  byId('round-title').textContent = 'Word Search';
   byId('round-help').textContent = 'Drag across a word or tap both ends.';
   statusText.textContent = '';
   statusText.classList.remove('found-word');
