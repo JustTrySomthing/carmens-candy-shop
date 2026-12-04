@@ -115,8 +115,8 @@ const feedback = (() => {
       }
       if (kind === 'bomb') {
         tone(180, now, .052, .13, 1.5, 1.38);
-        tone(122, now + .14, .13, .32, 2.91, .48);
-        tone(635, now + .16, .035, .19, 1.61, .67);
+        tone(122, now + .14, .15, .36, 2.91, .48);
+        tone(635, now + .16, .043, .21, 1.61, .67);
         tone(84, now + .18, .072, .36, 1.77, .52);
         return;
       }
@@ -514,29 +514,37 @@ const feedback = (() => {
 
   function drawCherryBurst({ x, y }, elapsed, pitch) {
     const age = elapsed - bombIgnition;
-    if (age < 0 || age > 850) return;
-    const t = age / 850;
+    if (age < 0) {
+      const charge = elapsed / bombIgnition;
+      shimmer(x + pitch * .23, y - pitch * .31, pitch * (.09 + .14 * charge), '#fff0ae', charge, charge * 4, true);
+      return;
+    }
+    if (age > 960) return;
+    const t = age / 960;
     const swell = 1 - (1 - t) ** 3;
-    const fade = (1 - t) ** 2;
-    const radius = pitch * (.38 + 2.8 * swell);
-    brush.globalAlpha = .73 * fade;
+    const fade = (1 - t) ** 1.56;
+    const radius = pitch * (.56 + 3.15 * swell);
+    brush.globalAlpha = .89 * fade;
     brush.drawImage(hitTexture('#ff487c'), x - radius, y - radius, radius * 2, radius * 2);
-    for (let i = 0; i < 12; i++) {
-      const angle = i * Math.PI / 6 + .15;
+    const core = pitch * (.67 + swell * .68);
+    brush.globalAlpha = Math.max(0, 1 - age / 260) * .84;
+    brush.drawImage(hitTexture('#ffbe80'), x - core, y - core, core * 2, core * 2);
+    for (let i = 0; i < 16; i++) {
+      const angle = i * Math.PI / 8 + .15;
       const reach = radius * (.56 + (i % 3) * .13);
       const px = x + Math.cos(angle) * reach;
-      const py = y + Math.sin(angle) * reach;
-      if (i % 2 === 0) smokePuff(px, py, pitch * (.26 + .44 * swell), fade * .68);
-      shimmer(px, py, pitch * (.31 - t * .25), i % 2 ? '#ff648e' : '#ffe3a2', fade, angle, true);
+      const py = y + Math.sin(angle) * reach - pitch * .17 * swell;
+      if (i % 2 === 0) smokePuff(px, py, pitch * (.32 + .55 * swell), fade * .8);
+      shimmer(px, py, pitch * (.34 - t * .27), i % 2 ? '#ff689b' : '#ffe3a2', fade, angle, true);
     }
     for (let i = 0; i < 3; i++) {
-      const ring = (age - i * 75) / 620;
+      const ring = (age - i * 86) / 690;
       if (ring < 0 || ring >= 1) continue;
       brush.globalAlpha = (1 - ring) ** 2 * .93;
       brush.strokeStyle = ['#fff1c6', '#ff6d9a', '#ffc780'][i];
-      brush.lineWidth = pitch * (.11 - ring * .087);
+      brush.lineWidth = pitch * (.14 - ring * .105);
       brush.beginPath();
-      brush.arc(x, y, pitch * (.27 + 2.3 * (1 - (1 - ring) ** 2)), 0, Math.PI * 2);
+      brush.arc(x, y, pitch * (.35 + 2.65 * (1 - (1 - ring) ** 2)), 0, Math.PI * 2);
       brush.stroke();
     }
   }
@@ -810,7 +818,7 @@ const feedback = (() => {
     const boardClear = cleared.size>=Math.ceil(cells.length*.62);
     const atomic = rareEffects.find(effect => effect.special === 'atomic');
     if (!wave && (bombs.length || rainbow || boardClear || spectacle || rocket || atomic)) {
-      const punch = boardClear ? 7 : atomic ? 6 : bombs.length ? 5.6 : rainbow || spectacle ? 5 : 4.5;
+      const punch = boardClear ? 7 : atomic ? 6 : bombs.length ? 6.3 : rainbow || spectacle ? 5 : 4.5;
       const strike = atomic ? atomic.start + atomicWindup : rocket ? launchWindup
         : bombs.length ? bombIgnition : Math.min(...impact.values());
       shakeBoard(layer.parentElement, punch, strike);

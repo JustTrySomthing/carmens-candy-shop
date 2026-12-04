@@ -433,11 +433,11 @@
   }
 
   function surpriseSpecial(roll) {
-    if (roll < .07) return 'atomic';
-    if (roll < .20) return 'bounce';
-    if (roll < .50) return 'rainbow';
-    if (roll < .72) return 'burst';
-    return roll < .86 ? 'row' : 'column';
+    if (roll < .09) return 'atomic';
+    if (roll < .22) return 'bounce';
+    if (roll < .52) return 'rainbow';
+    if (roll < .74) return 'burst';
+    return roll < .87 ? 'row' : 'column';
   }
 
   function specialRoute(board, origin, special, gridSize = size) {
