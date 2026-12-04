@@ -348,6 +348,8 @@ public final class MainActivity extends Activity {
                 case "/art-rainbow.webp":
                 case "/art-soda-rocket.webp":
                 case "/art-bonbon-bomb.webp":
+                case "/art-bouncing-bonbon.webp":
+                case "/art-atomic-jawbreaker.webp":
                 case "/art-win-star.webp":
                 case "/art-hammer.webp":
                 case "/art-shuffle.webp":

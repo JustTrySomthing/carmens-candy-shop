@@ -948,6 +948,8 @@ dialog::backdrop { background: #22152eb3; }
   --soda-rocket-art: url('art-soda-rocket.webp');
   --bonbon-bomb-art: url('art-bonbon-bomb.webp');
   --rainbow-drop-art: url('art-rainbow.webp');
+  --bouncing-bonbon-art: url('art-bouncing-bonbon.webp');
+  --atomic-jawbreaker-art: url('art-atomic-jawbreaker.webp');
 }
 .candy.berry { --candy-art: url('art-berry.webp'); }
 .candy.lemon { --candy-art: url('art-lemon.webp'); }
@@ -956,6 +958,8 @@ dialog::backdrop { background: #22152eb3; }
 .candy.orange { --candy-art: url('art-orange.webp'); }
 .candy.blue { --candy-art: url('art-blue.webp'); }
 .candy.special-rainbow { --candy-art: var(--rainbow-drop-art); }
+.candy.special-bounce { --candy-art: var(--bouncing-bonbon-art); }
+.candy.special-atomic { --candy-art: var(--atomic-jawbreaker-art); }
 .board .candy, .target .candy, .result-order-left .candy {
   --tilt: 0deg;
   border: 0;
@@ -1613,6 +1617,25 @@ dialog {
 [data-creates="row"]::after { rotate: 90deg; }
 [data-creates="burst"] { --reward-art: var(--bonbon-bomb-art); }
 [data-creates="rainbow"] { --reward-art: var(--rainbow-drop-art); }
+[data-creates="bounce"] { --reward-art: var(--bouncing-bonbon-art); }
+[data-creates="atomic"] { --reward-art: var(--atomic-jawbreaker-art); }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-quiet-motion]) #board:not(.tiles-moving) .cell:not(.pop) .candy[class*="special-"]::before {
+    position: absolute;
+    inset: 12%;
+    border-radius: 50%;
+    pointer-events: none;
+    background: radial-gradient(ellipse at 32% 23%, #fff9d290, #fff2bd25 24%, transparent 58%);
+    content: '';
+    animation: special-glint 3.8s ease-in-out infinite;
+  }
+  #board .cell:nth-child(3n+1) .candy[class*="special-"]::before { animation-delay: -.9s; }
+  #board .cell:nth-child(3n+2) .candy[class*="special-"]::before { animation-delay: -2.1s; }
+}
+@keyframes special-glint {
+  0%, 62%, 100% { opacity: 0; }
+  77% { opacity: .72; }
+}
 #board.is-previewing-group .cell:not(.press-group, .rejected)::after,
 #board:is(.is-targeting, .tiles-moving, .is-previewing-blast) .cell:not(.rejected)::after { content: none; }
 #board .cell.press-group {

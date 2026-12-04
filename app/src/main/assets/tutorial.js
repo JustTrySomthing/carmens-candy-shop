@@ -37,7 +37,7 @@
     },
     {
       title: 'Make a Bonbon Bomb',
-      instruction: 'Tap a berry candy with a bomb outline. A group of seven to nine makes a Bonbon Bomb.',
+      instruction: 'Tap a berry candy with a bomb outline. A group of seven or eight makes a Bonbon Bomb.',
       rows: ['MLVL', 'BBBV', 'LBBM', 'BBVL'],
       target: 5,
       success: 'Bonbon Bomb made!'
@@ -51,7 +51,7 @@
     },
     {
       title: 'Make a Rainbow Drop',
-      instruction: 'Tap a berry candy with a round outline. A group of ten or more makes a Rainbow Drop.',
+      instruction: 'Tap a berry candy with a round outline. A group of nine to twelve makes a Rainbow Drop.',
       rows: ['BBBL', 'BBBV', 'BBBM', 'LBBL'],
       target: 5,
       success: 'Rainbow Drop made!'
@@ -64,11 +64,24 @@
       success: 'You cleared every berry candy on the board.'
     },
     {
+      title: 'Bounce a Bouncing Bonbon',
+      instruction: 'A group of 13 to 15 makes one. Tap it to send it bouncing across the board.',
+      rows: ['MLVL', 'LBVM', 'VMLB', 'BLMV'],
+      target: 9, special: 'bounce',
+      success: 'Four bounces cleared four candies.'
+    },
+    {
+      title: 'Launch an Atomic Jawbreaker',
+      instruction: 'A group of 16 or more makes one. Tap it to clear the tiles directly above it.',
+      rows: ['MLVL', 'LBVM', 'VMLB', 'BLMV'],
+      target: 14, special: 'atomic',
+      success: 'The blast cleared straight up to the top.'
+    },
+    {
       title: 'Meet the Boosters',
       instruction: 'Use these tools to fill tricky orders without spending a move.'
     }
   ];
-  const sounds = { row: 'rocket', column: 'rocket', burst: 'bomb', rainbow: 'rainbow' };
   let step = 0;
 
   function renderLesson() {
@@ -119,7 +132,7 @@
       ? { cells: new Set([index]), creations: new Map(), origin: index }
       : engine.groupPlan(pieces, index, gridSize);
     const cleared = engine.expand(pieces, plan, gridSize);
-    const sound = sounds[lesson.special] || (plan.creations.size ? 'made' : '');
+    const sound = activationSounds[lesson.special] || (plan.creations.size ? 'made' : '');
     feedback.unlock();
     feedback.clearSound(sound);
     feedback.haptic(sound || 'match');

@@ -52,7 +52,15 @@
     }
   ];
 
-  levels.forEach(level => { level.mode = 'pop'; });
+  const openingOrderIncrease = [3, 1, 3, 1, 3, 1];
+  levels.forEach((level, index) => {
+    level.mode = 'pop';
+    const extra = openingOrderIncrease[index];
+    if (!extra) return;
+    level.legacyGoal = level.goal;
+    level.goal = Object.fromEntries(Object.entries(level.legacyGoal).map(([color, amount]) =>
+      [color, color === 'frost' ? amount : amount + extra]));
+  });
 
   const chapters = [
     { name: 'The Market', theme: 'market', story: 'Open the first stall and make a name for your sweets.' },
@@ -222,7 +230,9 @@
     if (cells.size < 2) return null;
     const creations = new Map();
     let special = null;
-    if (cells.size >= 10) special = 'rainbow';
+    if (cells.size >= 16) special = 'atomic';
+    else if (cells.size >= 13) special = 'bounce';
+    else if (cells.size >= 9) special = 'rainbow';
     else if (cells.size >= 7) special = 'burst';
     else if (cells.size >= 5) {
       const width = new Set([...cells].map(i => i % gridSize)).size;
@@ -364,7 +374,11 @@
       const first = board[a].special;
       const second = board[b].special;
       let combo;
-      if (first === 'rainbow' && second === 'rainbow') {
+      if ([first, second].some(special => special === 'bounce' || special === 'atomic')) {
+        if (first === 'rainbow') rainbowColors.set(a, board[b].color);
+        if (second === 'rainbow') rainbowColors.set(b, board[a].color);
+        combo = 'Special duet';
+      } else if (first === 'rainbow' && second === 'rainbow') {
         board.forEach((_, i) => cells.add(i));
         combo = 'Prism fireworks';
       } else if (first === 'rainbow' || second === 'rainbow') {
@@ -416,6 +430,39 @@
     }
   }
 
+  function surpriseSpecial(roll) {
+    if (roll < .02) return 'atomic';
+    if (roll < .06) return 'bounce';
+    if (roll < .36) return 'rainbow';
+    if (roll < .63) return 'burst';
+    return roll < .815 ? 'row' : 'column';
+  }
+
+  function specialRoute(board, origin, special, gridSize = size) {
+    if (special === 'atomic') {
+      const route = [];
+      for (let index = origin - gridSize; index >= 0; index -= gridSize) route.push(index);
+      return route;
+    }
+    // Seed the route from this board so the preview and the actual bounce agree.
+    let seed = origin + 101;
+    for (const piece of board) seed = Math.imul(seed ^ (colors.indexOf(piece?.color) + 1), 16777619);
+    const remaining = board.flatMap((piece, index) => piece && index !== origin ? [index] : []);
+    const route = [];
+    let current = origin;
+    while (remaining.length && route.length < 4) {
+      const col = current % gridSize;
+      const side = col < gridSize / 2 ? 1 : -1;
+      const across = remaining.filter(index => (index % gridSize - col) * side >= 2);
+      const candidates = across.length ? across : remaining;
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      current = candidates[seed % candidates.length];
+      route.push(current);
+      remaining.splice(remaining.indexOf(current), 1);
+    }
+    return route;
+  }
+
   function expand(board, { cells, creations, rainbowColors }, gridSize = size) {
     const all = new Set(cells);
     for (const i of all) {
@@ -424,6 +471,8 @@
       if (tile.special === 'rainbow') {
         const color = rainbowColors?.get(i) || tile.color;
         board.forEach((piece, n) => { if (piece && piece.color === color) all.add(n); });
+      } else if (tile.special === 'bounce' || tile.special === 'atomic') {
+        for (const hit of specialRoute(board, i, tile.special, gridSize)) all.add(hit);
       } else if (tile.special) {
         addBlast(all, i, tile.special, 1, gridSize);
       }
@@ -456,7 +505,7 @@
     return drops;
   }
 
-  const engine = { size, count, colors, levels, chapters, chapterIndexAt, adjacent, swap, runs, hint, createBoard, shuffledBoard, matchPlan, swapPlan, popPlan, groupPlan, paintColor, expand, refill, cascadeLimits, cascadePlan };
+  const engine = { size, count, colors, levels, chapters, chapterIndexAt, adjacent, swap, runs, hint, createBoard, shuffledBoard, matchPlan, swapPlan, popPlan, groupPlan, paintColor, expand, refill, cascadeLimits, cascadePlan, specialRoute, surpriseSpecial };
   if (typeof module !== 'undefined' && module.exports) module.exports = engine;
   else root.BonbonEngine = engine;
 })(globalThis);

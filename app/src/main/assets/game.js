@@ -18,7 +18,9 @@ const labels = {
   berry: 'Berry candy', lemon: 'Lemon candy', mint: 'Mint candy',
   violet: 'Grape candy', orange: 'Orange candy', blue: 'Blueberry candy', frost: 'Frosting layer'
 };
-const specials = { row: 'Soda Rocket', column: 'Soda Rocket', burst: 'Bonbon Bomb', rainbow: 'Rainbow Drop' };
+const specials = { row: 'Soda Rocket', column: 'Soda Rocket', burst: 'Bonbon Bomb', rainbow: 'Rainbow Drop', bounce: 'Bouncing Bonbon', atomic: 'Atomic Jawbreaker' };
+const activationSounds = { row: 'rocket', column: 'rocket', burst: 'bomb', rainbow: 'rainbow', bounce: 'bounce', atomic: 'atomic' };
+const specialActions = { bounce: ', bounces onto four tiles', atomic: ', clears straight up' };
 const directions = { row: 'across the row', column: 'down the column' };
 const boosterNames = { hammer: 'Hammer', shuffle: 'Shuffle', star: 'Sugar Star', paint: 'Candy Paint' };
 const boosterTypes = Object.keys(boosterNames);
@@ -176,7 +178,7 @@ function renderBoard(drops = new Map()) {
     const glazed = state.glaze.includes(i);
     const flavor = piece.special ? specials[piece.special] : labels[piece.color];
     const effect = directions[piece.special] ? ', fires ' + directions[piece.special]
-      : piece.special === 'rainbow' ? ', clears ' + labels[piece.color] : '';
+      : piece.special === 'rainbow' ? ', clears ' + labels[piece.color] : specialActions[piece.special] || '';
     const position = (Math.floor(i / size) + 1) + ', column ' + (i % size + 1);
     const reward = rewards.get(i);
     const creates = reward ? ', makes a ' + specials[reward] + (directions[reward] ? ' that fires ' + directions[reward] : '') : '';
@@ -245,9 +247,13 @@ function renderHUD() {
   renderControls();
 }
 
+function orderTotals() {
+  return !state.raisedOpeningOrder && level.legacyGoal ? level.legacyGoal : level.goal;
+}
+
 function renderOrderProgress() {
   // Use the displayed counts so progress advances when the pieces land.
-  const goals = Object.entries(level.goal).filter(([, total]) => total > 0);
+  const goals = Object.entries(orderTotals()).filter(([, total]) => total > 0);
   const targets = $('targets');
   let completed = 0;
   for (const [goal, total] of goals) {
@@ -271,7 +277,7 @@ function updateGoalCounter(target, color, remaining) {
   target.title = summary;
   target.dataset.amount = remaining;
   target.classList.toggle('complete', remaining === 0);
-  target.style.setProperty('--filled', Math.min(1, 1 - remaining / level.goal[color]));
+  target.style.setProperty('--filled', Math.min(1, 1 - remaining / orderTotals()[color]));
   target.lastElementChild.textContent = remaining ? remaining.toLocaleString('en-US') : '✓';
   if (previous !== undefined && remaining === 0) {
     feedback.goalFilled(target.lastElementChild, color);
@@ -394,6 +400,7 @@ function makeAttempt(index, seed = Math.floor(Math.random() * 4294967296), strea
     groupsUntilSurprise: firstSurprise(index),
     opening: Boolean(config.lesson)
   };
+  if (config.legacyGoal) attempt.raisedOpeningOrder = true;
   attempt.board = engine.createBoard(config.colors, boardRandom(attempt), config.mode, config.opening);
   if (index >= 4 && streak >= 3) {
     const prepared = new Set(config.opening?.map(([tile]) => tile) || []);
@@ -611,10 +618,9 @@ function surpriseCandy() {
   if (--state.groupsUntilSurprise > 0) return null;
   const random = boardRandom(state);
   state.groupsUntilSurprise = firstSurprise(levelIndex) + Math.floor(random() * 3);
-  const choices = levelIndex < 8 ? ['row', 'column', 'burst'] : ['row', 'column', 'burst', 'burst', 'rainbow'];
   return {
     color: engine.colors[Math.floor(random() * level.colors)],
-    special: choices[Math.floor(random() * choices.length)]
+    special: engine.surpriseSpecial(random())
   };
 }
 
@@ -674,7 +680,7 @@ async function clearWave(plan, bonus, wave) {
   const special = [...cleared].find(i => !plan.creations.has(i) && state.board[i].special);
   const creation = plan.creations.values().next().value;
   const activation = special === undefined ? '' : {
-    row: 'Soda Rocket launch', column: 'Soda Rocket launch', burst: 'Bonbon Bomb blast', rainbow: 'Rainbow rush'
+    row: 'Soda Rocket launch', column: 'Soda Rocket launch', burst: 'Bonbon Bomb blast', rainbow: 'Rainbow rush', bounce: 'Bouncing Bonbon', atomic: 'Atomic Jawbreaker'
   }[state.board[special].special];
   const spectacle = !wave && (cleared.size >= 24 || (Boolean(plan.combo) && cleared.size >= 20));
   const power = Boolean(wave || plan.combo || plan.effect || activation) || cleared.size >= 10;
@@ -683,7 +689,7 @@ async function clearWave(plan, bonus, wave) {
     : plan.combo || (plan.effect && { hammer: 'Hammer smash', star: 'Sugar Star' }[plan.effect])
     || activation || (creation ? specials[creation.special] + ' made!' : '');
   const sound = plan.combo || plan.effect ? 'combo' : special === undefined ? (creation ? 'made' : '')
-    : { row: 'rocket', column: 'rocket', burst: 'bomb', rainbow: 'rainbow' }[state.board[special].special];
+    : activationSounds[state.board[special].special];
   if (wave) {
     note(caption, true);
     for (const i of cleared) cells[i].classList.add('cascade-ready');

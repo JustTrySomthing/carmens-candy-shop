@@ -68,7 +68,7 @@ const progressBackup = (() => {
         Object.keys(goal).every(name => Object.keys(entry.goal).includes(name)) &&
         Array.isArray(entry.board) && entry.board.length === count &&
         entry.board.every(piece => isObject(piece) && colors.includes(piece.color) &&
-          (piece.special == null || ['row', 'column', 'burst', 'rainbow'].includes(piece.special))) &&
+          (piece.special == null || ['row', 'column', 'burst', 'rainbow', 'bounce', 'atomic'].includes(piece.special))) &&
         (entry.catchMovesUsed === undefined || number(entry.catchMovesUsed, window.CandyCatch.limits.movesPerLevel)) &&
         (entry.candyCatchBonus === undefined || entry.status === 'won' && catchMilestone(Number(key) + 1) &&
           isObject(entry.candyCatchBonus) && (entry.candyCatchBonus.result === undefined || number(entry.candyCatchBonus.result))) &&
