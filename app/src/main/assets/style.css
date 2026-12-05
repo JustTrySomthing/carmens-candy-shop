@@ -434,7 +434,6 @@ dialog p { margin-top: 7px; color: var(--muted); font-size: 14px; line-height: 1
   box-shadow: inset 0 0 0 2px #5b83bd90, inset 0 0 0 4px #eefaffd9;
 }
 .board-note.combo { color: #85409e; }
-.board.pop-mode .cell:not(.pop):hover .candy { filter: brightness(1.13); }
 
 .event-card h3 { margin: 0; font: 800 18px/1.05 var(--heading); letter-spacing: -.032em; }
 
@@ -1561,39 +1560,11 @@ body {
 .board-status .coach-tip button { min-height: 24px; color: #fff4e0; background: #e1b07e36; }
 .board-status .board-note { padding: 0 5px; font-size: 11px; line-height: 1.18; }
 .board-status .board-note.has-coach { clip-path: inset(50%); }
-.board-status.is-rejected .board-note {
-  clip-path: none;
-  border-radius: 10px;
-  color: #ffe3d6;
-  background: linear-gradient(90deg, transparent, #702a4c77, transparent);
-}
-.board-status.is-rejected .coach-tip { visibility: hidden; }
 .board-status.show-order-hint .board-note { clip-path: none; }
 .board-status.show-order-hint .coach-tip { visibility: hidden; }
 .board-status.show-order-hint #board-note {
   font-size: 12px;
   line-height: 1.15;
-}
-.board .cell.rejected {
-  outline: 2px solid #ffb7c4;
-  outline-offset: -2px;
-  box-shadow: inset 0 0 12px #ff799c68;
-}
-.board .cell.rejected::after {
-  position: absolute;
-  z-index: 1;
-  top: 1px;
-  right: 1px;
-  width: 13px;
-  height: 13px;
-  border: 1px solid #ffb7c4;
-  border-radius: 50%;
-  background:
-    linear-gradient(45deg, transparent 41%, #ffe9e4 42% 58%, transparent 59%) center / 55% 55% no-repeat,
-    linear-gradient(-45deg, transparent 41%, #ffe9e4 42% 58%, transparent 59%) center / 55% 55% no-repeat,
-    #813451;
-  pointer-events: none;
-  content: '';
 }
 .boosters { padding: 6px 10px; border-radius: 18px; }
 .booster-list { margin-top: 0; gap: 4px; container-type: inline-size; }
@@ -1675,12 +1646,12 @@ dialog {
   box-shadow: inset 0 1px #fff5d9b8, 0 3px 0 #1e12298f, 0 6px 16px #21102069;
 }
 #board-shell .board { background: linear-gradient(155deg, #312040e8, #1b1429ed); }
-#board .cell:not(.frost, .glaze, .coached, .rejected) {
+#board .cell:not(.frost, .glaze, .coached) {
   border-color: transparent;
   box-shadow: inset 0 -1px #f3d5ff1a;
 }
 
-:is(#board .cell, .practice-tile, .guide-outline-tile)[data-creates]:not(.rejected, .pop)::after {
+:is(#board .cell, .practice-tile, .guide-outline-tile)[data-creates]:not(.pop)::after {
   position: absolute;
   inset: 0;
   width: 76%;
@@ -1694,15 +1665,15 @@ dialog {
 [data-creates="row"], [data-creates="column"] { --reward-art: var(--soda-rocket-art); }
 [data-creates="row"]::after { rotate: 90deg; }
 [data-creates="burst"] { --reward-art: var(--bonbon-bomb-art); }
-:is(#board .cell, .practice-tile, .guide-outline-tile)[data-creates="rainbow"]:not(.rejected, .pop)::after {
+:is(#board .cell, .practice-tile, .guide-outline-tile)[data-creates="rainbow"]:not(.pop)::after {
   --reward-art: url('rainbow-drop-outline.svg');
   filter: drop-shadow(0 .7px .55px #211421c7);
 }
-:is(#board .cell, .practice-tile, .guide-outline-tile)[data-creates="bounce"]:not(.rejected, .pop)::after {
+:is(#board .cell, .practice-tile, .guide-outline-tile)[data-creates="bounce"]:not(.pop)::after {
   --reward-art: url('bouncing-bonbon-outline.svg');
   filter: drop-shadow(0 .7px .55px #211421c7);
 }
-:is(#board .cell, .practice-tile, .guide-outline-tile)[data-creates="atomic"]:not(.rejected, .pop)::after {
+:is(#board .cell, .practice-tile, .guide-outline-tile)[data-creates="atomic"]:not(.pop)::after {
   --reward-art: url('atomic-jawbreaker-outline.svg');
   filter: drop-shadow(0 .7px .55px #211421c7);
 }
@@ -1723,7 +1694,7 @@ dialog {
   0%, 62%, 100% { opacity: 0; }
   77% { opacity: .72; }
 }
-#board:is(.is-targeting, .tiles-moving) .cell:not(.rejected)::after { content: none; }
+#board:is(.is-targeting, .tiles-moving) .cell::after { content: none; }
 #board .cell.suggest {
   outline: 2px dashed #ffe49e;
   outline-offset: -3px;
@@ -1762,7 +1733,7 @@ dialog {
   48% { outline-color: #fff2a5ba; box-shadow: inset 0 0 17px 4px #ffd255bb, inset 0 0 5px 1px #fff0aacc; }
 }
 
-#board .cell:not(.frost, .glaze, .coached, .rejected) .candy:not([class*="special-"]) {
+#board .cell:not(.frost, .glaze, .coached) .candy:not([class*="special-"]) {
   width: 95%;
   height: 95%;
 }

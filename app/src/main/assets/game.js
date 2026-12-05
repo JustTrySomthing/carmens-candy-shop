@@ -88,7 +88,6 @@ let pendingTap = null;
 let keyboardCell = 0;
 let coached = [];
 let checkpointSaved = false;
-let rejection;
 let progressAction;
 let backupBusy = false;
 let bonusRevealTimer;
@@ -256,34 +255,11 @@ function frostHint() {
 }
 
 function note(message = frostHint(), emphasis = false) {
-  clearRejection();
   $('board-status').classList.remove('show-order-hint');
   const line = $('board-note');
   line.removeAttribute('aria-label');
   line.textContent = message;
   line.classList.toggle('combo', emphasis);
-}
-
-function clearRejection() {
-  if (!rejection) return;
-  clearTimeout(rejection.timer);
-  rejection.tile.classList.remove('rejected');
-  rejection.motion?.cancel();
-  $('board-status').classList.remove('is-rejected');
-  rejection = undefined;
-}
-
-function rejectTap(index, message = 'Tap a group of matching candies.') {
-  note(message);
-  const tile = cells[index];
-  tile.classList.add('rejected');
-  $('board-status').classList.add('is-rejected');
-  const motion = feedback.motion() ? tile.firstElementChild.animate?.([
-    { translate: '0' }, { translate: '-2px' }, { translate: '2px' }, { translate: '0' }
-  ], { duration: 165, easing: 'ease-in-out' }) : null;
-  rejection = { tile, motion, timer: setTimeout(note, 1400) };
-  feedback.chime([329.63, 261.63], .029, .047);
-  feedback.haptic('reject');
 }
 
 function updateFocus(index) {
@@ -747,10 +723,8 @@ function endTurn() {
 
 function tryPop(at) {
   const plan = engine.popPlan(state.board, at);
-  if (!plan) {
-    rejectTap(at);
-    return;
-  }
+  if (!plan) return;
+  feedback.unlock();
   beginTurn();
   finishCoach();
   state.moves--;
@@ -1151,12 +1125,11 @@ function useTargetedBooster(index) {
 
 function tap(index) {
   if (!canAct()) return;
-  feedback.unlock();
   if (booster) {
+    feedback.unlock();
     useTargetedBooster(index);
     return;
   }
-  hideHints();
   tryPop(index);
 }
 
