@@ -487,7 +487,6 @@ function renderControls() {
   extraMove.disabled = state.status !== 'active' || !canSpendBonusMove();
   extraMove.setAttribute('aria-label', 'Use one extra move, ' + moves + ' available');
   moveCharge.textContent = Math.min(moves, 99);
-  moveCharge.classList.toggle('has-many', moves >= 10);
   for (const type of boosterTypes) {
     const button = $(type);
     const stock = boosterCount(type);
@@ -495,7 +494,6 @@ function renderControls() {
     button.disabled = locked || state.status !== 'active' || !available;
     const charge = button.querySelector('.charge');
     charge.textContent = stock || (available ? '+' : '0');
-    charge.classList.toggle('has-many', stock >= 10);
     button.setAttribute('aria-label', boosterNames[type] + (!stock && available
       ? ', uses one supply' : ', ' + stock + (stock === 1 ? ' charge' : ' charges')));
     if (type !== 'shuffle') button.setAttribute('aria-pressed', booster === type);
