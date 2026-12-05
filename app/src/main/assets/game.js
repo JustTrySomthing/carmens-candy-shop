@@ -723,7 +723,19 @@ function endTurn() {
 
 function tryPop(at) {
   const plan = engine.popPlan(state.board, at);
-  if (!plan) return;
+  if (!plan) {
+    if (feedback.motion()) {
+      const candy = cells[at].firstElementChild;
+      if (candy.classList.contains('tap-blink')) return;
+      candy.classList.add('tap-blink');
+      const shadow = getComputedStyle(candy).filter;
+      const flash = shadow === 'none' ? 'brightness(1.14)' : shadow + ' brightness(1.14)';
+      feedback.animate(candy, [
+        { filter: shadow }, { filter: flash, offset: .34 }, { filter: shadow }
+      ], 165, 'ease-in-out').finally(() => candy.classList.remove('tap-blink'));
+    }
+    return;
+  }
   feedback.unlock();
   beginTurn();
   finishCoach();
