@@ -1345,11 +1345,14 @@ const feedback = (() => {
     sugarBurst(layer, '81%', '63%', ['#fff1ae', '#a8f1d9', '#bea8ff'], 10, 44, 295);
   }
 
-  function celebrate(layer, stars) {
+  function celebrate(layer, slots, starStarts) {
     if (!motion()) return;
     const palette = ['#ffb946', '#ffe6a3', '#ef75a8', '#caa4ff', '#79dfbe'];
     const bursts = [8, 12, 21];
+    const stars = starStarts.length;
     for (let star = 0; star < stars; star++) {
+      const landing = starStarts[star] + 442;
+      sugarBurst(slots[star], '50%', '50%', ['#ffe08b', '#fff7df', '#ff9bcd'], 10 + star * 3, 34 + star * 6, landing);
       for (let i = 0; i < bursts[star]; i++) {
         const piece = document.createElement('i');
         const spread = 24 + stars * 9;
@@ -1357,7 +1360,7 @@ const feedback = (() => {
         piece.style.setProperty('--x', (32 + star * 18 + (Math.random() - .5) * 15) + '%');
         piece.style.setProperty('--drift', drift + 'px');
         piece.style.setProperty('--rise', -(26 + Math.random() * (28 + stars * 14)) + 'px');
-        piece.style.setProperty('--wait', (245 + star * 155 + Math.random() * 105) + 'ms');
+        piece.style.setProperty('--wait', (landing + Math.random() * 105) + 'ms');
         piece.style.setProperty('--spin', (Math.random() < .5 ? -1 : 1) * (140 + Math.random() * 210) + 'deg');
         piece.style.setProperty('--flavor', palette[(i + star) % palette.length]);
         layer.append(piece);

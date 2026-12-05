@@ -109,7 +109,7 @@
       <div class="game-top">
         <div class="order-progress">
           <div class="order-progress-label">
-            <span id="order-progress-label">Order progress</span>
+            <span id="order-progress-label">Progress…</span>
             <strong id="order-progress-percent" aria-hidden="true">0%</strong>
           </div>
           <div class="order-progress-track" id="order-progress" role="progressbar"
@@ -117,7 +117,8 @@
             <span class="order-progress-fill" aria-hidden="true"></span>
           </div>
         </div>
-        <button class="hint-button" id="hint-button" type="button" title="Find a move for your order"><svg class="icon" aria-hidden="true"><use href="#i-bulb"></use></svg><span id="hint-text">Hint</span></button>
+        <button class="hint-button" id="hint-button" type="button" title="Find a move for your order"><span id="hint-text">Hint</span></button>
+        <template id="hint-marker-template"><svg class="icon hint-marker" aria-hidden="true"><use href="#i-bulb"></use></svg></template>
       </div>
       <div class="board-slot" id="board-slot">
         <div class="board-shell" id="board-shell">
@@ -171,6 +172,7 @@
         <li>Tap two or more matching candies that share an edge. Each group you tap uses one move.</li>
         <li>Falling candies can set off a Sugar Cascade when they land next to two new neighbors of the same color. Cascades clear candies without spending another move.</li>
         <li>Clear the candy on an icy square to remove a frosting layer. A double rim takes two clears.</li>
+        <li><b>Moves</b> shows how many turns you have left. The <b>Progress…</b> bar shows how much of your order you’ve filled.</li>
         <li>Use <b>Hint</b> to find a move that helps fill your order or makes a special.</li>
       </ul>
     </section>
@@ -236,18 +238,22 @@
           <img src="art-candy-paint.webp" alt="" width="40" height="40">
           <div><h4>Candy Paint</h4><p>Recolor a plain candy so it joins a neighboring group. Tap to preview, then tap it again to paint.</p></div>
         </li>
+        <li class="guide-item">
+          <img src="art-extra-move.webp" alt="" width="40" height="40">
+          <div><h4>Extra Moves</h4><p>Tap the pink plus cookie at the far right to add one move. Its badge shows how many you have. You can use up to two per level.</p></div>
+        </li>
       </ul>
-      <p>You start with one of each booster. Your first clear and first three-star finish each earn a point. At eight points, choose a booster to save.</p>
+      <p>You start with one of each booster and one Extra Move. Your first clear and first three-star finish each earn a point. At eight points, choose a booster to save.</p>
     </section>
     <section class="guide-section" aria-labelledby="guide-rewards">
       <h3 id="guide-rewards">Stars</h3>
       <ul class="guide-rules">
-        <li>Finish with at least four moves left for two stars, or eight moves left for three stars. Star milestones award supplies automatically.</li>
+        <li>Every filled order earns a star. Finish with at least four moves left for two stars, or eight moves left for three. Your stars, coins earned, and moves left appear on the win screen. Star milestones award supplies automatically.</li>
       </ul>
     </section>
     <section class="guide-section" aria-labelledby="guide-coins">
       <h3 id="guide-coins">Coins</h3>
-      <p>Clear 40 candies to earn 2 coins, up to 6 per level across retries. Finishing an order pays 8, 12, or 18 coins for one, two, or three stars. Improve your best rating to earn the difference. Tap Shop to spend your coins.</p>
+      <p>Clear 40 candies to earn 2 coins, up to 6 per level across retries. Finishing an order pays 8, 12, or 18 coins for one, two, or three stars. Improve your best rating to earn the difference. Your coin balance is at the top of the board. Tap Shop to buy boosters or Extra Moves.</p>
     </section>
     <section class="guide-section" aria-labelledby="guide-bonuses">
       <h3 id="guide-bonuses">Bonus games</h3>
@@ -393,10 +399,9 @@
       <img class="receipt-mascot" id="receipt-mascot" src="carmen-celebration.webp" alt="" width="448" height="448" loading="lazy" decoding="async" hidden>
     </div>
     <div class="result-content">
-      <div class="result-stars" id="result-stars" aria-hidden="true"></div>
+      <div class="result-stars" id="result-stars" role="img" aria-hidden="true"></div>
       <h2 id="result-title"></h2>
       <p id="result-summary"></p>
-      <div class="result-coin-row" id="result-coins" hidden><strong id="result-coin-credit"></strong><div id="result-wallet"></div></div>
       <p id="result-star-supplies" role="status" hidden></p>
       <section class="result-order-left" id="result-order-left" aria-labelledby="result-order-heading" hidden>
         <h3 id="result-order-heading">Left in your order</h3>
@@ -408,7 +413,8 @@
         <div id="booster-reward-options" class="booster-reward-options"></div>
       </section>
       <dl class="result-totals" id="result-totals" hidden>
-        <div><dt>Moves left</dt><dd id="result-moves"></dd></div>
+        <div id="result-moves-card"><dt>Moves left</dt><dd id="result-moves"></dd></div>
+        <div id="result-coins" hidden><dt>Coins earned</dt><dd id="result-wallet"></dd></div>
       </dl>
       <button type="button" class="primary-button" id="result-main"></button>
       <button type="button" class="secondary-button" id="result-bonus-move" hidden>Use 1 extra move</button>

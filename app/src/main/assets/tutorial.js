@@ -79,7 +79,7 @@
     },
     {
       title: 'Meet the Boosters',
-      instruction: 'Use these tools to fill tricky orders without spending a move.'
+      instruction: 'Watch the Progress bar as you fill your order. Tap the pink cookie below the board to add a move. A win reveals your stars and any coins earned.'
     }
   ];
   let step = 0;

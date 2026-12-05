@@ -56,3 +56,28 @@ button.coin-wallet:active { filter: brightness(1.2); }
 #word-wallet .candy-coin,#catch-wallet .candy-coin { --coin-size:14px; }
 #word-wallet svg,#catch-wallet svg { width:13px; height:13px; }
 .bonus-coin-credit { margin:4px 0; color:#ffdfa3; font-size:13px; font-weight:800; }
+
+.coin-flight-featured {
+  --coin-size: 29px;
+  filter: drop-shadow(0 0 6px #ffce64b0);
+}
+.coin-flight-glint, .coin-spark-gold {
+  width: 9px;
+  height: 9px;
+  background: #fff3ad;
+  clip-path: polygon(50% 0%, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0% 50%, 38% 38%);
+}
+.coin-flight-glint { position: fixed; z-index: 89; pointer-events: none; }
+.coin-spark-gold { inset: calc(50% - 4.5px) auto auto calc(50% - 4.5px); }
+.coin-gain {
+  position: fixed;
+  z-index: 91;
+  pointer-events: none;
+  padding: 2px 5px;
+  border: 1px solid #ffd67c91;
+  border-radius: 8px;
+  background: #46283f;
+  color: #ffe9ac;
+  font: 800 14px/1.1 var(--heading, system-ui);
+  font-variant-numeric: tabular-nums;
+}

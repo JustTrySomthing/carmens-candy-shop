@@ -93,25 +93,27 @@ let rejection;
 let progressAction;
 let backupBusy = false;
 let bonusRevealTimer;
+let resultCoinTimer;
 const cells = [];
 const pieceViews = new WeakMap();
 const pendingGoals = new Map();
 const goalFlights = new Set();
+const coinFlights = new Set();
 const coinShopDialog = $('coin-shop');
 let resumeBonusFromShop;
-let resultWalletBalance;
+let resultCoinCount = 0;
 const coinSound = fanfare => feedback.chime(fanfare
   ? [783.99, 1046.5, 1318.51, 1567.98] : [1046.5, 1318.51], .065, .042);
 const walletMotion = () => feedback.motion();
 const boardWallet = makeCoinWallet($('board-wallet'), {
   read: () => ({balance:save.coins}),
-  sound: coinSound, motion: walletMotion
+  sound: coinSound, motion: walletMotion, showcase: true
 });
 const shopWallet = makeCoinWallet($('shop-wallet'), {
   read: () => ({balance:save.coins}), motion: walletMotion
 });
 const resultWallet = makeCoinWallet($('result-wallet'), {
-  open: openCoinShop, read: () => ({balance:resultWalletBalance ?? save.coins}), sound: coinSound, motion: walletMotion
+  read: () => ({balance:resultCoinCount}), sound: coinSound, motion: walletMotion, countDuration: 470
 });
 
 function openCoinShop() {
@@ -199,7 +201,7 @@ function migrateCoinProgress(progress) {
   }
 }
 
-function collectClearCoins(cleared, creations) {
+function collectClearCoins(cleared, creations, impacts) {
   if (save.best[levelIndex]) return;
   const previous = save.coinClears[levelIndex] ?? 0;
   if (previous >= coinClearLimit) return;
@@ -208,10 +210,17 @@ function collectClearCoins(cleared, creations) {
   save.coinClears[levelIndex] = total;
   const payouts = Math.floor(total / candiesPerPayout) - Math.floor(previous / candiesPerPayout);
   if (!payouts) return;
-  save.coins += payouts * coinsPerPayout;
+  const amount = payouts * coinsPerPayout;
+  save.coins += amount;
   const first = candiesPerPayout - previous % candiesPerPayout - 1;
-  const origins = Array.from({length:payouts}, (_,i) => cells[removed[first+i*candiesPerPayout]].getBoundingClientRect());
-  boardWallet.collect(origins.flatMap(origin => [origin, origin]));
+  const origins = Array.from({ length: payouts }, (_, i) => {
+    const index = removed[first + i * candiesPerPayout];
+    const { left, top, width, height } = cells[index].getBoundingClientRect();
+    return { left, top, width, height, delay: impacts.get(index) ?? 0 };
+  });
+  const flight = boardWallet.collect(origins.flatMap(origin => [origin, origin]), { amount });
+  coinFlights.add(flight);
+  flight.then(() => coinFlights.delete(flight));
 }
 
 function candy(piece) {
@@ -573,6 +582,7 @@ function displayStage() {
   feedback.resetEffects();
   pendingGoals.clear();
   goalFlights.clear();
+  coinFlights.clear();
   $('targets').replaceChildren();
   renderBoard();
   renderHUD();
@@ -877,7 +887,7 @@ async function clearWave(plan, bonus, wave) {
   const impacts = feedback.clearEffects(cleared, state.board, cells, {
     power, spectacle, effect: plan.effect, origin: plan.origin, creations: plan.creations, beams: plan.beams, rocket, wave
   });
-  collectClearCoins(cleared, plan.creations);
+  collectClearCoins(cleared, plan.creations, impacts);
   flyOrder(collection.goals, positions, impacts);
   feedback.dropDebris(collection.debris, positions.origins, impacts, spectacle);
   await feedback.popTiles(cleared, cells, impacts);
@@ -934,7 +944,7 @@ async function resolve(plan, bonus = null, plainGroup = false) {
   writeSave();
   if (celebrateCascade) feedback.announce('Sugar Cascade ×' + wave);
   if (state.status !== 'active') {
-    await Promise.all(goalFlights);
+    await Promise.all([...goalFlights, ...coinFlights]);
     const reaction = (complete || cheer || bigMove) && carmenMotion.celebrate(bigMove);
     if (complete) {
       feedback.orderFilled($('order-heading'));
@@ -1212,7 +1222,8 @@ function renderResultActions() {
   const last = levelIndex + 1 === levels.length;
   resultDialog.classList.toggle('choosing-booster', choosing);
   $('result-booster-reward').hidden = !choosing;
-  $('result-totals').hidden = !won || choosing;
+  $('result-moves-card').hidden = !won || choosing;
+  $('result-totals').hidden = !won || (choosing && $('result-coins').hidden);
   $('result-title').textContent = choosing ? 'Booster earned!' : won
     ? (last ? 'Campaign complete!' : state.winMessage || 'Order filled!') : 'Out of moves';
   $('result-main').hidden = choosing;
@@ -1253,43 +1264,62 @@ function showResult(celebrate = false) {
   const stars = won ? state.stars : 0;
   $('receipt-label').textContent = 'Level ' + formatNumber(levelIndex + 1);
   resultDialog.classList.toggle('won', won);
-  resultDialog.classList.toggle('celebrating', won && celebrate && feedback.motion());
+  const animated = won && celebrate && feedback.motion();
+  resultDialog.classList.toggle('celebrating', animated);
   const showCarmen = won && celebrate && state.districtMilestone;
   resultDialog.classList.toggle('has-carmen', Boolean(showCarmen));
   resultDialog.dataset.stars = stars;
   $('receipt-mascot').hidden = !showCarmen;
   $('result-moves').textContent = formatNumber(state.moves);
   const award = $('result-stars');
-  award.replaceChildren(...(won
-    ? Array.from({ length: 3 }, (_, i) => element('span', 'victory-star' + (i < stars ? ' earned' : '')))
-    : [element('span', 'result-retry-mark', '✧')]));
+  award.setAttribute('aria-hidden', String(!won));
+  if (won) award.setAttribute('aria-label', stars + ' of 3 stars');
+  else award.removeAttribute('aria-label');
+  const starStarts = [180, 590, 1000].slice(0, stars);
+  const slots = won ? Array.from({ length: 3 }, (_, i) => {
+    const slot = element('span', 'victory-star');
+    if (i < stars) {
+      const image = element('img', 'victory-star-art');
+      image.src = 'art-win-star.webp';
+      image.alt = '';
+      slot.style.setProperty('--arrival', starStarts[i] + 'ms');
+      slot.append(image);
+    }
+    return slot;
+  }) : [element('span', 'result-retry-mark', '✧')];
+  award.replaceChildren(...slots);
   const confetti = $('receipt-confetti');
   confetti.replaceChildren();
-  if (won && celebrate) {
-    feedback.celebrate(confetti, stars);
-    if (showCarmen) feedback.districtFireworks(confetti);
-  }
-  const starsEarned = stars + ' of 3 stars';
-  $('result-summary').textContent = won
-    ? (boosterRewardDue() && state.winMessage ? state.winMessage + ' · ' : '') + starsEarned
+  const caption = $('result-summary');
+  caption.textContent = won
+    ? (showCarmen && !last ? 'Level ' + formatNumber(levelIndex + 2) + ' unlocked' : '')
     : 'Try again to fill the rest of your order.';
-  if (showCarmen && !last) {
-    $('result-summary').textContent += ' · Level ' + formatNumber(levelIndex + 2) + ' unlocked';
-  }
+  caption.hidden = !caption.textContent;
+  clearTimeout(resultCoinTimer);
+  const credit = won ? state.coinWin ?? 0 : 0;
+  const coinDelay = (starStarts.at(-1) ?? 0) + 710;
+  $('result-coins').hidden = !credit;
+  resultCoinCount = animated && credit ? 0 : credit;
+  resultWallet.refresh();
   renderResultActions();
   renderResultDetails(won);
   boardWallet.refresh();
-  const credit = won ? state.coinWin ?? 0 : 0;
-  $('result-coins').hidden = !credit;
-  $('result-coin-credit').textContent = '+' + credit + ' coins';
-  resultWalletBalance = credit && celebrate && walletMotion() ? save.coins - credit : undefined;
-  resultWallet.refresh();
   resultDialog.showModal();
-  if (credit && celebrate) {
-    resultWalletBalance = undefined;
-    const source = $('result-stars').getBoundingClientRect();
-    resultWallet.collect(Array.from({length:4}, (_,i) => ({left:source.left + source.width*(i+1)/5,
-      top:source.top + source.height/2, width:0, height:0})), {fanfare:true});
+  if (animated) {
+    feedback.celebrate(confetti, slots, starStarts);
+    if (showCarmen) feedback.districtFireworks(confetti);
+    if (credit) {
+      const attempt = state;
+      resultCoinTimer = setTimeout(() => {
+        if (state !== attempt || !resultDialog.open || bonusDialog.open) return;
+        resultCoinCount = credit;
+        const source = award.getBoundingClientRect();
+        resultWallet.collect(Array.from({ length: 4 }, (_, i) => ({
+          left: source.left + source.width * (.32 + i * .12),
+          top: source.top + source.height / 2, width: 0, height: 0
+        })), { fanfare: true });
+      }, coinDelay);
+    }
   }
   if ((state.wordSearchBonus || state.candyCatchBonus) && !boosterRewardDue()) {
     if (state.wordSearchBonus?.round || state.candyCatchBonus?.result !== undefined || celebrate && !feedback.motion()) openBonus();
@@ -1298,7 +1328,7 @@ function showResult(celebrate = false) {
       const attempt = state;
       bonusRevealTimer = setTimeout(() => {
         if (state === attempt && resultDialog.open) openBonus();
-      }, 1060);
+      }, credit ? coinDelay + 1300 : coinDelay + 350);
     }
   }
 }
@@ -1394,6 +1424,9 @@ function openBonus() {
   clearTimeout(bonusRevealTimer);
   if (bonusDialog.open || settingsDialog.open || state.status !== 'won' || boosterRewardDue() ||
       !(state.wordSearchBonus || state.candyCatchBonus)) return;
+  clearTimeout(resultCoinTimer);
+  resultCoinCount = state.coinWin ?? 0;
+  resultWallet.refresh();
   loadBonus(Boolean(state.candyCatchBonus), 'bonus');
 }
 
@@ -1473,8 +1506,15 @@ function advanceFromBonus(milestone, coinCredit = 0) {
   } else renderResultActions();
   if (coinCredit) {
     const origin = {left:bounds.left + bounds.width / 2,top:bounds.top + bounds.height * .64,width:0,height:0};
-    const wallet = milestone < levels.length ? boardWallet : resultWallet;
-    wallet.collect(Array(4).fill(origin), {fanfare:true,fromBalance:save.coins - coinCredit});
+    if (milestone < levels.length) {
+      boardWallet.collect(Array(4).fill(origin), {fanfare:true,fromBalance:save.coins - coinCredit,amount:coinCredit});
+    } else {
+      const fromBalance = state.coinWin ?? 0;
+      resultCoinCount = fromBalance + coinCredit;
+      $('result-coins').hidden = false;
+      renderResultActions();
+      resultWallet.collect(Array(4).fill(origin), {fanfare:true,fromBalance});
+    }
   }
 }
 
@@ -1756,8 +1796,7 @@ $('hint-button').addEventListener('click', () => {
   }
   suggested = state.board[hint.index].special ? [hint.index] : [...hint.plan.cells];
   suggested.forEach(i => cells[i].classList.add('suggest'));
-  hintMarker = $('hint-button').querySelector('svg').cloneNode(true);
-  hintMarker.classList.add('hint-marker');
+  hintMarker = $('hint-marker-template').content.firstElementChild.cloneNode(true);
   cells[hint.index].append(hintMarker);
   const message = describeOrderHint(hint);
   note(message, true);
@@ -1896,6 +1935,9 @@ $('help-button').addEventListener('click', () => {
 helpDialog.addEventListener('close', showSettings);
 document.querySelectorAll('[data-close]').forEach(button => {
   button.addEventListener('click', () => button.closest('dialog').close());
+});
+resultDialog.addEventListener('close', () => {
+  if (!resultDialog.open) clearTimeout(resultCoinTimer);
 });
 resultDialog.addEventListener('cancel', event => {
   if (boosterRewardDue() || state.wordSearchBonus || state.candyCatchBonus) event.preventDefault();

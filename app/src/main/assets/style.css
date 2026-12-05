@@ -778,10 +778,10 @@ dialog p { margin-top: 7px; color: var(--muted); font-size: 14px; line-height: 1
 }
 .result-content { padding: 0 20px 6px; }
 .result-stars { display: flex; justify-content: center; align-items: center; gap: 3px; margin: 8px 0 2px; animation: none; }
-.result-stars span { display: block; font-size: 33px; line-height: 1.23; animation: stars-in .43s cubic-bezier(.24,.65,.35,1.35) both; }
-.result-stars span:nth-child(2) { animation-delay: .09s; font-size: 42px; }
-.result-stars span:nth-child(3) { animation-delay: .18s; }
-.won .result-stars span { color: #b96d26; text-shadow: 0 1px #fff0cc; }
+.result-stars > span { display: block; font-size: 33px; line-height: 1.23; animation: stars-in .43s cubic-bezier(.24,.65,.35,1.35) both; }
+.result-stars > span:nth-child(2) { animation-delay: .09s; font-size: 42px; }
+.result-stars > span:nth-child(3) { animation-delay: .18s; }
+.won .result-stars > span { color: #b96d26; text-shadow: 0 1px #fff0cc; }
 #result-main { color: #fff; }
 
 @media (max-width: 700px) {
@@ -1351,10 +1351,10 @@ body {
 }
 .stage-shop-button {
   justify-self: center;
-  min-width: 44px;
+  min-width: 62px;
   font: 400 clamp(10px, 3.2cqi, 13px)/1 'DM Sans', system-ui, sans-serif;
 }
-.stage-nav { display:flex; align-items:center; justify-content:flex-end; gap:3px; padding-inline-end:clamp(3px,2cqi,8px); }
+.stage-nav { display:flex; align-items:center; justify-content:flex-end; gap:3px; padding-inline-end:1px; }
 .stage-shop-button, .stage-nav .nav-button {
   position: relative;
   display: grid;
@@ -1369,8 +1369,8 @@ body {
 }
 .stage-shop-button::before {
   position: absolute;
-  inset: 7px 0;
-  border: 1px solid #fff2df38;
+  inset: 6px 0;
+  border: 1px solid #fff2df64;
   border-radius: 8px;
   pointer-events: none;
   content: '';
@@ -1435,12 +1435,13 @@ body {
   border-radius: 19px;
 }
 .game-top {
+  --board-action-ink: #fff2e4;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: clamp(7px, 3vw, 12px);
   min-height: 42px;
-  padding: 3px 6px 7px;
+  padding: 4px 6px 10px;
 }
 .order-progress {
   display: grid;
@@ -1453,14 +1454,15 @@ body {
   justify-content: space-between;
   gap: 5px;
   color: #fff2d9;
-  font: 800 clamp(12px, 3.5vw, 15px)/1.12 var(--heading);
+  font: 650 clamp(12px, 3.5vw, 15px)/1.12 var(--heading);
 }
 .order-progress-label strong {
-  color: #ffdcac;
+  color: var(--board-action-ink);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .order-progress-track {
-  height: 11px;
+  height: 9px;
   overflow: hidden;
   border: 1px solid #e9bca852;
   border-radius: 99px;
@@ -1484,7 +1486,9 @@ body {
   justify-self: end;
   min-height: 32px;
   width: auto;
-  padding: 0 9px;
+  min-width: 44px;
+  padding: 0 7px;
+  color: var(--board-action-ink);
   border-radius: 9px;
   border-color: #efd4fb55;
 }
@@ -1597,6 +1601,7 @@ dialog {
     display: flex;
     flex-direction: column;
     align-self: center;
+    gap: 10px;
     height: auto;
     max-height: 100%;
     padding-inline: max(5px, env(safe-area-inset-left)) max(5px, env(safe-area-inset-right));
@@ -1612,10 +1617,10 @@ dialog {
   .board-slot .board-shell { position: absolute; place-self: center; }
 }
 @media (max-height: 540px) and (max-width: 700px) {
-  .layout { gap: 4px; padding-block: 4px; }
+  .layout { gap: 6px; padding-block: 4px; }
   .play-hud .stage { min-height: calc(var(--carmen-size) - 2px); }
   .game-card { padding: 3px 4px; }
-  .game-top { min-height: 37px; padding-block: 2px 3px; }
+  .game-top { min-height: 39px; padding-block: 2px 6px; }
   .board-status { margin-top: 3px; }
   .board-status .coach-tip button { min-height: 24px; }
   .boosters { padding-inline: 8px; }
@@ -1966,36 +1971,39 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
   width: 49px;
   height: 49px;
   animation: none;
-  --arrival: .16s;
+  --flight-x: -44px;
+  --flight-turn: -32deg;
 }
-#result-dialog .victory-star:nth-child(2) { width: 60px; height: 60px; --arrival: .31s; }
-#result-dialog .victory-star:nth-child(3) { --arrival: .46s; }
-/* The warm outline shows all three slots before any earned stars land. */
+#result-dialog .victory-star:nth-child(2) { width: 60px; height: 60px; --flight-x: 27px; }
+#result-dialog .victory-star:nth-child(3) { --flight-x: 44px; --flight-turn: 32deg; }
 .victory-star::before, .victory-star::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: #aa7889;
+  background: #9b8198;
   -webkit-mask: var(--gold-star) center / contain no-repeat;
   mask: var(--gold-star) center / contain no-repeat;
 }
-.victory-star::after { background: #f6dfd8; scale: .87; }
-.victory-star.earned::after {
-  background: var(--gold-star) center / contain no-repeat;
-  -webkit-mask: none;
-  mask: none;
-  scale: 1;
+.victory-star::after { background: #e7dce5; scale: .87; }
+.victory-star-art {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
   filter: drop-shadow(0 2px 2px #69354b7a);
 }
-#result-dialog.celebrating[open] .victory-star.earned::after {
-  animation: victory-star-in .54s var(--arrival) cubic-bezier(.22,.7,.32,1) both;
+.victory-star .sugar-burst { z-index: 2; }
+#result-dialog.celebrating[open] .victory-star-art {
+  animation: victory-star-in .65s var(--arrival) cubic-bezier(.35,.12,.31,1) both;
 }
 @keyframes victory-star-in {
-  0% { opacity: 0; transform: translateY(-27px) scale(.33) rotate(-18deg); }
-  25% { opacity: 1; }
-  60% { opacity: 1; transform: translateY(1px) scale(1.16) rotate(7deg); }
-  82% { transform: translateY(-2px) scale(.94) rotate(-3deg); }
-  100% { opacity: 1; transform: translateY(0) scale(1) rotate(0); }
+  0% { opacity: 0; transform: translate(var(--flight-x), -76px) scale(.42) rotate(var(--flight-turn)); }
+  22% { opacity: 1; }
+  68% { opacity: 1; transform: translateY(0) scale(1.15) rotate(7deg); }
+  83% { transform: translateY(-4px) scale(.96) rotate(-3deg); }
+  100% { opacity: 1; transform: none; }
 }
 #result-dialog .result-content { padding-inline: 18px; }
 #result-dialog.won #result-summary { margin: 4px 0 9px; font-size: 12px; }
@@ -2037,29 +2045,52 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
 }
 .reward-stock { color: #f4d4a8; font-size: 11px; }
 .result-totals {
-  width: min(100%, 160px);
-  margin: 0 auto clamp(10px, 2dvh, 15px);
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  width: min(100%, 330px);
+  margin: clamp(10px, 2.2dvh, 17px) auto clamp(12px, 2.5dvh, 20px);
 }
-.result-totals div {
-  padding: 7px 12px;
-  border: 1px solid #79486e;
-  border-radius: 11px;
-  background: linear-gradient(155deg, #9c5c88, #985882);
-  box-shadow: inset 0 1px #ffedf24d, 0 2px 5px #56203c26;
+.result-totals > div {
+  display: grid;
+  align-content: center;
+  flex: 0 1 150px;
+  min-width: 0;
+  min-height: 58px;
+  padding: 7px 8px;
+  border: 1px solid #9c628c8c;
+  border-radius: 12px;
+  background: linear-gradient(155deg, #ddafd0, #cf99c2);
+  box-shadow: inset 0 1px #fff5f28c, 0 2px 5px #56203c19;
+}
+#result-coins {
+  background: linear-gradient(155deg, #ffebbd, #f5d298);
+  border-color: #c48a517d;
 }
 .result-totals dt {
   margin-bottom: 3px;
-  color: #fff9f1;
+  color: #5c3157;
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 750;
 }
 .result-totals dd {
   margin: 0;
-  color: #fffdf9;
+  color: #50284b;
   overflow-wrap: anywhere;
   font: 800 20px/1 var(--heading);
   font-variant-numeric: tabular-nums;
 }
+#result-wallet .coin-wallet {
+  min-height: 0;
+  padding: 0;
+  gap: 6px;
+  color: #69421f;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  font: inherit;
+}
+#result-wallet .coin-wallet > span:nth-child(2)::before { content: '+'; }
 #result-dialog .secondary-button { border-color: #d5a9cb; }
 @media (max-height: 540px) {
   #result-dialog.won .receipt-mascot { width: min(58%, 139px, 35dvh); }
@@ -2499,8 +2530,6 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
 .shop-item button:disabled { opacity:.58; box-shadow:none; }
 .shop-item button .candy-coin { --coin-size:14px; }
 #shop-status { padding:3px clamp(10px,3.2vw,16px) 10px; min-height:27px; color:#cbefa9; font-size:13px; line-height:1.3; }
-.result-coin-row { display:flex; align-items:center; justify-content:center; gap:7px; margin:7px 0; }
-.result-coin-row strong { color:#754623; font-size:13px; }
 @media (max-height:540px) {
   .shop-heading { min-height:94px; }
 }
