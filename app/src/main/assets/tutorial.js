@@ -152,6 +152,7 @@
       const made = plan.creations.get(position);
       tile.replaceChildren(...(made ? [candy(made)] : []));
       tile.classList.remove('pop', 'bounce-impact');
+      if (made) playSpecialArrival(tile.firstElementChild);
       tile.setAttribute('aria-label', made ? specials[made.special] + ' made' : 'Cleared tile');
     }
     feedbackLine.textContent = lesson.success;

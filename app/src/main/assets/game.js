@@ -83,7 +83,6 @@ const boosterTargets = new Map();
 let boosterSelection = null;
 let boosterPreview = null;
 let suggested = [];
-let hintMarker;
 let touch = null;
 let pendingTap = null;
 let keyboardCell = 0;
@@ -516,8 +515,6 @@ function renderControls() {
 function hideHints() {
   suggested.forEach(i => cells[i].classList.remove('suggest'));
   suggested = [];
-  hintMarker?.remove();
-  hintMarker = null;
 }
 
 function boardRandom(attempt) {
@@ -791,11 +788,21 @@ function dropEarnedRareCandy() {
   revealSpecial(index, specials[special] + ' earned!');
 }
 
+function playSpecialArrival(node) {
+  if (!node || !feedback.motion()) return;
+  node.classList.add('special-arrival');
+  const arrival = node.getAnimations?.().find(animation => animation.animationName?.startsWith('arrival-'));
+  if (!arrival) {
+    node.classList.remove('special-arrival');
+    return;
+  }
+  arrival.finished.catch(() => {}).then(() => node.classList.remove('special-arrival'));
+}
+
 function revealSpecial(index, message) {
+  if (index < 0) return;
   note(message, true);
-  feedback.animate(cells[index].firstElementChild, [
-    { scale: 1 }, { scale: 1.27, offset: .36 }, { scale: 1 }
-  ], 320, 'ease-out');
+  playSpecialArrival(cells[index].firstElementChild);
   feedback.chime([587.33, 783.99, 1046.5], .065);
 }
 
@@ -917,6 +924,10 @@ async function clearWave(plan, bonus, wave) {
   const before = state.board.slice();
   const drops = engine.refill(state.board, level.colors, boardRandom(state), bonus);
   await renderBoard(drops);
+  for (const piece of plan.creations.values()) {
+    const index = state.board.indexOf(piece);
+    playSpecialArrival(cells[index]?.firstElementChild);
+  }
   if (bonus) {
     revealSpecial(state.board.indexOf(bonus), 'Surprise ' + specials[bonus.special] + '!');
   }
@@ -1686,32 +1697,16 @@ boardElement.addEventListener('pointerdown', event => {
   if (!tile || touch || !event.isPrimary || event.button !== 0 || !canAct()) return;
   pendingTap = null;
   const index = Number(tile.dataset.index);
-  const plan = booster ? null : engine.popPlan(state.board, index);
   const piece = state.board[index];
-  const blast = plan && piece.special;
-  const group = plan ? [...(blast ? engine.expand(state.board, plan) : plan.cells)] : [];
-  const reward = plan?.creations.has(index);
-  const gesture = { id: event.pointerId, index, x: event.clientX, y: event.clientY, group, reward, blast };
+  const gesture = { id: event.pointerId, index, x: event.clientX, y: event.clientY };
   touch = gesture;
-  if (blast) {
-    const name = plan.combo || specials[blast];
-    $('blast-preview-note').textContent = name + ' · ' + group.length + ' tiles';
-  }
-  showPressPreview(gesture, true);
   if (boosterTargets.has(index)) showBoosterPreview(index);
   tile.setPointerCapture(event.pointerId);
   gesture.holdTimer = setTimeout(() => showMatchingCandies(gesture, piece), 310);
 });
 
-function showPressPreview(gesture, visible) {
-  if (gesture.blast) return showBlastPreview(gesture, visible);
-  for (const index of gesture.group) cells[index].classList.toggle('press-group', visible);
-  if (gesture.reward) boardElement.classList.toggle('is-previewing-group', visible);
-}
-
 function showMatchingCandies(gesture, piece) {
   if (touch !== gesture || !canAct() || state.board[gesture.index] !== piece) return;
-  showPressPreview(gesture, false);
   showBoosterPreview(null);
   boardElement.classList.add('is-inspecting-color');
   gesture.matches = [];
@@ -1724,16 +1719,6 @@ function showMatchingCandies(gesture, piece) {
   });
 }
 
-function showBlastPreview(gesture, visible) {
-  if (gesture.previewVisible === visible) return;
-  gesture.previewVisible = visible;
-  boardElement.classList.toggle('is-previewing-blast', visible);
-  $('board-status').classList.toggle('show-blast-preview', visible);
-  $('blast-preview-note').hidden = !visible;
-  cells[gesture.index].classList.toggle('blast-source', visible);
-  for (const i of gesture.group) cells[i].classList.toggle('blast-preview', visible);
-}
-
 function isTap(event, gesture) {
   const distance = Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y);
   return distance < Math.max(12, cells[gesture.index].offsetWidth * .4);
@@ -1744,7 +1729,6 @@ function clearPress(event) {
   const gesture = touch;
   touch = null;
   clearTimeout(gesture.holdTimer);
-  showPressPreview(gesture, false);
   if (gesture.matches) {
     boardElement.classList.remove('is-inspecting-color');
     for (const index of gesture.matches) cells[index].classList.remove('color-match');
@@ -1759,7 +1743,6 @@ boardElement.addEventListener('pointermove', event => {
     clearTimeout(touch.holdTimer);
     touch.dragged = true;
   }
-  if (touch.blast) showBlastPreview(touch, !touch.dragged);
 });
 boardElement.addEventListener('pointerup', event => {
   const gesture = clearPress(event);
@@ -1796,8 +1779,6 @@ $('hint-button').addEventListener('click', () => {
   }
   suggested = state.board[hint.index].special ? [hint.index] : [...hint.plan.cells];
   suggested.forEach(i => cells[i].classList.add('suggest'));
-  hintMarker = $('hint-marker-template').content.firstElementChild.cloneNode(true);
-  cells[hint.index].append(hintMarker);
   const message = describeOrderHint(hint);
   note(message, true);
   $('board-status').classList.add('show-order-hint');
