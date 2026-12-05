@@ -1208,17 +1208,27 @@ body {
   gap: 8px;
   padding: max(7px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
 }
-.play-hud { grid-area: hud; border-radius: 20px; min-width: 0; container-type: inline-size; }
+.play-hud {
+  --level-heading-size: clamp(20px, min(8.2cqi, 5.4dvh), 38px);
+  --level-heading-gap: 4px;
+  grid-area: hud;
+  display: grid;
+  gap: var(--level-heading-gap);
+  min-width: 0;
+  container-type: inline-size;
+}
+.play-hud-card { min-width: 0; border-radius: 20px; }
 .play-hud .stage {
   --carmen-size: clamp(76px, 14dvh, 111px);
   --stage-content-height: clamp(40px, 14cqi, 56px);
+  --stage-height: max(calc(var(--stage-content-height) + 4px),
+    calc(var(--carmen-size) - var(--level-heading-size) * 1.06 - var(--level-heading-gap) - 2px));
   display: grid;
   grid-template-columns: minmax(42px, .83fr) minmax(40px, .59fr) minmax(0, 1.9fr);
-  grid-template-rows: auto minmax(min-content, 1fr);
   align-items: center;
-  gap: 2px clamp(5px, 2cqi, 10px);
-  min-height: var(--carmen-size);
-  padding: 6px 8px 0 5px;
+  column-gap: clamp(5px, 2cqi, 10px);
+  min-height: var(--stage-height);
+  padding: 4px 8px 0 5px;
   border: 0;
   border-radius: 19px 19px 0 0;
   background: radial-gradient(ellipse at 15% 110%, #df84a140, transparent 58%);
@@ -1226,22 +1236,17 @@ body {
   isolation: auto;
   overflow: hidden;
 }
-.stage .stage-level-label {
-  grid-area: 1 / 2 / 2 / 4;
-  justify-self: end;
+.stage-level-label {
   margin: 0;
-  padding: 2px clamp(5px, 1.8cqi, 9px);
-  border: 1px solid #eac89260;
-  border-radius: 999px;
-  background: #2c1b39a6;
-  color: #ffe6bb;
-  font: 700 clamp(9px, 2.8cqi, 13px)/1.12 var(--heading);
-  letter-spacing: .01em;
+  color: #ffe6b4;
+  text-align: center;
+  font: 900 var(--level-heading-size)/1.06 'Nunito Black', var(--heading);
+  letter-spacing: -.025em;
   font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 0 #472741, 0 3px 9px #211228b3;
   white-space: nowrap;
 }
 .stage-copy {
-  grid-area: 1 / 1 / 3 / 2;
   position: relative;
   align-self: stretch;
   min-width: 0;
@@ -1252,7 +1257,7 @@ body {
   position: absolute;
   bottom: -15px;
   left: 50%;
-  width: min(118%, 138px, calc(var(--carmen-size) + 18px));
+  width: min(118%, 138px, calc(var(--stage-height) + 26px));
   aspect-ratio: 1;
   transform: translateX(-50%);
   transform-origin: 50% 90%;
@@ -1311,7 +1316,7 @@ body {
   --level-plum: #624060;
   --level-deep-plum: #3d2849;
 }
-.stage-counter { grid-area: 2 / 2; position: relative; z-index: 5; min-width: 0; }
+.stage-counter { position: relative; z-index: 5; min-width: 0; }
 .stage-counter .move-box, .stage-order {
   display: grid;
   grid-template-rows: auto 1fr;
@@ -1332,7 +1337,7 @@ body {
   font-variant-numeric: tabular-nums;
 }
 .stage-counter .move-box.low strong { color:#ffd6db; }
-.stage-order { grid-area: 2 / 3; padding-inline-start: clamp(2px, 1cqi, 5px); }
+.stage-order { padding-inline-start: clamp(2px, 1cqi, 5px); }
 .stage-order .targets {
   display: grid;
   grid-auto-flow: column;
@@ -1641,7 +1646,6 @@ dialog {
 }
 @media (max-height: 540px) and (max-width: 700px) {
   .layout { gap: 6px; padding-block: 4px; }
-  .play-hud .stage { min-height: calc(var(--carmen-size) - 2px); }
   .game-card { padding: 3px 4px; }
   .game-top { min-height: 39px; padding-block: 2px 6px; }
   .board-status { margin-top: 3px; }
@@ -1650,7 +1654,7 @@ dialog {
 }
 
 /* Warm enamel controls frame the candy and leave the artwork visible around the board. */
-.play-hud, .boosters { border-color: #edd1b88c; }
+.play-hud-card, .boosters { border-color: #edd1b88c; }
 .play-hud .order { background: #180d2948; }
 .order h2 { font-size: clamp(11px, 3.3vw, 13px); }
 .game-card { border-color: #ecd4e060; }
