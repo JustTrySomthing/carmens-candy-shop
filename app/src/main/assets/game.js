@@ -480,20 +480,26 @@ function spend(type) {
   else save.supplies--;
 }
 
+function renderCharge(badge, value) {
+  const text = String(value);
+  badge.textContent = text;
+  badge.style.setProperty('--charge-characters', text.length);
+}
+
 function renderControls() {
   const extraMove = $('bonus-move');
   const moves = bonusMoves();
   const moveCharge = $('bonus-move-count');
   extraMove.disabled = state.status !== 'active' || !canSpendBonusMove();
   extraMove.setAttribute('aria-label', 'Use one extra move, ' + moves + ' available');
-  moveCharge.textContent = Math.min(moves, 99);
+  renderCharge(moveCharge, Math.min(moves, 99));
   for (const type of boosterTypes) {
     const button = $(type);
     const stock = boosterCount(type);
     const available = canUse(type);
     button.disabled = locked || state.status !== 'active' || !available;
     const charge = button.querySelector('.charge');
-    charge.textContent = stock || (available ? '+' : '0');
+    renderCharge(charge, stock || (available ? '+' : '0'));
     button.setAttribute('aria-label', boosterNames[type] + (!stock && available
       ? ', uses one supply' : ', ' + stock + (stock === 1 ? ' charge' : ' charges')));
     if (type !== 'shuffle') button.setAttribute('aria-pressed', booster === type);

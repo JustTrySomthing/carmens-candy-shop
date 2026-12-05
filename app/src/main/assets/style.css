@@ -1858,18 +1858,17 @@ dialog {
 }
 #bonus-move .booster-icon::before { content: none; }
 .booster-list .bonus-move-art {
-  width: min(105%, calc(var(--booster-art-size) - 1px));
+  width: calc(min(105%, var(--booster-art-size) - 1px) * .89);
   object-fit: contain;
   filter: drop-shadow(0 2px 2px #291631a6);
 }
 .booster-list .charge {
   inset: auto 0 -2px auto;
-  width: max-content;
-  min-width: var(--booster-badge-size);
+  width: var(--booster-badge-size);
   height: var(--booster-badge-size);
-  padding-inline: 1px;
-  border-radius: 999px;
-  font-size: clamp(8px, 4.4cqi, 11px);
+  border-radius: 50%;
+  font-size: min(clamp(8px, 4.4cqi, 11px),
+    calc((var(--booster-badge-size) - 4px) / var(--charge-characters, 1) / .8));
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
