@@ -1223,13 +1223,16 @@ body {
   --stage-content-height: clamp(40px, 14cqi, 56px);
   --carmen-bottom-overlap: 15px;
   --carmen-headroom: clamp(8px, 2.3cqi, 12px);
-  --stage-height: max(calc(var(--stage-content-height) + 4px),
-    calc(var(--carmen-size) - var(--level-heading-size) * 1.06 - var(--level-heading-gap)));
+  /* Preserve the 3.0 portrait scale independently of the card and current heading. */
+  --carmen-portrait-limit: calc(26px + max(var(--stage-content-height) + 4px,
+    var(--carmen-size) - clamp(20px, min(8.2cqi, 5.4dvh), 38px) * 1.06 - var(--level-heading-gap) - 2px));
+  --carmen-portrait-width: min(118%, 138px, var(--carmen-portrait-limit));
   display: grid;
   grid-template-columns: minmax(42px, .83fr) minmax(40px, .59fr) minmax(0, 1.9fr);
   align-items: center;
   column-gap: clamp(5px, 2cqi, 10px);
-  min-height: var(--stage-height);
+  min-height: max(calc(var(--stage-content-height) + 4px),
+    calc(var(--carmen-size) - var(--level-heading-size) * 1.06 - var(--level-heading-gap)));
   padding: 4px 8px 0 5px;
   border: 0;
   border-radius: 19px 19px 0 0;
@@ -1253,13 +1256,21 @@ body {
   align-self: stretch;
   min-width: 0;
 }
+/* Reserve room for the portrait at its rendered width and keep the bottom crop fixed. */
+.stage-copy::before {
+  content: '';
+  display: block;
+  width: var(--carmen-portrait-width);
+  aspect-ratio: 1;
+  margin-block: calc(var(--carmen-headroom) - 4px) calc(-1 * var(--carmen-bottom-overlap));
+}
 .stage-carmen {
   /* Keep the horizontal anchor separate from the animated vertical translate. */
   --cheer-offset: 6.77%;
   position: absolute;
   bottom: calc(-1 * var(--carmen-bottom-overlap));
   left: 50%;
-  width: min(118%, 138px, calc(var(--stage-height) + var(--carmen-bottom-overlap) - var(--carmen-headroom)));
+  width: var(--carmen-portrait-width);
   aspect-ratio: 1;
   transform: translateX(-50%);
   transform-origin: 50% 90%;
