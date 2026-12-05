@@ -1352,7 +1352,8 @@ body {
   align-self: baseline;
   margin: 0;
   color: #ffe8c7;
-  font: 800 var(--stage-label-size)/1.15 var(--heading);
+  /* Slightly smaller lettering with the same heading row height. */
+  font: 800 calc(var(--stage-label-size) * .95)/1.21 var(--heading);
 }
 .stage-readouts :is(.stage-moves-label, .move-box) { grid-column: 1; }
 .stage-readouts :is(h2, .targets) { grid-column: 2; }
