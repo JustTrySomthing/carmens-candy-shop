@@ -99,8 +99,8 @@ const feedback = (() => {
       const now = context.currentTime + .006;
       if (kind === 'rocket') {
         tone(310, now, .045, .18, 2.41, 2.8);
-        tone(164, now + .115, .073, .28, 2.8, .72);
-        tone(490, now + .12, .09, .28, 2.07, 1.7);
+        tone(164, now + launchWindup / 1000, .073, .28, 2.8, .72);
+        tone(490, now + launchWindup / 1000 + .005, .09, .28, 2.07, 1.7);
         return;
       }
       if (kind === 'bounce') {
@@ -118,9 +118,9 @@ const feedback = (() => {
       }
       if (kind === 'bomb') {
         tone(180, now, .052, .13, 1.5, 1.38);
-        tone(122, now + .14, .15, .36, 2.91, .48);
-        tone(635, now + .16, .043, .21, 1.61, .67);
-        tone(84, now + .18, .072, .36, 1.77, .52);
+        tone(122, now + bombIgnition / 1000, .15, .36, 2.91, .48);
+        tone(635, now + bombIgnition / 1000 + .02, .043, .21, 1.61, .67);
+        tone(84, now + bombIgnition / 1000 + .04, .072, .36, 1.77, .52);
         return;
       }
     }
@@ -289,16 +289,17 @@ const feedback = (() => {
     brush.restore();
   }
 
-  const launchWindup = 126;
+  const launchWindup = 96;
   const launchTravel = 460;
-  const bombIgnition = 150;
-  const prismIgnition = 185;
+  const spectacleWindup = 140;
+  const bombIgnition = 118;
+  const prismIgnition = 145;
   const bounceTravel = 390;
   const bounceRest = 112;
   const bounceCycle = bounceTravel + bounceRest;
-  const bounceWindup = 105;
+  const bounceWindup = 76;
   const bounceLanding = step => bounceWindup + bounceTravel + step * bounceCycle;
-  const atomicDetonation = 930;
+  const atomicDetonation = 780;
   const atomicEcho = 290;
   const atomicWaveSpeed = .00402;
   const atomicDuration = 1320;
@@ -545,7 +546,8 @@ const feedback = (() => {
 
   function chargeJawbreaker(candy, pitch, delay) {
     const frames = Array.from({ length: 57 }, (_, i) => {
-      const elapsed = i / 56 * atomicDetonation / 1000;
+      // Retain the full lift and swell while playing the charge a little faster.
+      const elapsed = i / 56 * .93;
       const lift = 1 - (1 - Math.max(0, Math.min(1, (elapsed - .07) / .32))) ** 3;
       const tension = Math.max(0, Math.min(1, (elapsed - .24) / .45));
       const swell = Math.max(0, (elapsed - .42) / .51) ** 1.7;
@@ -579,7 +581,8 @@ const feedback = (() => {
     brush.save();
     if (age < 0) {
       const charge = elapsed / atomicDetonation;
-      atomicGlow(x, y, pitch * (.44 + charge * .82), '#ff7943', charge * .56);
+      const ready = Math.min(1, elapsed / 65);
+      atomicGlow(x, y, pitch * (.44 + charge * .82), '#ff7943', ready * .18 + charge * .38);
       atomicRing(x, y, pitch * (.27 + charge ** 2 * .39), '#fff2ce', charge ** 2 * .4, pitch * .035);
       atomicGlow(x, y - pitch * .22, pitch * (.50 + charge * .35), '#b47dff', charge ** 2 * .44);
       brush.restore();
@@ -746,7 +749,7 @@ const feedback = (() => {
   }
 
   const rainbowSpectrum = ['#ff659e', '#ffac60', '#ffeb78', '#a5f68c', '#70eff1', '#789bff', '#d49aff'];
-  const rainbowIgnition = 235;
+  const rainbowIgnition = 175;
   const rainbowDuration = 1160;
   const rainbowSpeed = .014;
 
@@ -801,7 +804,7 @@ const feedback = (() => {
 
   function drawBurst(burst, elapsed) {
     const { hits, paths, particles, beams, pitch, cx, cy, style, power, rocket, bombs, rainbows, spectacle, rareEffects, atomicDebris } = burst;
-    const hitTime = elapsed - (rocket ? launchWindup : power ? 145 : 0);
+    const hitTime = elapsed - (rocket ? launchWindup : power ? 110 : 0);
     if (elapsed < 1080) beams.forEach(beam => drawBeam(beam, elapsed, beams.length > 3 ? 6 : 12));
     for (const bomb of bombs) drawCherryBurst(bomb, elapsed, pitch);
     for (const rainbow of rainbows) drawPrismWave(rainbow, elapsed, pitch);
@@ -814,8 +817,8 @@ const feedback = (() => {
       brush.drawImage(texture, x - radius, y - radius, 2 * radius, 2 * radius);
     }
 
-    if (spectacle && !rareEffects.some(rare => rare.special === 'atomic') && elapsed > 105 && elapsed < 850) {
-      const t = (elapsed - 105) / 745;
+    if (spectacle && !rareEffects.some(rare => rare.special === 'atomic') && elapsed > 72 && elapsed < 850) {
+      const t = (elapsed - 72) / 778;
       const rayLength = Math.hypot(width, height) * (.15 + t * .85);
       brush.globalAlpha = .48 * (1 - t) ** 1.6;
       brush.lineWidth = 1 + 2 * (1 - t);
@@ -1022,7 +1025,7 @@ const feedback = (() => {
         Math.hypot(point.x - source.x, point.y - source.y) / pitch)) : 0;
       const prismTime = rainbow ? rainbowIgnition + Math.max(0, rainbowDistance - .33) / rainbowSpeed
         : prismIgnition + Math.min(223, distance * 32);
-      const burstTime = 236 + Math.min(320, distance * 46);
+      const burstTime = spectacleWindup + Math.min(255, distance * 39);
       const timing = effect === 'hammer' ? 212 : effect === 'paint' ? 224
         : Math.min(beamTime, bombTime, prism ? prismTime : Infinity,
           rareImpact.get(index) ?? (spectacle && !rainbow ? burstTime : Infinity));
@@ -1207,7 +1210,8 @@ const feedback = (() => {
     const fragments = [];
     // The canvas already supplies the sparks on large blasts. Limit the
     // overlapping DOM animations while the board refills.
-    const tiles = Math.min(debris.length, spectacle ? 9 : 12);
+    const tiles = Math.min(debris.length, spectacle ? 6 : 12);
+    const segments = spectacle ? 8 : 12;
     for (let i = 0; i < tiles; i++) {
       const { index, color } = debris[Math.floor(i * debris.length / tiles)];
       const from = origins.get(index);
@@ -1227,8 +1231,8 @@ const feedback = (() => {
         const lift = Math.min(175, from.width * (side === 1 ? 2.3 : 3.1));
         const spin = side * (265 + i % 6 * 38);
         const duration = 535 + Math.min(270, dy * .43) + (side === 1 ? 0 : 66);
-        const frames = Array.from({ length: 13 }, (_, step) => {
-          const t = step / 12;
+        const frames = Array.from({ length: segments + 1 }, (_, step) => {
+          const t = step / segments;
           const drift = dx * (1 - (1 - t) ** 2) + Math.sin(t * Math.PI * 2) * dx * .24;
           const fall = (dy + lift) * t ** 2 - lift * t;
           return {
@@ -1367,6 +1371,19 @@ const feedback = (() => {
       }
     }
   }
+
+  document.addEventListener('shop-ready', () => {
+    const warmCanvas = () => {
+      if (effectCanvas || !motion() || document.hidden) return;
+      const layer = document.getElementById('board-effects');
+      const box = layer.getBoundingClientRect();
+      if (!box.width || !box.height) return;
+      prepareCanvas(layer, box);
+      for (const tint of Object.values(palette)) hitTexture(tint);
+    };
+    if (window.requestIdleCallback) window.requestIdleCallback(warmCanvas);
+    else setTimeout(warmCanvas, 100);
+  }, { once: true });
 
   document.addEventListener('visibilitychange', () => {
     if (!context) return;

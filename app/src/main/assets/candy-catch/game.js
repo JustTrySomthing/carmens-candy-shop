@@ -7,6 +7,7 @@ const practice=Boolean(roundInfo.practice);
 const practiceHost=window.parent.CarmenBonusPractice;
 const $=id=>document.getElementById(id);
 const field=$('field');
+const shell=field.closest('main');
 const layer=$('drops');
 const fx=$('catch-effects');
 const pot=$('catch-pot');
@@ -250,8 +251,9 @@ function moveTo(clientX){
   arena.target=clamp(clientX-rect.left,margin,arena.width-margin);
 }
 
-field.addEventListener('pointerdown',event=>{
+shell.addEventListener('pointerdown',event=>{
   if(phase!=='round'||pointerId!==undefined||event.button!==0) return;
+  if(event.target.closest('button, .recipe-head')||event.clientY<field.getBoundingClientRect().top) return;
   pointerId=event.pointerId;
   field.setPointerCapture(pointerId);
   moveTo(event.clientX);

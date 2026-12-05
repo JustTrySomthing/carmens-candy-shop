@@ -200,7 +200,7 @@ function migrateCoinProgress(progress) {
   }
 }
 
-function collectClearCoins(cleared, creations, impacts) {
+function collectClearCoins(cleared, creations, impacts, positions) {
   if (save.best[levelIndex]) return;
   const previous = save.coinClears[levelIndex] ?? 0;
   if (previous >= coinClearLimit) return;
@@ -212,11 +212,13 @@ function collectClearCoins(cleared, creations, impacts) {
   const amount = payouts * coinsPerPayout;
   save.coins += amount;
   const first = candiesPerPayout - previous % candiesPerPayout - 1;
-  const origins = Array.from({ length: payouts }, (_, i) => {
+  const origins = [];
+  for (let i = 0; i < payouts; i++) {
     const index = removed[first + i * candiesPerPayout];
-    const { left, top, width, height } = cells[index].getBoundingClientRect();
-    return { left, top, width, height, delay: impacts.get(index) ?? 0 };
-  });
+    const position = positions.get(index);
+    if (position) origins.push({ left: position.left, top: position.top, width: position.width,
+      height: position.height, delay: impacts.get(index) ?? 0 });
+  }
   const flight = boardWallet.collect(origins.flatMap(origin => [origin, origin]), { amount });
   coinFlights.add(flight);
   flight.then(() => coinFlights.delete(flight));
@@ -875,7 +877,7 @@ async function clearWave(plan, bonus, wave) {
   const impacts = feedback.clearEffects(cleared, state.board, cells, {
     power, spectacle, effect: plan.effect, origin: plan.origin, creations: plan.creations, beams: plan.beams, rocket, wave
   });
-  collectClearCoins(cleared, plan.creations, impacts);
+  collectClearCoins(cleared, plan.creations, impacts, positions.origins);
   flyOrder(collection.goals, positions, impacts);
   feedback.dropDebris(collection.debris, positions.origins, impacts, spectacle);
   await feedback.popTiles(cleared, cells, impacts);
