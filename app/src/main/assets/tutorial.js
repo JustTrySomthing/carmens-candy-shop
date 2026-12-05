@@ -58,7 +58,7 @@
     },
     {
       title: 'Use a Rainbow Drop',
-      instruction: 'Tap the Rainbow Drop to clear every berry candy. The pink badge shows which color it will clear.',
+      instruction: 'Tap the Rainbow Drop to clear every berry candy.',
       rows: ['BLVB', 'LMBV', 'VLMB', 'BLBV'],
       target: 6, special: 'rainbow',
       success: 'You cleared every berry candy on the board.'
@@ -152,7 +152,6 @@
       const made = plan.creations.get(position);
       tile.replaceChildren(...(made ? [candy(made)] : []));
       tile.classList.remove('pop', 'bounce-impact');
-      if (made) playSpecialArrival(tile.firstElementChild);
       tile.setAttribute('aria-label', made ? specials[made.special] + ' made' : 'Cleared tile');
     }
     feedbackLine.textContent = lesson.success;

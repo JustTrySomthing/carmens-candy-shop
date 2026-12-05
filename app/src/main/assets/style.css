@@ -989,23 +989,6 @@ dialog::backdrop { background: #22152eb3; }
   max-height: 76px;
   filter: drop-shadow(0 2px 2px #211530) drop-shadow(0 0 5px #ffd49d8c);
 }
-.candy.berry { --rainbow-color: #f12f70; }
-.candy.lemon { --rainbow-color: #ffd440; }
-.candy.mint { --rainbow-color: #20cb9d; }
-.candy.violet { --rainbow-color: #ac56ec; }
-.candy.orange { --rainbow-color: #ff8c29; }
-.candy.blue { --rainbow-color: #4295ed; }
-:is(.board, #tutorial-board) .candy.special-rainbow::after {
-  position: absolute;
-  inset: auto 4% 3% auto;
-  width: 25%;
-  height: 25%;
-  border: 1.5px solid #fff2cb;
-  border-radius: 50%;
-  background: var(--rainbow-color);
-  box-shadow: 0 1px 4px #220b33;
-  content: '';
-}
 .board .cell:not(.frost, .glaze, .active, .coached) {
   border-color: #f4d6ff24;
 }
@@ -1722,7 +1705,7 @@ dialog {
   filter: drop-shadow(0 .7px .55px #211421c7);
 }
 @media (prefers-reduced-motion: no-preference) {
-  :root:not([data-quiet-motion]) #board:not(.tiles-moving) .cell:not(.pop) .candy[class*="special-"]:not(.special-arrival)::before {
+  :root:not([data-quiet-motion]) #board:not(.tiles-moving) .cell:not(.pop) .candy[class*="special-"]::before {
     position: absolute;
     inset: 12%;
     border-radius: 50%;
@@ -1731,96 +1714,13 @@ dialog {
     content: '';
     animation: special-glint 3.8s ease-in-out infinite;
   }
-  #board .cell:nth-child(3n+1) .candy[class*="special-"]:not(.special-arrival)::before { animation-delay: -.9s; }
-  #board .cell:nth-child(3n+2) .candy[class*="special-"]:not(.special-arrival)::before { animation-delay: -2.1s; }
+  #board .cell:nth-child(3n+1) .candy[class*="special-"]::before { animation-delay: -.9s; }
+  #board .cell:nth-child(3n+2) .candy[class*="special-"]::before { animation-delay: -2.1s; }
 }
 @keyframes special-glint {
   0%, 62%, 100% { opacity: 0; }
   77% { opacity: .72; }
 }
-/* Brief cues for newly created specials, separate from their activation effects. */
-@media (prefers-reduced-motion: no-preference) {
-  :root:not([data-quiet-motion]) :is(.cell, .practice-tile):not(.pop) > .candy.special-arrival {
-    animation: var(--arrival-motion);
-  }
-  :root:not([data-quiet-motion]) :is(.cell, .practice-tile):not(.pop) > .candy.special-arrival::before {
-    position: absolute;
-    inset: 7%;
-    border-radius: 50%;
-    background: var(--arrival-light, none);
-    pointer-events: none;
-    content: '';
-    animation: arrival-light .52s ease-out both;
-  }
-  .special-arrival.special-rainbow {
-    --arrival-motion: arrival-rainbow .6s cubic-bezier(.18,.72,.25,1);
-    --arrival-light: radial-gradient(circle, #fff8d966, transparent 57%),
-      conic-gradient(from 25deg, #ff86c49c, #ffd980a6, #95edbcaa, #8bbdffc2, #dc91ff9c, #ff86c49c);
-  }
-  .special-arrival.special-bounce {
-    --arrival-motion: arrival-bounce .52s ease-out;
-    --arrival-light: radial-gradient(ellipse at 50% 89%, #ffe3a9b5, transparent 47%);
-  }
-  .special-arrival:is(.special-row, .special-column) {
-    --arrival-motion: arrival-rocket .5s ease-out;
-    --arrival-light: radial-gradient(ellipse at 50% 27%, #e1faffb8, transparent 44%);
-  }
-  .special-arrival.special-atomic {
-    --arrival-motion: arrival-atomic .6s ease-in-out;
-    --arrival-light: radial-gradient(circle, transparent 41%, #fff3b0be 55%, #ffac5355 63%, transparent 74%);
-  }
-  .special-arrival.special-burst { --arrival-motion: arrival-bomb .53s ease-out; }
-  :root:not([data-quiet-motion]) :is(.cell, .practice-tile):not(.pop) > .candy.special-arrival.special-burst::before {
-    inset: 7% 9% auto auto;
-    width: 29%;
-    height: 29%;
-    background: radial-gradient(circle, #fffde8 12%, #ffe28f 34%, #ffb86f 72%);
-    clip-path: polygon(50% 0, 59% 38%, 92% 14%, 66% 44%, 100% 50%, 64% 59%, 86% 88%, 55% 67%, 50% 100%, 41% 64%, 10% 88%, 34% 57%, 0 50%, 36% 41%, 14% 12%, 44% 35%);
-    animation: arrival-fuse .53s ease-out both;
-  }
-}
-@keyframes arrival-rainbow {
-  0% { rotate: -310deg; scale: .83; }
-  76% { rotate: 7deg; scale: 1.09; }
-  100% { rotate: 0deg; scale: 1; }
-}
-@keyframes arrival-bounce {
-  0% { translate: 0 -19%; scale: .91 1.08; }
-  30% { translate: 0 5%; scale: 1.13 .85; }
-  56% { translate: 0 -10%; scale: .96 1.06; }
-  78% { translate: 0 2%; scale: 1.045 .96; }
-  100% { translate: 0 0; scale: 1; }
-}
-@keyframes arrival-rocket {
-  0% { transform: scale(.95, 1.06); }
-  25% { transform: scale(1.11, .81); }
-  59% { transform: scale(.93, 1.13); }
-  81% { transform: scale(1.04, .96); }
-  100% { transform: none; }
-}
-@keyframes arrival-atomic {
-  0%, 100% { scale: 1; }
-  28% { scale: 1.14; }
-  54% { scale: .98; }
-  78% { scale: 1.06; }
-}
-@keyframes arrival-bomb {
-  0% { scale: .9; }
-  42% { scale: 1.1; }
-  100% { scale: 1; }
-}
-@keyframes arrival-light {
-  0% { opacity: 0; scale: .73; }
-  35% { opacity: .76; }
-  100% { opacity: 0; scale: 1.17; }
-}
-@keyframes arrival-fuse {
-  0%, 100% { opacity: 0; scale: .45; }
-  25% { opacity: .97; scale: 1.13; rotate: -12deg; }
-  49% { opacity: .37; scale: .68; }
-  70% { opacity: .85; scale: .93; rotate: 15deg; }
-}
-
 #board:is(.is-targeting, .tiles-moving) .cell:not(.rejected)::after { content: none; }
 #board .cell.suggest {
   outline: 2px dashed #ffe49e;
@@ -2516,7 +2416,7 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
   display: block; width: 87%; height: 87%; margin: 0; box-shadow: none; transform: none; border: 0; border-radius: 0;
   background: var(--candy-art) center / contain no-repeat;
 }
-.practice-tile .candy::before, .practice-tile .candy:not(.special-rainbow)::after,
+.practice-tile .candy::before, .practice-tile .candy::after,
 .guide-outline-tile .candy::before, .guide-outline-tile .candy::after { content: none; }
 .guide-special-art { display: grid; gap: 4px; }
 .guide-outline-tile {

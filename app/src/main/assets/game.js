@@ -788,21 +788,11 @@ function dropEarnedRareCandy() {
   revealSpecial(index, specials[special] + ' earned!');
 }
 
-function playSpecialArrival(node) {
-  if (!node || !feedback.motion()) return;
-  node.classList.add('special-arrival');
-  const arrival = node.getAnimations?.().find(animation => animation.animationName?.startsWith('arrival-'));
-  if (!arrival) {
-    node.classList.remove('special-arrival');
-    return;
-  }
-  arrival.finished.catch(() => {}).then(() => node.classList.remove('special-arrival'));
-}
-
 function revealSpecial(index, message) {
-  if (index < 0) return;
   note(message, true);
-  playSpecialArrival(cells[index].firstElementChild);
+  feedback.animate(cells[index].firstElementChild, [
+    { scale: 1 }, { scale: 1.27, offset: .36 }, { scale: 1 }
+  ], 320, 'ease-out');
   feedback.chime([587.33, 783.99, 1046.5], .065);
 }
 
@@ -924,10 +914,6 @@ async function clearWave(plan, bonus, wave) {
   const before = state.board.slice();
   const drops = engine.refill(state.board, level.colors, boardRandom(state), bonus);
   await renderBoard(drops);
-  for (const piece of plan.creations.values()) {
-    const index = state.board.indexOf(piece);
-    playSpecialArrival(cells[index]?.firstElementChild);
-  }
   if (bonus) {
     revealSpecial(state.board.indexOf(bonus), 'Surprise ' + specials[bonus.special] + '!');
   }
