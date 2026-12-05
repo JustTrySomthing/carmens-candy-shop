@@ -20,7 +20,7 @@ const labels = {
 };
 const specials = { row: 'Soda Rocket', column: 'Soda Rocket', burst: 'Bonbon Bomb', rainbow: 'Rainbow Drop', bounce: 'Bouncing Bonbon', atomic: 'Atomic Jawbreaker' };
 const activationSounds = { row: 'rocket', column: 'rocket', burst: 'bomb', rainbow: 'rainbow', bounce: 'bounce', atomic: 'atomic' };
-const specialActions = { bounce: ', bounces onto four tiles', atomic: ', clears nearby tiles in a circular shockwave' };
+const specialActions = { bounce: ', bounces onto six tiles', atomic: ', clears nearby tiles in a circular shockwave' };
 const directions = { row: 'across the row', column: 'down the column' };
 const boosterNames = { hammer: 'Hammer', shuffle: 'Shuffle', star: 'Sugar Star', paint: 'Candy Paint' };
 const boosterTypes = Object.keys(boosterNames);
@@ -50,17 +50,17 @@ const totalStars = best => Object.values(best).reduce((total, stars) => total + 
 const boosterNotes = { hammer: 'Tap a tile to smash it.', star: 'Tap a color to preview.', paint: 'Tap a candy to preview.' };
 const saveKey = 'bonbon-alley-save-v1';
 const newSave = () => ({
-  current: 0, best: {}, attempts: {}, muted: false, streak: 0, supplies: 0, coins: 0, shopMoves: 0, coinClears: {},
+  current: 0, best: {}, attempts: {}, muted: false, streak: 0, supplies: 0, coins: 0, shopMoves: 1, coinClears: {},
   boosterStock: { hammer: 1, shuffle: 1, star: 1, paint: 1 }, boosterRewardProgress: 0, boosterPicks: 0, earlyStarChest: false,
   collected: {}, milestoneBoosters: {}, candyCatchRewards: {}, wordSearchHistory: [], winMessageHistory: {},
   rareCandy: { cleared: 0, earned: 0 },
-  soundEffects: true, music: true, haptics: true, quietMotion: false, tutorial: { welcomePending: true }
+  soundEffects: true, music: true, haptics: true, quietMotion: false, tutorial: { welcomePending: true, tapCampaign: true }
 });
 let save = newSave();
 try {
   const saved = JSON.parse(localStorage.getItem(saveKey));
   if (saved && Number.isInteger(saved.current) && levels[saved.current] && saved.best && saved.attempts) {
-    save = { ...save, ...saved, tutorial: saved.tutorial ?? {} };
+    save = { ...save, ...saved, shopMoves: saved.shopMoves ?? 0, tutorial: saved.tutorial ?? {} };
     migrateCoinProgress(save);
     if (saved.earlyStarChest === undefined) save.earlyStarChest = totalStars(saved.best) >= 9;
     if (saved.boosterRewardProgress === undefined && saved.boosterPicks > 0) {
@@ -588,13 +588,12 @@ function displayStage() {
 }
 
 function shouldCoach() {
-  return !save.tutorial.tapCampaign && state.status === 'active';
+  return levelIndex > 0 && !save.tutorial.tapCampaign && state.status === 'active';
 }
 
 function updateCoach() {
   coached.forEach(i => cells[i].classList.remove('coached'));
-  const introductory = levelIndex === 0 && state.opening ? engine.popPlan(state.board, 15) : null;
-  coached = !booster && shouldCoach() ? (introductory ? [...introductory.cells] : engine.hint(state.board, 'pop') || []) : [];
+  coached = !booster && shouldCoach() ? engine.hint(state.board, 'pop') || [] : [];
   const show = coached.length > 0;
   $('coach-tip').hidden = !show;
   $('board-note').classList.toggle('has-coach', show);
@@ -662,6 +661,7 @@ function replaceProgress(progress) {
   for (const key of Object.keys(next)) {
     if (progress[key] !== undefined) next[key] = progress[key];
   }
+  next.shopMoves = progress.shopMoves ?? 0;
   migrateCoinProgress(next);
   for (const key of ['muted', 'soundEffects', 'music', 'haptics', 'quietMotion']) next[key] = save[key];
   if (!storeSave(next)) {

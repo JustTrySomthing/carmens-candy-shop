@@ -48,7 +48,7 @@
       name: 'The Bonbon Ball', moves: 29, goal: { frost: 21, berry: 21, orange: 21 }, colors: 6,
       frost: [2, 3, 4, 8, 9, 10, 11, 12, 15, 19, 22, 24, 26, 29, 33, 37, 38, 39, 44, 45, 46],
       opening: [[8, 'berry'], [9, 'berry', 'burst'], [10, 'berry'], [33, 'orange'], [38, 'orange', 'column'], [39, 'orange'], [42, 'berry', 'bounce']],
-      lesson: 'Tap the Bonbon for four bounces.'
+      lesson: 'Tap the Bonbon for six bounces.'
     }
   ];
 
@@ -480,7 +480,7 @@
     const remaining = board.flatMap((piece, index) => piece && index !== origin ? [index] : []);
     const route = [];
     let current = origin;
-    while (remaining.length && route.length < 4) {
+    while (remaining.length && route.length < 6) {
       const col = current % gridSize;
       const side = col < gridSize / 2 ? 1 : -1;
       const across = remaining.filter(index => (index % gridSize - col) * side >= 2);

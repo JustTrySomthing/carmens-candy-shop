@@ -1358,7 +1358,7 @@ body {
   border: 1px solid #e4bd7b9e;
   border-radius: 8px;
   background: linear-gradient(155deg,#8d5c631f,#5e37596e);
-  font: 650 clamp(11px, 3.9cqi, 15px)/1 var(--heading);
+  font: 400 clamp(11px, 3.5cqi, 14px)/1 'DM Sans', system-ui, sans-serif;
   box-shadow: inset 0 1px #ffe1b328;
 }
 .stage-nav { display:flex; align-items:center; justify-content:flex-end; gap:3px; padding-inline-end:clamp(3px,2cqi,8px); }
@@ -1379,6 +1379,7 @@ body {
 .stage-nav .nav-button:hover,.stage-nav .nav-button:active,.stage-shop-button:hover { background:#f5d8f326; }
 .stage-nav .sound-nav[aria-pressed="true"] { color:#ffdfab; }
 .stage-nav .nav-button .icon { width:20px; height:20px; filter:drop-shadow(0 1px 2px #251529); }
+.stage-nav .sound-nav .icon { width: 23px; height: 23px; }
 .stage-nav .reward-dot { top:5px; right:6px; }
 .game-card .hint-button {
   justify-content: center;
@@ -1424,6 +1425,7 @@ body {
 .target > span:last-child { min-inline-size: 2ch; text-align: center; }
 .target::after { height: 2px; background: #d3a5fa; }
 .target.complete { color: #cbffe2; background: #9aefc533; border-color: #c4ffe47a; }
+.target.complete > span:last-child { transform: scale(.82); }
 .game-card {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;

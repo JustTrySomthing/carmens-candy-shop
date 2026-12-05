@@ -104,7 +104,7 @@ const feedback = (() => {
         return;
       }
       if (kind === 'bounce') {
-        [784, 659, 880, 1047].forEach((note, index) => tone(note, now + bounceLanding(index) / 1000, .078, .18, 2.01, .72));
+        [784, 659, 880, 784, 988, 1047].forEach((note, index) => tone(note, now + bounceLanding(index) / 1000, .078, .18, 2.01, .72));
         return;
       }
       if (kind === 'atomic') {

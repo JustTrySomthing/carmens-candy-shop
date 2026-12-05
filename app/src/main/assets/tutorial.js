@@ -68,7 +68,7 @@
       instruction: 'Earn one by clearing regular candies over several moves, or pop a group of 12 or 13. Tap it to bounce.',
       rows: ['MLVL', 'LBVM', 'VMLB', 'BLMV'],
       target: 9, special: 'bounce',
-      success: 'Four bounces cleared four candies.'
+      success: 'Six bounces cleared six candies.'
     },
     {
       title: 'Launch an Atomic Jawbreaker',
