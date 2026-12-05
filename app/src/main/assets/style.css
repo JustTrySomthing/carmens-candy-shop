@@ -1221,6 +1221,8 @@ body {
 .play-hud .stage {
   --carmen-size: clamp(76px, 14dvh, 111px);
   --stage-content-height: clamp(40px, 14cqi, 56px);
+  --stage-label-height: clamp(11.5px, 4.45cqi, 17.5px);
+  --stage-value-height: clamp(27px, 8cqi, 33px);
   --carmen-bottom-overlap: 15px;
   --carmen-headroom: clamp(8px, 2.3cqi, 12px);
   /* Preserve the 3.0 portrait scale independently of the card and current heading. */
@@ -1328,25 +1330,31 @@ body {
 :root {
   --level-plum: #624060;
   --level-deep-plum: #3d2849;
+  --hud-button-edge: #fff2e675;
+  --hud-button-radius: 9px;
 }
 .stage-counter { position: relative; z-index: 5; min-width: 0; }
 .stage-counter .move-box, .stage-order {
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: var(--stage-label-height) minmax(var(--stage-value-height), auto);
   justify-items: center;
   align-items: center;
-  gap: 4px;
+  align-content: center;
+  gap: 5px;
   min-width: 0;
   min-height: var(--stage-content-height);
 }
 .stage-counter .move-box span, .stage-order h2 {
   align-self: start;
+  margin: 0;
   color: #ffe8c7;
-  font: 800 clamp(10px, 3.5cqi, 14px)/1 var(--heading);
+  font: 800 var(--stage-label-height)/1 var(--heading);
 }
 .stage-counter .move-box strong {
+  width: 100%;
   color: #fff5e1;
-  font: 700 clamp(17px, 6.25cqi, 27px)/1 var(--heading);
+  text-align: center;
+  font: 700 clamp(18px, 6.65cqi, 27px)/1 var(--heading);
   font-variant-numeric: tabular-nums;
 }
 .stage-counter .move-box.low strong { color:#ffd6db; }
@@ -1365,9 +1373,9 @@ body {
 .stage-order .targets:has(> :nth-child(2):last-child) { max-width: 158px; }
 .stage-order .target {
   width: 100%;
-  min-height: clamp(27px, 8cqi, 33px);
+  min-height: var(--stage-value-height);
   min-width: 0;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-content: center;
   gap: 2px 3px;
   padding: 2px 4px;
@@ -1379,13 +1387,19 @@ body {
   height: clamp(11px, 4.5cqi, 18px);
 }
 .stage-order .target .frost-glyph { font-size: clamp(10px, 3.8cqi, 14px); }
-.stage-order .target > span:last-child { min-inline-size: 0; white-space: nowrap; }
+/* Keep the icon in place when a count turns into a checkmark. */
+.stage-order .target > span:last-child {
+  flex: 0 0 2ch;
+  min-inline-size: 2ch;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 .stage-toolbar {
   display: grid;
   grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
   align-items: center;
   min-height: 43px;
-  padding: 0 8px;
+  padding: 0 9px;
   border-top: 1px solid #e7c0a647;
   border-radius: 0 0 19px 19px;
   background: linear-gradient(180deg,#4e304c,#32243c);
@@ -1393,9 +1407,9 @@ body {
 .stage-shop-button {
   justify-self: center;
   min-width: 62px;
-  font: 400 clamp(10px, 3.2cqi, 13px)/1 'DM Sans', system-ui, sans-serif;
+  font: 500 clamp(10px, 3.2cqi, 13px)/1 'DM Sans', system-ui, sans-serif;
 }
-.stage-nav { display:flex; align-items:center; justify-content:flex-end; gap:3px; padding-inline-end:1px; }
+.stage-nav { display:flex; align-items:center; justify-content:flex-end; gap:2px; }
 .stage-shop-button, .stage-nav .nav-button {
   position: relative;
   display: grid;
@@ -1410,17 +1424,17 @@ body {
 }
 .stage-shop-button::before {
   position: absolute;
-  inset: 6px 0;
-  border: 1px solid #fff2df64;
-  border-radius: 8px;
+  inset: 5px 0;
+  border: 1px solid var(--hud-button-edge);
+  border-radius: var(--hud-button-radius);
   pointer-events: none;
   content: '';
 }
 .stage-nav .nav-button { width: clamp(26px, 10cqi, 44px); min-width: 0; }
 :is(.stage-nav .nav-button, .stage-shop-button):is(:hover, :active) { background: #f5d8f326; }
-.stage-nav .sound-nav[aria-pressed="true"] { color:#ffdfab; }
-.stage-nav .nav-button .icon { width:20px; height:20px; filter:drop-shadow(0 1px 2px #251529); }
-.stage-nav .sound-nav .icon { width: 23px; height: 23px; }
+.stage-nav .nav-button .icon { width: 21px; height: 21px; filter: drop-shadow(0 1px 2px #251529); }
+.stage-nav .sound-nav .icon { width: 22px; height: 22px; }
+.stage-nav .sound-nav[aria-pressed="true"] .icon { width: 24px; height: 24px; opacity: .88; }
 .stage-nav .reward-dot { top:5px; right:6px; }
 .game-card .hint-button {
   justify-content: center;
@@ -1482,7 +1496,7 @@ body {
   align-items: center;
   gap: clamp(7px, 3vw, 12px);
   min-height: 42px;
-  padding: 4px 6px 10px;
+  padding: 4px 7px 10px;
 }
 .order-progress {
   display: grid;
@@ -1494,12 +1508,12 @@ body {
   align-items: baseline;
   justify-content: space-between;
   gap: 5px;
-  color: #fff2d9;
-  font: 650 clamp(12px, 3.5vw, 15px)/1.12 var(--heading);
+  color: var(--board-action-ink);
+  font: 550 clamp(12px, 3.5vw, 15px)/1.12 var(--heading);
 }
 .order-progress-label strong {
   color: var(--board-action-ink);
-  font-weight: 600;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 .order-progress-track {
@@ -1530,8 +1544,9 @@ body {
   min-width: 44px;
   padding: 0 7px;
   color: var(--board-action-ink);
-  border-radius: 9px;
-  border-color: #efd4fb55;
+  border-radius: var(--hud-button-radius);
+  border-color: var(--hud-button-edge);
+  font: 650 clamp(12px, 3.5vw, 15px)/1 var(--heading);
 }
 .board-slot { display: grid; place-items: center; min-width: 0; min-height: 0; }
 .board-slot .board-shell { width: min(100%, var(--board-size, 0px)); aspect-ratio: 1; margin: 0; }
@@ -2502,11 +2517,15 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
 
 #board-wallet { min-width:0; }
 #board-wallet .coin-wallet {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   padding:0;
   border:0;
   background:none;
   box-shadow:none;
-  font:800 clamp(10px,3.8cqi,15px)/1 var(--heading);
+  font:750 clamp(10px,3.8cqi,15px)/1 var(--heading);
+  font-variant-numeric: tabular-nums;
   color:#fff3d2;
   text-shadow:0 2px 4px #271827;
 }
@@ -2518,6 +2537,18 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
   .play-hud .stage-order .target :is(.candy, .frost-glyph) {
     width: clamp(10px, 4.3cqi, 14px);
     height: clamp(10px, 4.3cqi, 14px);
+  }
+}
+@container (min-width: 260px) {
+  .play-hud .stage-order .target {
+    font-size: clamp(9.5px, 4.25cqi, 16.5px);
+  }
+  .play-hud .stage-order .target :is(.candy, .frost-glyph) {
+    width: clamp(10.5px, 4.95cqi, 20px);
+    height: clamp(10.5px, 4.95cqi, 20px);
+  }
+  .play-hud .stage-order .target .frost-glyph {
+    font-size: clamp(10px, 4.2cqi, 16px);
   }
 }
 #coin-shop {
