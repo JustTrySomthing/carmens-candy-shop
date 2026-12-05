@@ -1151,7 +1151,7 @@ dialog::backdrop { background: #22152eb3; }
 .result-stars { min-height: 47px; }
 .won .result-stars { position: relative; margin: -43px 0 6px; gap: 0; }
 #result-title { color: #61254e; font-size: clamp(26px, 7.5vw, 39px); line-height: 1.06; text-shadow: 0 1px #fff3dc; text-wrap: balance; }
-#result-dialog.won:not(.choosing-booster) #result-title {
+#result-title {
   font-family: 'Nunito Black', var(--heading);
   font-weight: 900;
   letter-spacing: -.025em;
@@ -1209,7 +1209,7 @@ body {
   padding: max(7px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
 }
 .play-hud {
-  --level-heading-size: clamp(20px, min(8.2cqi, 5.4dvh), 38px);
+  --level-heading-size: clamp(18px, min(7.2cqi, 4.9dvh), 34px);
   --level-heading-gap: 4px;
   grid-area: hud;
   display: grid;
@@ -1221,8 +1221,10 @@ body {
 .play-hud .stage {
   --carmen-size: clamp(76px, 14dvh, 111px);
   --stage-content-height: clamp(40px, 14cqi, 56px);
+  --carmen-bottom-overlap: 15px;
+  --carmen-headroom: clamp(8px, 2.3cqi, 12px);
   --stage-height: max(calc(var(--stage-content-height) + 4px),
-    calc(var(--carmen-size) - var(--level-heading-size) * 1.06 - var(--level-heading-gap) - 2px));
+    calc(var(--carmen-size) - var(--level-heading-size) * 1.06 - var(--level-heading-gap)));
   display: grid;
   grid-template-columns: minmax(42px, .83fr) minmax(40px, .59fr) minmax(0, 1.9fr);
   align-items: center;
@@ -1255,9 +1257,9 @@ body {
   /* Keep the horizontal anchor separate from the animated vertical translate. */
   --cheer-offset: 6.77%;
   position: absolute;
-  bottom: -15px;
+  bottom: calc(-1 * var(--carmen-bottom-overlap));
   left: 50%;
-  width: min(118%, 138px, calc(var(--stage-height) + 26px));
+  width: min(118%, 138px, calc(var(--stage-height) + var(--carmen-bottom-overlap) - var(--carmen-headroom)));
   aspect-ratio: 1;
   transform: translateX(-50%);
   transform-origin: 50% 90%;
@@ -2031,7 +2033,7 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
   animation: victory-star-in .65s var(--arrival) cubic-bezier(.35,.12,.31,1) both;
 }
 @keyframes victory-star-in {
-  0% { opacity: 0; transform: translate(var(--flight-x), -76px) scale(.42) rotate(var(--flight-turn)); }
+  0% { opacity: 0; transform: translate(var(--flight-x), calc(-1 * clamp(34px, 11dvh, 70px))) scale(.42) rotate(var(--flight-turn)); }
   22% { opacity: 1; }
   68% { opacity: 1; transform: translateY(0) scale(1.15) rotate(7deg); }
   83% { transform: translateY(-4px) scale(.96) rotate(-3deg); }
@@ -2039,21 +2041,23 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
 }
 #result-dialog .result-content { padding-inline: 18px; }
 #result-dialog.won #result-summary { margin: 4px 0 9px; font-size: 12px; }
-#result-dialog.choosing-booster .receipt-cover {
-  min-height: clamp(65px, 19dvh, 112px);
-  padding-top: 6px;
+#result-dialog.choosing-booster:not(.has-carmen) .receipt-cover {
+  min-height: clamp(83px, 17dvh, 120px);
 }
 #result-dialog.choosing-booster .receipt-mascot {
   width: min(48%, 102px, 19dvh);
 }
-#result-dialog .booster-reward-instruction {
-  margin: 0 0 9px;
-  color: #5f365c;
-  font-size: 13px;
-  font-weight: 700;
+#result-dialog.choosing-booster #result-title {
+  font-size: clamp(24px, 7.2vw, 36px);
 }
 #result-dialog #result-booster-reward {
-  padding-bottom: 12px;
+  border-top: 1px solid #d4a3bf;
+  padding-block: 10px 4px;
+}
+#booster-reward-heading {
+  margin: 0 0 8px;
+  color: #5f365c;
+  font: 800 14px/1.2 var(--heading);
 }
 .booster-reward-options {
   display: grid;
@@ -2061,15 +2065,16 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
   gap: 8px;
 }
 .booster-reward-options .reward-booster {
-  min-height: 80px;
+  min-height: 70px;
   justify-items: center;
   align-content: center;
-  gap: 5px;
-  padding: 5px;
+  gap: 3px;
+  padding: 6px 5px;
   border-color: #b489a4;
   background: linear-gradient(155deg, #643954, #432643);
   color: #fff5e6;
-  font-size: 14px;
+  font-size: clamp(12px, 3.6vw, 15px);
+  line-height: 1.15;
   white-space: normal;
 }
 .booster-reward-options .reward-booster:is(:hover, :focus-visible) {
@@ -2229,7 +2234,13 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
 }
 #result-goals :is(.candy, .frost-glyph) { flex: none; width: 19px; height: 19px; margin: 0; font-size: 16px; }
 #result-goals strong { font-size: 15px; font-variant-numeric: tabular-nums; }
-#result-dialog #result-supply-balance { margin: 0 0 10px; color: #704166; font-size: 13px; font-weight: 750; }
+#result-dialog:not(.won) .receipt-cover {
+  min-height: clamp(72px, 17dvh, 126px);
+  padding-block: 12px;
+}
+#result-dialog:not(.won) #result-title { margin: 12px 0; }
+#result-dialog:not(.won) .result-order-left { margin-bottom: 12px; }
+#result-title:focus { outline: none; }
 
 #settings-dialog {
   --settings-gap: clamp(6px, 1.4dvh, 12px);

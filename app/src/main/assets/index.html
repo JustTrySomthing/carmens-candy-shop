@@ -402,26 +402,25 @@
     </div>
     <div class="result-content">
       <div class="result-stars" id="result-stars" role="img" aria-hidden="true"></div>
-      <h2 id="result-title"></h2>
+      <h2 id="result-title" tabindex="-1" autofocus></h2>
       <p id="result-summary"></p>
       <p id="result-star-supplies" role="status" hidden></p>
       <section class="result-order-left" id="result-order-left" aria-labelledby="result-order-heading" hidden>
-        <h3 id="result-order-heading">Left in your order</h3>
+        <h3 id="result-order-heading">Still needed</h3>
         <ul id="result-goals"></ul>
-      </section>
-      <p id="result-supply-balance" hidden></p>
-      <section id="result-booster-reward" aria-label="Choose one booster to keep" hidden>
-        <p class="booster-reward-instruction">Choose one to save for another level.</p>
-        <div id="booster-reward-options" class="booster-reward-options"></div>
       </section>
       <dl class="result-totals" id="result-totals" hidden>
         <div id="result-moves-card"><dt>Moves left</dt><dd id="result-moves"></dd></div>
         <div id="result-coins" hidden><dt>Coins earned</dt><dd id="result-wallet"></dd></div>
       </dl>
+      <section id="result-booster-reward" aria-labelledby="booster-reward-heading" hidden>
+        <h3 id="booster-reward-heading">Choose a booster to keep</h3>
+        <div id="booster-reward-options" class="booster-reward-options"></div>
+      </section>
       <button type="button" class="primary-button" id="result-main"></button>
       <button type="button" class="secondary-button" id="result-bonus-move" hidden>Use 1 extra move</button>
       <button type="button" class="secondary-button" id="result-shop" hidden>Candy Shop</button>
-      <button type="button" class="secondary-button" id="result-continue" hidden>Spend 2 supplies for 3 moves</button>
+      <button type="button" class="secondary-button" id="result-continue" hidden>Get 3 moves for 2 supplies</button>
     </div>
   </dialog>
   <dialog id="bonus-dialog" aria-label="Bonus game">

@@ -12,8 +12,8 @@ android {
         applicationId 'com.bonbonalley.game'
         minSdk 26
         targetSdk 35
-        versionCode 111
-        versionName '3.0'
+        versionCode 112
+        versionName '3.1'
     }
 
     if (releaseKeystore.isPresent()) {

@@ -1223,8 +1223,7 @@ function renderResultActions() {
   const last = levelIndex + 1 === levels.length;
   resultDialog.classList.toggle('choosing-booster', choosing);
   $('result-booster-reward').hidden = !choosing;
-  $('result-moves-card').hidden = !won || choosing;
-  $('result-totals').hidden = !won || (choosing && $('result-coins').hidden);
+  $('result-totals').hidden = !won;
   $('result-title').textContent = choosing ? 'Booster earned!' : won
     ? (last ? 'Campaign complete!' : state.winMessage || 'Order filled!') : 'Out of moves';
   $('result-main').hidden = choosing;
@@ -1248,10 +1247,6 @@ function renderResultDetails(won) {
     return item;
   }));
 
-  const balance = $('result-supply-balance');
-  balance.hidden = won;
-  balance.textContent = supplyAmount(save.supplies) + ' available' +
-    (!state.continued && save.supplies < 2 ? ' · 2 needed for extra moves' : '');
   $('result-continue').hidden = won || state.continued || save.supplies < 2;
 }
 
@@ -1273,6 +1268,7 @@ function showResult(celebrate = false) {
   $('receipt-mascot').hidden = !showCarmen;
   $('result-moves').textContent = formatNumber(state.moves);
   const award = $('result-stars');
+  award.hidden = !won;
   award.setAttribute('aria-hidden', String(!won));
   if (won) award.setAttribute('aria-label', stars + ' of 3 stars');
   else award.removeAttribute('aria-label');
@@ -1287,14 +1283,12 @@ function showResult(celebrate = false) {
       slot.append(image);
     }
     return slot;
-  }) : [element('span', 'result-retry-mark', '✧')];
+  }) : [];
   award.replaceChildren(...slots);
   const confetti = $('receipt-confetti');
   confetti.replaceChildren();
   const caption = $('result-summary');
-  caption.textContent = won
-    ? (showCarmen && !last ? 'Level ' + formatNumber(levelIndex + 2) + ' unlocked' : '')
-    : 'Try again to fill the rest of your order.';
+  caption.textContent = showCarmen && !last ? 'Level ' + formatNumber(levelIndex + 2) + ' unlocked' : '';
   caption.hidden = !caption.textContent;
   clearTimeout(resultCoinTimer);
   const credit = won ? state.coinWin ?? 0 : 0;
@@ -1306,6 +1300,7 @@ function showResult(celebrate = false) {
   renderResultDetails(won);
   boardWallet.refresh();
   resultDialog.showModal();
+  resultDialog.scrollTop = 0;
   if (animated) {
     feedback.celebrate(confetti, slots, starStarts);
     if (showCarmen) feedback.districtFireworks(confetti);
