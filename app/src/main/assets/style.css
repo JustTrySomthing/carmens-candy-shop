@@ -1367,6 +1367,14 @@ body {
   border-radius: 8px;
   box-shadow: none;
 }
+.stage-shop-button::before {
+  position: absolute;
+  inset: 7px 0;
+  border: 1px solid #fff2df38;
+  border-radius: 8px;
+  pointer-events: none;
+  content: '';
+}
 .stage-nav .nav-button { width: clamp(26px, 10cqi, 44px); min-width: 0; }
 :is(.stage-nav .nav-button, .stage-shop-button):is(:hover, :active) { background: #f5d8f326; }
 .stage-nav .sound-nav[aria-pressed="true"] { color:#ffdfab; }
@@ -1770,11 +1778,15 @@ dialog {
 .booster-list .booster-icon::before { inset: -16% -5% -10%; }
 #bonus-move .booster-icon::before { content: none; }
 .bonus-move-art {
-  display: block;
-  width: 100%;
-  height: 100%;
+  position: absolute;
+  top: 47%;
+  left: 50%;
+  width: min(110%, 42px);
+  height: auto;
+  max-height: calc(100% + 4px);
   aspect-ratio: 1;
   object-fit: contain;
+  translate: -50% -50%;
   filter: drop-shadow(0 2px 2px #291631a6);
 }
 #bonus-move:disabled { opacity: 1; }

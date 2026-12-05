@@ -361,6 +361,7 @@ public final class MainActivity extends Activity {
                 case "/art-shuffle.webp":
                 case "/art-sugar.webp":
                 case "/art-candy-paint.webp":
+                case "/art-extra-move.webp":
                 case "/carmen-mascot.webp":
                 case "/carmen-celebration.webp":
                 case "/carmen-word-search.webp":
