@@ -427,7 +427,7 @@ dialog p { margin-top: 7px; color: var(--muted); font-size: 14px; line-height: 1
   border-radius: 50%;
   background: #dc4e89;
 }
-.booster-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.booster-list { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .cell.glaze {
   border-color: #6896ce;
   background: repeating-linear-gradient(132deg, #e0faff 0 3px, #bad7fa 3px 6px);
@@ -1018,6 +1018,7 @@ dialog::backdrop { background: #22152eb3; }
 #shuffle, [data-booster="shuffle"] { --booster-art: var(--shuffle-art); }
 #star, .booster-strike.star, [data-booster="star"] { --booster-art: var(--sugar-art); }
 #paint, .booster-strike.paint, [data-booster="paint"] { --booster-art: url('art-candy-paint.webp'); }
+#bonus-move { --booster-art: url('art-extra-move.webp'); }
 .booster-icon {
   isolation: isolate;
   background: linear-gradient(145deg, #fff3ecda, var(--tile));
@@ -1309,7 +1310,7 @@ body {
   display: grid;
   grid-template-rows: auto 1fr;
   justify-items: center;
-  align-items: end;
+  align-items: center;
   gap: 4px;
   min-width: 0;
   min-height: var(--stage-content-height);
@@ -1321,22 +1322,22 @@ body {
 }
 .stage-counter .move-box strong {
   color: #fff5e1;
-  font: 700 clamp(22px, 9.5cqi, 41px)/.9 var(--heading);
+  font: 700 clamp(22px, 8.1cqi, 35px)/1 var(--heading);
   font-variant-numeric: tabular-nums;
 }
 .stage-counter .move-box.low strong { color:#ffd6db; }
-.stage-order .targets { width: 100%; gap: 4px; margin: 0 0 5px; }
+.stage-order .targets { width: 100%; flex-wrap: nowrap; gap: 4px; margin: 0; }
 .stage-order .target {
-  min-height: 27px;
+  min-height: clamp(27px, 8cqi, 33px);
   min-width: 0;
   gap: 3px;
   padding: 2px 4px;
   border-radius: 7px;
-  font-size: clamp(10px, 3.9cqi, 15px);
+  font-size: clamp(10px, 4.2cqi, 16px);
 }
 .stage-order .target :is(.candy, .frost-glyph) {
-  width: clamp(12px, 4.6cqi, 18px);
-  height: clamp(12px, 4.6cqi, 18px);
+  width: clamp(12px, 5cqi, 20px);
+  height: clamp(12px, 5cqi, 20px);
 }
 .stage-order .target .frost-glyph { font-size: clamp(10px, 3.8cqi, 14px); }
 .stage-toolbar {
@@ -1357,7 +1358,7 @@ body {
   border: 1px solid #e4bd7b9e;
   border-radius: 8px;
   background: linear-gradient(155deg,#8d5c631f,#5e37596e);
-  font: 800 clamp(11px, 3.9cqi, 15px)/1 var(--heading);
+  font: 650 clamp(11px, 3.9cqi, 15px)/1 var(--heading);
   box-shadow: inset 0 1px #ffe1b328;
 }
 .stage-nav { display:flex; align-items:center; justify-content:flex-end; gap:3px; padding-inline-end:clamp(3px,2cqi,8px); }
@@ -1769,15 +1770,15 @@ dialog {
 }
 .booster-icon::before { inset: -13% -11% -7%; }
 .booster-list .booster-icon {
-  width: 54px;
-  height: 42px;
+  width: min(46px, 100%);
+  height: 38px;
 }
-.booster-list .booster-icon::before { inset: -25% -13% -18%; }
+.booster-list .booster-icon::before { inset: -16% -5% -10%; }
 .booster-list .charge {
-  inset: auto -3px -2px auto;
-  width: 22px;
-  height: 22px;
-  font-size: 12px;
+  inset: auto 0 -2px auto;
+  width: 20px;
+  height: 20px;
+  font-size: 11px;
 }
 .booster-list .charge.has-many { width: auto; min-width: 22px; }
 .booster[aria-pressed="true"] .booster-icon::before { filter: drop-shadow(0 0 5px #ffe8b9); }
@@ -2335,40 +2336,6 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
 }
 #tutorial-dialog #tutorial-feedback { min-height: 20px; margin: 7px 0 0; color: #ffe4a7; font-weight: 750; }
 
-#bonus-move {
-  position: absolute;
-  z-index: 1;
-  inset-inline-start: 50%;
-  top: calc(100% - 2px);
-  translate: -50% 0;
-  width: 36px;
-  height: 30px;
-  padding: 0;
-  display: grid;
-  place-items: center;
-  background: none;
-  border: 0;
-  border-radius: 50%;
-  color: #fff9ef;
-}
-#bonus-move::before {
-  grid-area: 1 / 1;
-  content: '';
-  width: 23px;
-  aspect-ratio: 1;
-  background: #fff5ef36;
-  border: 1px solid #fff7eaa0;
-  border-radius: 50%;
-  box-shadow: inset 0 1px #fff8ef50, 0 2px 5px #21122c63;
-}
-#bonus-move:active::before { background: #fff5ef70; }
-#bonus-move:disabled { opacity: .5; }
-#bonus-move-count {
-  grid-area: 1 / 1;
-  font: 400 13px/1 'DM Sans', system-ui, sans-serif;
-  font-variant-numeric: tabular-nums;
-}
-
 #settings-hold {
   border: 0;
   padding: 0;
@@ -2430,7 +2397,11 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
 @container (max-width: 310px) {
   .play-hud .stage { padding-inline-end:5px; }
   .stage-order .targets { gap:2px; }
-  .stage-order .target { padding-inline:2px; }
+  .play-hud .stage-order .target { gap: 2px; padding-inline: 2px; font-size: clamp(10px, 4cqi, 13px); }
+  .play-hud .stage-order .target :is(.candy, .frost-glyph) {
+    width: clamp(11px, 5cqi, 15px);
+    height: clamp(11px, 5cqi, 15px);
+  }
 }
 #coin-shop {
   width:min(470px,calc(100% - 16px));

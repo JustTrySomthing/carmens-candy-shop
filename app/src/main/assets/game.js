@@ -473,11 +473,11 @@ function spend(type) {
 function renderControls() {
   const extraMove = $('bonus-move');
   const moves = bonusMoves();
-  extraMove.hidden = state.status !== 'active' || !moves ||
-    (state.catchMovesUsed ?? 0) >= catchRules.limits.movesPerLevel;
-  extraMove.disabled = !canSpendBonusMove();
+  const moveCharge = $('bonus-move-count');
+  extraMove.disabled = state.status !== 'active' || !canSpendBonusMove();
   extraMove.setAttribute('aria-label', 'Use one extra move, ' + moves + ' available');
-  $('bonus-move-count').textContent = Math.min(moves, 99);
+  moveCharge.textContent = Math.min(moves, 99);
+  moveCharge.classList.toggle('has-many', moves >= 10);
   for (const type of boosterTypes) {
     const button = $(type);
     const stock = boosterCount(type);

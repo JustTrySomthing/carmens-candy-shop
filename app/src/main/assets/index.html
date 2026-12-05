@@ -85,9 +85,6 @@
             <span>Moves</span>
             <strong id="moves">20</strong>
           </div>
-          <button id="bonus-move" type="button" aria-label="Use one extra move" hidden>
-            <span id="bonus-move-count" aria-hidden="true"></span>
-          </button>
         </div>
         <section class="stage-order" aria-labelledby="order-heading">
           <h2 id="order-heading">Your order</h2>
@@ -151,6 +148,9 @@
         </button>
         <button type="button" class="booster paint" id="paint" aria-pressed="false" title="Recolor a candy to grow a group">
           <span class="booster-icon"><svg class="icon" aria-hidden="true"><use href="#i-spark"></use></svg><span class="charge">1</span></span>
+        </button>
+        <button type="button" class="booster" id="bonus-move" aria-label="Extra moves, 0 available" title="Add one move" disabled>
+          <span class="booster-icon" aria-hidden="true"><span id="bonus-move-count" class="charge">0</span></span>
         </button>
       </div>
     </section>
