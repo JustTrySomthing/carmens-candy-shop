@@ -81,16 +81,14 @@
               <span class="carmen-heart-shine" aria-hidden="true"></span>
             </button>
           </div>
-          <div class="stage-counter">
-            <div class="move-box">
-              <span>Moves</span>
+          <div class="stage-readouts">
+            <span class="stage-moves-label" id="moves-label">Moves</span>
+            <div class="move-box" role="group" aria-labelledby="moves-label">
               <strong id="moves">20</strong>
             </div>
-          </div>
-          <section class="stage-order" aria-labelledby="order-heading">
             <h2 id="order-heading">Your order</h2>
-            <div id="targets" class="targets" aria-label="Level goals"></div>
-          </section>
+            <div id="targets" class="targets" role="group" aria-labelledby="order-heading"></div>
+          </div>
         </section>
         <div class="stage-toolbar">
           <div id="board-wallet"></div>

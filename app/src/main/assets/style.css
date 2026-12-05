@@ -1221,7 +1221,7 @@ body {
 .play-hud .stage {
   --carmen-size: clamp(76px, 14dvh, 111px);
   --stage-content-height: clamp(40px, 14cqi, 56px);
-  --stage-label-height: clamp(11.5px, 4.45cqi, 17.5px);
+  --stage-label-size: clamp(11.5px, 4.2cqi, 16.5px);
   --stage-value-height: clamp(27px, 8cqi, 33px);
   --carmen-bottom-overlap: 15px;
   --carmen-headroom: clamp(8px, 2.3cqi, 12px);
@@ -1333,33 +1333,42 @@ body {
   --hud-button-edge: #fff2e675;
   --hud-button-radius: 9px;
 }
-.stage-counter { position: relative; z-index: 5; min-width: 0; }
-.stage-counter .move-box, .stage-order {
+/* One grid keeps the labels on the same baseline even when WebView scales text. */
+.stage-readouts {
+  position: relative;
+  z-index: 5;
   display: grid;
-  grid-template-rows: var(--stage-label-height) minmax(var(--stage-value-height), auto);
-  justify-items: center;
+  grid-column: 2 / -1;
+  grid-template-columns: minmax(40px, .59fr) minmax(0, 1.9fr);
+  grid-template-rows: auto minmax(var(--stage-value-height), auto);
+  column-gap: inherit;
+  row-gap: clamp(6px, 1.8cqi, 9px);
   align-items: center;
-  align-content: center;
-  gap: 5px;
+  justify-items: center;
   min-width: 0;
-  min-height: var(--stage-content-height);
 }
-.stage-counter .move-box span, .stage-order h2 {
-  align-self: start;
+.stage-readouts :is(.stage-moves-label, h2) {
+  grid-row: 1;
+  align-self: baseline;
   margin: 0;
   color: #ffe8c7;
-  font: 800 var(--stage-label-height)/1 var(--heading);
+  font: 800 var(--stage-label-size)/1.15 var(--heading);
 }
-.stage-counter .move-box strong {
+.stage-readouts :is(.stage-moves-label, .move-box) { grid-column: 1; }
+.stage-readouts :is(h2, .targets) { grid-column: 2; }
+.stage-readouts :is(.move-box, .targets) { grid-row: 2; }
+.stage-readouts .move-box {
   width: 100%;
-  color: #fff5e1;
   text-align: center;
+}
+.stage-readouts .move-box strong {
+  display: block;
+  color: #fff5e1;
   font: 700 clamp(18px, 6.65cqi, 27px)/1 var(--heading);
   font-variant-numeric: tabular-nums;
 }
-.stage-counter .move-box.low strong { color:#ffd6db; }
-.stage-order { padding-inline-start: clamp(2px, 1cqi, 5px); }
-.stage-order .targets {
+.stage-readouts .move-box.low strong { color: #ffd6db; }
+.stage-readouts .targets {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
@@ -1369,9 +1378,9 @@ body {
   gap: 4px;
   margin: 0;
 }
-.stage-order .targets:has(> :only-child) { max-width: 78px; }
-.stage-order .targets:has(> :nth-child(2):last-child) { max-width: 158px; }
-.stage-order .target {
+.stage-readouts .targets:has(> :only-child) { max-width: 78px; }
+.stage-readouts .targets:has(> :nth-child(2):last-child) { max-width: 158px; }
+.stage-readouts .target {
   width: 100%;
   min-height: var(--stage-value-height);
   min-width: 0;
@@ -1382,13 +1391,13 @@ body {
   border-radius: 7px;
   font-size: clamp(10px, 3.85cqi, 15px);
 }
-.stage-order .target :is(.candy, .frost-glyph) {
+.stage-readouts .target :is(.candy, .frost-glyph) {
   width: clamp(11px, 4.5cqi, 18px);
   height: clamp(11px, 4.5cqi, 18px);
 }
-.stage-order .target .frost-glyph { font-size: clamp(10px, 3.8cqi, 14px); }
+.stage-readouts .target .frost-glyph { font-size: clamp(10px, 3.8cqi, 14px); }
 /* Keep the icon in place when a count turns into a checkmark. */
-.stage-order .target > span:last-child {
+.stage-readouts .target > span:last-child {
   flex: 0 0 2ch;
   min-inline-size: 2ch;
   font-variant-numeric: tabular-nums;
@@ -2532,22 +2541,22 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
 #board-wallet .candy-coin { --coin-size:clamp(16px,5.9cqi,24px); }
 @container (max-width: 310px) {
   .play-hud .stage { padding-inline-end:5px; }
-  .stage-order .targets { gap:2px; }
-  .play-hud .stage-order .target { gap: 2px; padding-inline: 2px; font-size: clamp(9px, 3.65cqi, 12px); }
-  .play-hud .stage-order .target :is(.candy, .frost-glyph) {
+  .stage-readouts .targets { gap:2px; }
+  .play-hud .stage-readouts .target { gap: 2px; padding-inline: 2px; font-size: clamp(9px, 3.65cqi, 12px); }
+  .play-hud .stage-readouts .target :is(.candy, .frost-glyph) {
     width: clamp(10px, 4.3cqi, 14px);
     height: clamp(10px, 4.3cqi, 14px);
   }
 }
 @container (min-width: 260px) {
-  .play-hud .stage-order .target {
+  .play-hud .stage-readouts .target {
     font-size: clamp(9.5px, 4.25cqi, 16.5px);
   }
-  .play-hud .stage-order .target :is(.candy, .frost-glyph) {
+  .play-hud .stage-readouts .target :is(.candy, .frost-glyph) {
     width: clamp(10.5px, 4.95cqi, 20px);
     height: clamp(10.5px, 4.95cqi, 20px);
   }
-  .play-hud .stage-order .target .frost-glyph {
+  .play-hud .stage-readouts .target .frost-glyph {
     font-size: clamp(10px, 4.2cqi, 16px);
   }
 }
