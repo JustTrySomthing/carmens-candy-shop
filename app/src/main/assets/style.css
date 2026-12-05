@@ -1213,9 +1213,9 @@ body {
   --carmen-size: clamp(76px, 14dvh, 111px);
   --stage-content-height: clamp(44px, 15cqi, 60px);
   display: grid;
-  grid-template-columns: minmax(46px, .86fr) minmax(37px, .59fr) minmax(0, 1.9fr);
+  grid-template-columns: minmax(42px, .83fr) minmax(40px, .59fr) minmax(0, 1.9fr);
   align-items: center;
-  gap: 5px;
+  gap: clamp(5px, 2cqi, 10px);
   min-height: var(--carmen-size);
   padding: 6px 8px 0 5px;
   border: 0;
@@ -1321,10 +1321,11 @@ body {
 }
 .stage-counter .move-box strong {
   color: #fff5e1;
-  font: 700 clamp(20px, 7.4cqi, 32px)/1 var(--heading);
+  font: 700 clamp(17px, 6.25cqi, 27px)/1 var(--heading);
   font-variant-numeric: tabular-nums;
 }
 .stage-counter .move-box.low strong { color:#ffd6db; }
+.stage-order { padding-inline-start: clamp(2px, 1cqi, 5px); }
 .stage-order .targets {
   display: grid;
   grid-auto-flow: column;
@@ -1346,11 +1347,11 @@ body {
   gap: 2px 3px;
   padding: 2px 4px;
   border-radius: 7px;
-  font-size: clamp(10px, 4.2cqi, 16px);
+  font-size: clamp(10px, 3.85cqi, 15px);
 }
 .stage-order .target :is(.candy, .frost-glyph) {
-  width: clamp(12px, 5cqi, 20px);
-  height: clamp(12px, 5cqi, 20px);
+  width: clamp(11px, 4.5cqi, 18px);
+  height: clamp(11px, 4.5cqi, 18px);
 }
 .stage-order .target .frost-glyph { font-size: clamp(10px, 3.8cqi, 14px); }
 .stage-order .target > span:last-child { min-inline-size: 0; white-space: nowrap; }
@@ -2480,10 +2481,10 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
 @container (max-width: 310px) {
   .play-hud .stage { padding-inline-end:5px; }
   .stage-order .targets { gap:2px; }
-  .play-hud .stage-order .target { gap: 2px; padding-inline: 2px; font-size: clamp(10px, 4cqi, 13px); }
+  .play-hud .stage-order .target { gap: 2px; padding-inline: 2px; font-size: clamp(9px, 3.65cqi, 12px); }
   .play-hud .stage-order .target :is(.candy, .frost-glyph) {
-    width: clamp(11px, 5cqi, 15px);
-    height: clamp(11px, 5cqi, 15px);
+    width: clamp(10px, 4.3cqi, 14px);
+    height: clamp(10px, 4.3cqi, 14px);
   }
 }
 #coin-shop {

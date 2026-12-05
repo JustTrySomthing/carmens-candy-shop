@@ -31,11 +31,7 @@ h1[tabindex]:focus{outline:none}
 .small-button{border:1px solid #e7bccc6b;background:#ffffff12;border-radius:9px;min-height:38px;padding:5px 9px;color:#fff2e6;font-weight:750;font-size:13px;white-space:nowrap}
 .small-button:active{background:#ffffff28}
 .small-button:disabled{opacity:.5}
-.meters{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px 12px;margin:12px 0 6px;padding:8px 10px;border:1px solid #eab1ae75;border-radius:10px;background:#291932c9;color:#f5e6f2;font-size:.9375rem}
 .word-count{white-space:nowrap}
-.meters strong{font:800 1.25rem var(--heading);font-variant-numeric:tabular-nums;color:#fff3d5}
-.goal-rule{justify-self:end;min-width:0;text-align:right;color:#ffe0a4;font-size:clamp(.9375rem,3.8vw,1rem);font-weight:750;line-height:1.27;overflow-wrap:anywhere}
-.goal-rule p+p{margin-top:3px;color:#f5e6f2;font-weight:650}
 .round-footer{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;min-height:48px;margin-top:8px}
 #status{font-size:clamp(1.0625rem,4.2vw,1.1875rem);font-weight:750;color:#ffe9bc;line-height:1.3;overflow-wrap:anywhere}
 #status.found-word{color:#fff1c7;font-weight:800;translate:0 clamp(2px,.5dvh,4px)}
@@ -54,7 +50,7 @@ h1[tabindex]:focus{outline:none}
 .booster-choices button:disabled{opacity:.85}
 .booster-choices .picked-count{position:absolute;top:5px;right:6px;padding:2px 6px;border-radius:100px;background:#ffd091;color:#4d2c43;font-size:11px}
 .reward-footer{display:grid;gap:8px;margin-top:10px;color:#f7d9ed;font-size:13px}
-@media(max-width:350px){.shell{padding-inline:8px}.game{padding:8px}.letter{border-radius:5px}.meters{padding-inline:6px}}
+@media(max-width:350px){.shell{padding-inline:8px}.game{padding:8px}.letter{border-radius:5px}}
 @media(prefers-reduced-motion:no-preference){.panel{animation:panel-in .27s ease-out both}.carmen{animation:portrait-in .55s cubic-bezier(.18,.66,.24,1) both}}
 @keyframes panel-in{from{opacity:.4;translate:0 5px}to{opacity:1;translate:0 0}}
 @keyframes portrait-in{from{opacity:0;scale:.96;translate:0 8px}to{opacity:1;scale:1;translate:0 0}}
@@ -138,13 +134,6 @@ h1[tabindex]:focus{outline:none}
 @keyframes reward-star{0%{opacity:0;translate:0 15px;scale:.42}70%{opacity:1;translate:0 -3px;scale:1.12}100%{translate:0;scale:1}}
 @keyframes board-glow{35%{box-shadow:0 0 18px #ffd59c80,inset 0 0 7px #ffd59c90}100%{box-shadow:0 3px 0 #251629,0 0 0 2px #ffbe8559}}
 
-@media(max-width:375px){
-  .meters{gap:8px}
-}
-@media(max-width:340px){
-  .meters{grid-template-columns:minmax(0,1fr)}
-  .goal-rule{justify-self:start;text-align:left}
-}
 [data-quiet-motion] .panel,[data-quiet-motion] .panel *{animation:none!important}
 [data-quiet-motion] .letter.hinted::after{animation:none}
 
@@ -156,9 +145,6 @@ h1[tabindex]:focus{outline:none}
 .practice-dialog::backdrop{background:#1e142ac7;backdrop-filter:blur(4px)}
 
 
-.goal-rule{display:grid}
-.goal-rule > *{grid-area:1/1;align-self:center}
-[data-practice] #campaign-rules{display:none}
 .round-actions{display:flex;gap:6px}
 .round-actions button{
   display:grid;place-items:center;width:var(--round-control-size);height:var(--round-control-size);
@@ -179,26 +165,22 @@ h1[tabindex]:focus{outline:none}
 }
 .game:not([hidden]){
   --round-padding:clamp(7px,2vw,12px);
-  display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;
-  gap:clamp(6px,1.35dvh,12px);min-height:0;overflow-x:hidden;overflow-y:auto;
+  display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;
+  gap:clamp(4px,1.05dvh,9px);min-height:0;overflow-x:hidden;overflow-y:auto;
   padding:var(--round-padding);
   overscroll-behavior:contain;
 }
 .game-head{--round-control-size:40px;gap:5px 8px}
 .game-head h1 svg{display:block;width:min(100%,clamp(155px,49vw,222px));height:auto;overflow:visible}
 .game-head h1 text{fill:currentColor;font:800 30px var(--heading);letter-spacing:-.035em}
-.game-head p{font-size:clamp(12px,3.4vw,15px);line-height:1.2}
-.game .meters{
-  grid-template-columns:auto minmax(0,1fr);margin:0;padding:clamp(5px,1.1dvh,9px) 8px;
-  gap:5px 8px;font-size:clamp(11px,3.1vw,14px)
-}
-.game .meters strong{font-size:clamp(15px,4.4vw,19px)}
-.game .goal-rule{justify-self:end;text-align:right;font-size:inherit;line-height:1.15}
-.game .goal-rule p+p{margin-top:2px}
-.word-progress-row{display:flex;align-items:center;gap:8px;min-width:0}
+.game-head p{font-size:clamp(11px,3.1vw,13px);line-height:1.16}
+.word-progress-row{display:flex;align-items:center;gap:clamp(4px,1.5vw,8px);min-width:0}
+.word-count{color:#fff0d8;font-size:clamp(10px,2.9vw,13px);line-height:1.15}
+.word-count strong{font-weight:800;font-variant-numeric:tabular-nums}
+.word-progress-row .progress{gap:clamp(1px,.7vw,4px)}
 .game .progress{margin:0 2px;flex:1;min-width:0}
 #word-play{
-  display:grid;grid-template-rows:minmax(var(--board-minimum,0px),1fr) auto;min-height:0;
+  display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;
   gap:clamp(7px,1.3dvh,12px);
 }
 .board-space{
@@ -220,7 +202,7 @@ h1[tabindex]:focus{outline:none}
   grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;gap:5px 8px;
   margin:0;min-height:0;
 }
-#round-skip{grid-row:2;grid-column:1;justify-self:start;font-size:clamp(11px,3.1vw,14px)}
+#round-skip{grid-row:2;grid-column:1;justify-self:start;white-space:normal;font-size:clamp(11px,3.1vw,14px)}
 #status{
   grid-row:1;grid-column:1/-1;display:grid;align-content:center;block-size:1.5em;
   font-size:clamp(11px,3.1vw,14px);line-height:1.5;
@@ -234,13 +216,7 @@ h1[tabindex]:focus{outline:none}
     width:min(100%,620px);
     height:min(100dvh,calc(min(100vw,620px) + 348px));
   }
-  .game:not([hidden]){
-    --board-minimum:min(calc(100vw - 38px),44dvh,282px);
-    grid-template-rows:auto auto auto minmax(min-content,1fr) auto;
-  }
-  #word-play{min-height:min-content}
   .board-space{margin-inline:calc(3px - var(--round-padding))}
-  .board-space .word-board{width:100%;height:min(100cqi,100cqb);aspect-ratio:auto}
 }
 @media (max-height:500px) and (orientation:landscape){
   .shell:has(.game:not([hidden])){width:min(100%,780px)}
@@ -249,12 +225,11 @@ h1[tabindex]:focus{outline:none}
     column-gap:12px;
   }
   #word-play{display:contents}
-  .board-space{grid-column:1;grid-row:1/-1;min-height:min(68dvh,280px)}
-  .game-head,.game .meters,.word-progress-row,.word-bank,.game .round-footer{grid-column:2}
+  .board-space{grid-column:1;grid-row:1/-1}
+  .game-head,.word-progress-row,.word-bank,.game .round-footer{grid-column:2}
   .word-bank{align-self:center}
   .game-head{--round-control-size:36px}
-  .game-head p{font-size:13px}
-  .game .meters,.game .goal-rule{font-size:12px}
+  .game-head p{font-size:12px}
   #round-skip,#status{font-size:12px}
 }
 @media (max-height:540px) and (orientation:portrait){
@@ -262,12 +237,10 @@ h1[tabindex]:focus{outline:none}
   #word-play{gap:6px}
   .game-head{--round-control-size:34px}
   #round-skip,#hint{min-height:34px}
-  .game .meters{padding:4px 6px}
   .word-bank .word-list-title{margin-bottom:4px;font-size:13px}
   .word-bank .word-list li{min-height:23px;block-size:23px}
 }
 @media (max-height:540px) and (orientation:portrait){
-  .game:not([hidden]){--board-minimum:min(calc(100vw - 38px),35dvh,180px)}
   .game .round-footer{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:minmax(34px,auto);column-gap:5px;min-height:34px}
   #round-skip{grid-area:1 / 1}
   #status{grid-area:1 / 2;block-size:2lh;line-height:1.15;text-align:center}
@@ -283,6 +256,6 @@ h1[tabindex]:focus{outline:none}
   .festive-scene { height: 100%; min-height: 178px; border-bottom: 0; border-right: 1px solid #e8b68d; }
 }
 @media (max-height:450px) and (orientation:portrait){
-  .game:not([hidden]){gap:4px;--board-minimum:min(calc(100vw - 38px),34dvh,170px)}
+  .game:not([hidden]){gap:4px}
   #word-wallet .coin-wallet{height:22px;min-height:22px;padding-block:1px}
 }

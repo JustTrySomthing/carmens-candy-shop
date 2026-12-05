@@ -83,7 +83,7 @@ function play(saved) {
   byId('restart').disabled = false;
   byId('round-skip').disabled = false;
   wordBoard.classList.remove('completed');
-  byId('round-help').textContent = 'Drag across a word or tap both ends.';
+  byId('round-help').textContent = 'Drag a word or tap both ends.';
   statusText.textContent = '';
   statusText.classList.remove('found-word');
   showPanel('round');
@@ -470,10 +470,7 @@ function resetWords(saved) {
   wordClue = saved?.wordClue?.slice(0, 1) ?? [];
   misses = saved?.misses ?? 0;
   wordHints = saved?.wordHints ?? 0;
-  byId('rule-finish').textContent = completionBoosters + ' boosters for finishing';
-  byId('rule-clean').textContent = cleanSolveBoosters + ' with no hints and up to 2 misses';
   if (practice) {
-    byId('practice-puzzle-number').textContent = 'Find all ' + wordCount + ' words';
     byId('practice-options-title').textContent = 'Puzzle ' + formatLevel(practiceWordIndex + 1);
     byId('practice-replay').textContent = practiceWordIndex === 0 ? 'Start from beginning' : 'Replay this puzzle';
     byId('practice-reset').hidden = practiceWordIndex === 0;
@@ -831,8 +828,6 @@ function openMilestone({number,totalLevels,round,quiet = false,history = [],prac
     byId('round-skip').hidden = true;
     byId('practice-finish').hidden = false;
     document.documentElement.setAttribute('data-practice','');
-    byId('campaign-rules').setAttribute('aria-hidden','true');
-    byId('practice-puzzle-number').hidden = false;
     byId('reward-practice-gear').hidden = false;
     byId('restart').setAttribute('aria-label','Practice options');
     play();
