@@ -30,7 +30,7 @@ const candiesPerPayout = 40;
 const coinsPerPayout = 2;
 const coinClearLimit = candiesPerPayout * 3;
 const shopGoods = [
-  ['move', 'Extra move', 'Add one move on any level', 40],
+  ['move', 'Extra Move', 'Add one move on any level', 40, 'art-extra-move.webp'],
   ['shuffle', 'Shuffle', 'Mix the board', 70, 'art-shuffle.webp'],
   ['hammer', 'Hammer', 'Smash one tile', 90, 'art-hammer.webp'],
   ['paint', 'Candy Paint', 'Recolor a candy', 110, 'art-candy-paint.webp'],
@@ -140,8 +140,9 @@ function refreshCoinShop() {
 for (const [type, name, detail, price, asset] of shopGoods) {
   const row = element('div', 'shop-item');
   row.dataset.product = type;
-  const art = asset ? element('img', '') : candyCoin();
-  if (asset) { art.src = asset; art.alt = ''; }
+  const art = element('img', '');
+  art.src = asset;
+  art.alt = '';
   const description = element('div', '');
   const instruction = element('small', '', detail);
   if (type === 'move') instruction.id = 'shop-move-detail';
