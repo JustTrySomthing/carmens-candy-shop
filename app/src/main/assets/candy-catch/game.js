@@ -129,7 +129,6 @@ function showRecipeBrief(){
   $('brief-candy').src=assets+rules.ingredients[recipe.candy].asset;
   const order=Object.entries(recipe.order);
   const list=$('brief-ingredients');
-  list.style.setProperty('--ingredient-count',order.length);
   list.replaceChildren(...order.map(([id,count])=>{
     const {card}=ingredientCard(id,count);
     card.setAttribute('aria-label',count+' '+rules.ingredients[id].label);
@@ -143,7 +142,6 @@ function buildRecipe(){
   const list=$('ingredients');
   list.replaceChildren();
   const ids=Object.keys(recipe.order);
-  list.style.setProperty('--ingredient-count',ids.length);
   for(const id of ids){
     const cell=ingredientCard(id);
     list.append(cell.card);

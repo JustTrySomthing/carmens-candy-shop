@@ -1213,7 +1213,7 @@ body {
   --carmen-size: clamp(76px, 14dvh, 111px);
   --stage-content-height: clamp(44px, 15cqi, 60px);
   display: grid;
-  grid-template-columns: minmax(52px, .92fr) minmax(40px, .63fr) minmax(0, 1.78fr);
+  grid-template-columns: minmax(46px, .86fr) minmax(37px, .59fr) minmax(0, 1.9fr);
   align-items: center;
   gap: 5px;
   min-height: var(--carmen-size);
@@ -1325,11 +1325,25 @@ body {
   font-variant-numeric: tabular-nums;
 }
 .stage-counter .move-box.low strong { color:#ffd6db; }
-.stage-order .targets { width: 100%; flex-wrap: nowrap; gap: 4px; margin: 0; }
+.stage-order .targets {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  justify-items: center;
+  width: 100%;
+  max-width: 248px;
+  gap: 4px;
+  margin: 0;
+}
+.stage-order .targets:has(> :only-child) { max-width: 78px; }
+.stage-order .targets:has(> :nth-child(2):last-child) { max-width: 158px; }
 .stage-order .target {
+  width: 100%;
   min-height: clamp(27px, 8cqi, 33px);
   min-width: 0;
-  gap: 3px;
+  flex-wrap: wrap;
+  align-content: center;
+  gap: 2px 3px;
   padding: 2px 4px;
   border-radius: 7px;
   font-size: clamp(10px, 4.2cqi, 16px);
@@ -1339,6 +1353,7 @@ body {
   height: clamp(12px, 5cqi, 20px);
 }
 .stage-order .target .frost-glyph { font-size: clamp(10px, 3.8cqi, 14px); }
+.stage-order .target > span:last-child { min-inline-size: 0; white-space: nowrap; }
 .stage-toolbar {
   display: grid;
   grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
@@ -1907,12 +1922,17 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
 :is(#help-dialog, #settings-dialog, #replay-dialog) button:focus-visible,
 #settings-dialog input:focus-visible { outline-color: #ffd799; }
 #settings-dialog .setting-list {
-  padding: 3px clamp(10px, 3vw, 14px);
+  padding: 1px clamp(5px, 2.2cqi, 11px);
   border: 1px solid #e6b5d354;
   border-radius: 15px;
   background: #27162b65;
 }
-#settings-dialog .setting-list label { border-color: #f5d8ec26; }
+#settings-dialog .setting-list label {
+  min-height: 39px;
+  gap: 5px;
+  padding-block: 5px;
+  border-color: #f5d8ec26;
+}
 #settings-dialog .setting-list label:first-child,
 #haptics-setting-row[hidden] + label { border-top: 0; }
 #settings-dialog .setting-list input { border-color: #d7b0d185; background: #604760; }
@@ -2200,8 +2220,9 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
 #result-dialog #result-supply-balance { margin: 0 0 10px; color: #704166; font-size: 13px; font-weight: 750; }
 
 #settings-dialog {
-  --settings-gap: clamp(12px, 2dvh, 17px);
-  padding: clamp(15px, 4vw, 22px);
+  --settings-gap: clamp(6px, 1.4dvh, 12px);
+  container-type: inline-size;
+  padding: clamp(9px, 3vw, 17px);
 }
 #settings-dialog[open] { display: flex; flex-direction: column; overflow: hidden; }
 #settings-dialog .dialog-heading { flex: none; align-items: flex-start; margin-bottom: var(--settings-gap); }
@@ -2219,7 +2240,7 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
 .settings-preferences { display: flex; flex-wrap: wrap; gap: var(--settings-gap); }
 .settings-preferences .settings-group {
   display: flex;
-  flex: 1 1 136px;
+  flex: 1 1 120px;
   flex-direction: column;
   min-width: min-content;
   max-width: 100%;
@@ -2227,23 +2248,35 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
   border: 0;
 }
 .settings-preferences .setting-list { flex: 1; grid-auto-rows: minmax(min-content, 1fr); }
-#settings-dialog .setting-list b { overflow-wrap: normal; }
+#settings-dialog .setting-list b {
+  font-size: clamp(11px, 4.15cqi, 14px);
+  line-height: 1.18;
+  overflow-wrap: normal;
+}
 .settings-group {
   min-width: 0;
-  padding-top: 10px;
+  padding-top: clamp(5px, 1dvh, 8px);
   border-top: 1px solid #ecc3dc45;
 }
 .settings-group h3 {
-  margin: 0 0 8px;
+  margin: 0 0 5px;
   color: #ffe3bb;
-  font: 800 16px/1.15 var(--heading);
+  font: 800 clamp(13px, 4.5cqi, 16px)/1.15 var(--heading);
 }
 .settings-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: clamp(5px, 2cqi, 9px);
 }
-.settings-actions button { min-width: 0; margin: 0; padding: 8px 10px; font-size: 13px; line-height: 1.25; }
+.settings-actions button {
+  min-width: 0;
+  min-height: 40px;
+  margin: 0;
+  padding: 5px clamp(4px, 2cqi, 9px);
+  font-size: clamp(11px, 3.8cqi, 13px);
+  line-height: 1.2;
+  overflow-wrap: normal;
+}
 #settings-dialog .reset-entry { border-color: #e89aaf76; color: #ffd1db; }
 #settings-dialog #resume-campaign { grid-column: 1 / -1; }
 .update-heading-row {
@@ -2257,7 +2290,7 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
 #settings-dialog .update-heading-row .setting-list { padding-block: 0; }
 #update-settings .settings-actions {
   grid-template-columns: repeat(auto-fit, minmax(min(125px, 100%), 1fr));
-  margin-top: 10px;
+  margin-top: 6px;
 }
 .update-footer {
   display: flex;
@@ -2266,7 +2299,7 @@ dialog :is(h2, p, li, button, .receipt-label) { overflow-wrap: break-word; }
   gap: 0 10px;
   margin-top: 5px;
 }
-#update-status { flex: 1 1 140px; margin: 0; font-size: 13px; }
+#update-status { flex: 1 1 9em; margin: 0; font-size: clamp(11px, 3.8cqi, 13px); }
 #update-permission {
   flex: none;
   min-height: 44px;

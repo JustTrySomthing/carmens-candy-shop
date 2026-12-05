@@ -37,11 +37,11 @@ h1[tabindex]:focus{outline:none}
 .round-actions{display:flex;gap:6px}
 .round-actions .icon-button{width:38px;height:38px;min-height:38px;border-radius:9px}
 .round-actions svg{width:19px;height:19px}
-.ingredients{display:grid;grid-template-columns:repeat(var(--ingredient-count,3),minmax(0,1fr));gap:5px;list-style:none;padding:0}
-.ingredient{position:relative;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:center;justify-items:center;column-gap:2px;row-gap:1px;padding:4px 4px 5px;border:1px solid #e7bfdb68;border-radius:10px;background:linear-gradient(160deg,#815477,#4b2d54);box-shadow:inset 0 1px #ffe9e625;color:#fff4e5}
+.ingredients{display:flex;flex-wrap:wrap;gap:5px;list-style:none;padding:0}
+.ingredient{position:relative;flex:1 1 0;min-width:min-content;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:center;justify-items:center;column-gap:2px;row-gap:1px;padding:4px 4px 5px;border:1px solid #e7bfdb68;border-radius:10px;background:linear-gradient(160deg,#815477,#4b2d54);box-shadow:inset 0 1px #ffe9e625;color:#fff4e5}
 .ingredient img{width:min(100%,37px);height:34px;object-fit:contain;filter:drop-shadow(0 2px 2px #28182d)}
 .ingredient strong{font:800 clamp(16px,4.7vw,23px)/1 var(--display);font-variant-numeric:tabular-nums;min-width:1ch}
-.ingredient span{width:100%;grid-column:1/-1;text-align:center;font-weight:700;font-size:clamp(10px,2.9vw,12px);line-height:1.05}
+.ingredient span{grid-column:1/-1;justify-self:stretch;text-align:center;font-weight:700;font-size:clamp(10px,2.9vw,12px);line-height:1.05}
 .ingredient.is-filled{color:#dcffc7;border-color:#b8e8af89;background:linear-gradient(155deg,#416a5f,#39534e)}
 .ingredient.is-extra{color:#ffe1e8;border-color:#ffb2b2;background:linear-gradient(155deg,#833e57,#642d48)}
 .ingredient.is-extra strong{color:#ffb4bd}
@@ -137,7 +137,7 @@ h1[tabindex]:focus{outline:none}
   .recipe-head{grid-row:1/3;border-bottom:0;border-right:1px solid #dcb48567;padding-inline:6px}
   #welcome{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
   .welcome-art{height:100%;border-bottom:0;border-right:1px solid #efc08c}
-  .recipe-heading{grid-template-columns:1fr;justify-items:start}.ingredients{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .recipe-heading{grid-template-columns:1fr;justify-items:start}
   .ingredient img{height:26px}.round-meter{grid-template-columns:1fr auto;row-gap:5px}.round-meter #picked-count{grid-column:1/-1}.round-meter #fault-count{text-align:left}.field{grid-column:2}.round-footer{grid-column:2}
 }
 @media (orientation:landscape) and (max-height:320px){
@@ -148,7 +148,7 @@ h1[tabindex]:focus{outline:none}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 
-.ingredient span{overflow-wrap:anywhere}
+.ingredient span{overflow-wrap:normal}
 
 @media (max-height:520px) and (orientation:portrait){
   .welcome-art{height:clamp(116px,28dvh,158px)}
@@ -169,13 +169,13 @@ h1[tabindex]:focus{outline:none}
   color:var(--gold);font:900 clamp(22px,6.4vw,32px)/1.08 'Nunito Black',var(--display);
   text-wrap:balance;overflow-wrap:anywhere;text-shadow:0 2px #371c41
 }
-.brief-body{padding:13px clamp(10px,4vw,18px) 16px;display:grid;gap:10px}
+.brief-body{padding:clamp(8px,2dvh,13px) clamp(8px,3.5vw,18px) clamp(9px,2dvh,16px);display:grid;gap:clamp(6px,1.5dvh,10px)}
 #brief-instructions{font-weight:800;font-size:clamp(14px,4vw,16px);text-wrap:balance}
-#brief-ingredients{grid-template-columns:repeat(var(--ingredient-count,3),minmax(0,1fr))}
-#brief-ingredients .ingredient{padding:5px 3px;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr;row-gap:2px}
-#brief-ingredients .ingredient img{width:min(100%,38px);height:clamp(27px,9vw,38px)}
+#brief-ingredients{gap:4px}
+#brief-ingredients .ingredient{padding:4px 3px;grid-template-columns:1fr;grid-template-rows:auto auto 1fr;row-gap:2px}
+#brief-ingredients .ingredient img{width:clamp(23px,7.5vw,33px);height:clamp(23px,7.5vw,33px)}
 #brief-ingredients .ingredient strong{color:#ffdda6;font-size:clamp(16px,5vw,22px)}
-#brief-ingredients .ingredient span{font-size:clamp(10px,3.4vw,13px)}
+#brief-ingredients .ingredient span{font-size:clamp(10px,3vw,12px);line-height:1.15}
 .brief-rules{
   display:grid;gap:6px;padding:8px 9px;border:1px solid #e5bac03b;border-radius:10px;
   background:#25182b56;color:#f7e2ed;font-size:13px;line-height:1.28;text-align:start;
@@ -194,6 +194,10 @@ h1[tabindex]:focus{outline:none}
   .brief-header h2{align-self:center;font-size:25px}
   .brief-body{gap:7px;padding-block:9px}
   #brief-ingredients .ingredient img{height:26px}
+}
+@media (max-height:540px) and (orientation:portrait){
+  .brief-header{padding:7px 10px 8px;gap:3px}
+  .brief-header img{width:clamp(34px,9dvh,48px)}
 }
 
 #practice-actions{display:grid}
