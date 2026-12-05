@@ -1419,10 +1419,12 @@ body {
   content: '';
 }
 .stage-nav .nav-button { width: clamp(26px, 10cqi, 44px); min-width: 0; }
-:is(.stage-nav .nav-button, .stage-shop-button):is(:hover, :active) { background: #f5d8f326; }
+.stage-shop-button:is(:hover, :active) { background: #f5d8f326; }
+.stage-nav .nav-button:is(:hover, :active) { background: transparent; }
+.stage-nav .nav-button:active .icon { filter: brightness(1.22) drop-shadow(0 1px 2px #251529); }
 .stage-nav .nav-button .icon { width: 21px; height: 21px; filter: drop-shadow(0 1px 2px #251529); }
 .stage-nav .sound-nav .icon { width: 22px; height: 22px; }
-.stage-nav .sound-nav[aria-pressed="true"] .icon { width: 24px; height: 24px; opacity: .88; }
+.stage-nav .sound-nav[aria-pressed="true"] .icon { opacity: .88; }
 .stage-nav .reward-dot { top:5px; right:6px; }
 .game-card .hint-button {
   justify-content: center;
